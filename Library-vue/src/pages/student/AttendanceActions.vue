@@ -1,0 +1,6 @@
+<template><div class="attendance-actions"><el-button v-if="!status && active" type="text" :loading="busy" @click="act('checkin')">签到</el-button><el-button v-if="status==='checked_in' && active" type="text" :disabled="busy" @click="act('leave')">暂离</el-button><el-button v-if="status==='away' && active" type="text" :disabled="busy" @click="act('resume')">返回</el-button><el-button v-if="status==='checked_in'||status==='away'" type="text" :loading="busy" @click="act('checkout')">结束学习</el-button></div></template>
+<script>
+import {post} from '../../utils/web';
+export default {props:{item:Object,status:String},data:()=>({busy:false}),computed:{active(){const start=new Date(this.item.receiveDate);start.setHours(8+this.item.timeIdx*2,0,0,0);const end=new Date(start.getTime()+7200000);return new Date()>=start&&new Date()<end;}},methods:{async act(action){this.busy=true;try{await post('student/reservations/'+this.item.receiveId+'/attendance',{action});this.$message.success({checkin:'签到成功',leave:'已暂时离座',resume:'欢迎回来',checkout:'本次学习已结束'}[action]);this.$emit('updated');}catch(error){/* Request handler displays errors. */}finally{this.busy=false;}}}};
+</script>
+<style scoped>.attendance-actions{display:inline-flex;gap:8px}.attendance-actions .el-button{margin:0;font-size:12px}</style>
