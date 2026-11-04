@@ -5,3 +5,13 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+!.env.*.example
+web/dist/
+server/target/
+deploy/runtime/
+.tools/
+.run/
+**/application-local.yml
+**/application-local.properties
+.idea/
+*.iml
