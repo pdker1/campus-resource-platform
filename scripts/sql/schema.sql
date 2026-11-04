@@ -3,6 +3,15 @@
 -- 执行前选择一个空的目标数据库；本脚本不指定库名，不创建或清空数据库。
 -- 不包含物理外键、触发器、业务种子资料或连接凭据。
 -- 具体时刻统一保存 UTC；预约使用日期与开放小时按北京时间解释。
+-- 2026-11-03 已确认取消单笔、连续及每日累计时长上限；保留整点、同日、开放区间及占用防重。
+-- 密码采用 PBKDF2-HMAC-SHA256：600000 次迭代、每次设置独立生成 16 字节随机盐、派生 32 字节。
+-- 算法、参数、盐及结果结构化编码至 password_hash，编码总长不超过 255 字符；不保存明文。
+-- 本脚本仅定义结构；既定管理员与只读字典由独立脚本手动首次装载，学生、空间及座位样例另用独立脚本。
+-- 初始化不预置预约、违约或处罚历史，不随启动或重启自动装载，不静默覆盖已有记录或重置已修改密码。
+-- 恢复码由 Redis 原子核验及消费；密码、待改密、凭据版本和必要重置记录由应用在同一 MySQL 事务提交。
+-- 每个 Token 独立绑定凭据版本；访问核验、旧登录失效与会话续接由应用处理，本脚本不创建会话或恢复码镜像表。
+-- 到期补齐由应用按原节点顺序在当前命令事务之外独立提交，再另开创建事务重检；失败创建不回滚已提交补齐。
+-- 上述跨存储及到期处理边界见 docs/design/03.数据库设计.md 第 8 章；DDL 不代表这些应用流程已实现。
 -- 本阶段仅生成脚本，尚未在本地服务执行。
 SET NAMES utf8mb4;
 SET time_zone = '+00:00';
@@ -13,9 +22,9 @@ CREATE TABLE `login_account` (
   `account_type` VARCHAR(16) COLLATE utf8mb4_0900_bin NOT NULL COMMENT '账号类型：STUDENT / ADMIN',
   `login_name` VARCHAR(32) COLLATE utf8mb4_0900_bin NOT NULL COMMENT '登录名；学生为学号，类型内精确唯一',
   `email` VARCHAR(254) NOT NULL COMMENT '登记或绑定邮箱，不增加邮箱唯一规则',
-  `password_hash` VARCHAR(255) NOT NULL COMMENT '包含算法、盐及参数信息的密码散列；不存明文',
+  `password_hash` VARCHAR(255) NOT NULL COMMENT 'PBKDF2-HMAC-SHA256；600000 次；16 字节独立随机盐；32 字节派生结果；算法、参数、盐及结果结构化编码，不存明文',
   `must_change_password` TINYINT NOT NULL COMMENT '学生使用初始或人工重置密码后须改密；管理员为 0',
-  `credential_version` BIGINT NOT NULL DEFAULT 0 COMMENT '持久化登录失效版本，改密、重置、资格停用时按规则推进',
+  `credential_version` BIGINT NOT NULL DEFAULT 0 COMMENT '持久凭据版本；改密、重置、资格停用时与业务同事务推进；每个 Token 独立绑定并与数据库核验',
   `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '实际入库时刻，UTC',
   `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '最后更新时刻，UTC',
   PRIMARY KEY (`id`),
@@ -98,8 +107,6 @@ CREATE TABLE `study_room` (
   `location_description` VARCHAR(200) NOT NULL COMMENT '位置说明',
   `open_hour` TINYINT UNSIGNED NOT NULL COMMENT '北京时间每日开放整点，0—23',
   `close_hour` TINYINT UNSIGNED NOT NULL COMMENT '北京时间每日关闭整点，1—24',
-  `max_single_hours` TINYINT UNSIGNED NOT NULL DEFAULT 4 COMMENT '单笔上限，1—8 小时',
-  `max_continuous_hours` TINYINT UNSIGNED NOT NULL DEFAULT 4 COMMENT '连续上限，1—8 小时',
   `resource_status` VARCHAR(16) COLLATE utf8mb4_0900_bin NOT NULL DEFAULT 'ENABLED' COMMENT 'ENABLED / DISABLED / ARCHIVED',
   `archived_at` DATETIME(3) NULL DEFAULT NULL COMMENT '永久注销时刻，UTC',
   `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '实际入库时刻，UTC',
@@ -111,7 +118,6 @@ CREATE TABLE `study_room` (
   CONSTRAINT `ck_study_room_location` CHECK (CHAR_LENGTH(TRIM(location_description)) > 0),
   CONSTRAINT `ck_study_room_ownership` CHECK ((room_type = 'PUBLIC' AND building_floor_id IS NOT NULL AND department_id IS NULL) OR (room_type = 'DEPARTMENT' AND building_floor_id IS NULL AND department_id IS NOT NULL)),
   CONSTRAINT `ck_study_room_hours` CHECK (open_hour BETWEEN 0 AND 23 AND close_hour BETWEEN 1 AND 24 AND open_hour < close_hour),
-  CONSTRAINT `ck_study_room_limits` CHECK (max_single_hours BETWEEN 1 AND 8 AND max_continuous_hours BETWEEN 1 AND 8 AND max_single_hours <= max_continuous_hours),
   CONSTRAINT `ck_study_room_resource_status` CHECK (resource_status IN ('ENABLED','DISABLED','ARCHIVED')),
   CONSTRAINT `ck_study_room_archived_shape` CHECK ((resource_status = 'ARCHIVED' AND archived_at IS NOT NULL) OR (resource_status IN ('ENABLED','DISABLED') AND archived_at IS NULL))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='自习空间';
@@ -167,7 +173,7 @@ CREATE TABLE `reservation` (
   KEY `idx_reservation_due_start` (`status`, `start_at`, `id`),
   KEY `idx_reservation_due_end` (`status`, `end_at`, `id`),
   CONSTRAINT `ck_reservation_status` CHECK (status IN ('RESERVED','SIGNED','COMPLETED','CANCELLED')),
-  CONSTRAINT `ck_reservation_interval` CHECK (end_at > start_at AND TIMESTAMPDIFF(HOUR,start_at,end_at) BETWEEN 1 AND 8),
+  CONSTRAINT `ck_reservation_interval` CHECK (end_at > start_at),
   CONSTRAINT `ck_reservation_whole_hour` CHECK (MINUTE(start_at) = 0 AND SECOND(start_at) = 0 AND MICROSECOND(start_at) = 0 AND MINUTE(end_at) = 0 AND SECOND(end_at) = 0 AND MICROSECOND(end_at) = 0),
   CONSTRAINT `ck_reservation_business_day` CHECK (usage_date = DATE(DATE_ADD(start_at, INTERVAL 8 HOUR)) AND end_at <= DATE_SUB(DATE_ADD(CAST(usage_date AS DATETIME), INTERVAL 1 DAY), INTERVAL 8 HOUR)),
   CONSTRAINT `ck_reservation_sign_shape` CHECK ((signed_at IS NULL AND sign_in_source IS NULL) OR (signed_at IS NOT NULL AND sign_in_source IS NOT NULL AND sign_in_source IN ('MANUAL','AUTO'))),
