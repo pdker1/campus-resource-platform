@@ -6,6 +6,7 @@ import { adminRooms } from '@/api/resource'
 import { statisticsSummary, hourlyOccupancy } from '@/api/statistics'
 import { useVisiblePolling } from '@/composables/useVisiblePolling'
 import { feedback } from '@/utils/auth-feedback'
+import { roomDisplayName } from '@/utils/presentation'
 import { cancellationReason } from '@/utils/reservation'
 import type { Room } from '@/types/resource'
 import type { StatisticsPeriod, StatisticsSummary, HourlyOccupancy } from '@/types/statistics'
@@ -44,7 +45,7 @@ useVisiblePolling(()=>load(true))
 <template>
   <div class="dashboard-view">
     <div class="page-heading"><div><div class="eyebrow">OPERATION OVERVIEW</div><h1>每一席，都被认真看见。</h1><p>从预约与签到，了解自习空间的使用情况。</p></div><div class="segmented"><button v-for="item in periods" :key="item.key" :class="{active:period===item.key}" :aria-pressed="period===item.key" @click="changePeriod(item.key)">{{item.label}}</button></div></div>
-    <div class="stats-scope"><span><UiIcon name="calendar"/>按预约使用日期统计 <template v-if="summary">· {{summary.startDate}} → {{summary.endDate}}</template></span><div class="statistics-filter"><label>统计范围<select v-model="roomId" aria-label="统计自习室" :disabled="roomLoading||!!roomError" @change="changeScope"><option value="">全校汇总</option><option v-for="room in rooms" :key="room.id" :value="room.id">{{room.name}}{{room.resourceStatus==='ARCHIVED'?'（已注销）':''}}</option></select></label><button class="btn soft" :disabled="loading" @click="load()">刷新统计</button></div></div>
+    <div class="stats-scope"><span><UiIcon name="calendar"/>按预约使用日期统计 <template v-if="summary">· {{summary.startDate}} → {{summary.endDate}}</template></span><div class="statistics-filter"><label>统计范围<select v-model="roomId" aria-label="统计自习室" :disabled="roomLoading||!!roomError" @change="changeScope"><option value="">全校汇总</option><option v-for="room in rooms" :key="room.id" :value="room.id">{{roomDisplayName(room)}}{{room.resourceStatus==='ARCHIVED'?'（已注销）':''}}</option></select></label><button class="btn soft" :disabled="loading" @click="load()">刷新统计</button></div></div>
     <p v-if="roomError" class="form-error" role="alert">自习室筛选加载失败：{{roomError}} <button class="text-btn" :disabled="roomLoading" @click="loadRooms">重新加载自习室</button></p>
     <p v-if="loading" class="loading-line" role="status">正在加载统计…</p><p v-if="error" class="form-error" role="alert">{{error}} <button class="text-btn" @click="load()">重试</button></p>
     <div class="metric-grid"><article v-for="item in metrics" :key="item.key" class="metric-card"><div><span>{{item.title}}</span><span class="metric-icon" :class="item.color"><UiIcon :name="item.icon"/></span></div><strong>{{summary?summary[item.key]:'—'}}<small>笔</small></strong><p>{{item.note}}</p></article></div>

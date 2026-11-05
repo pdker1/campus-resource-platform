@@ -13,6 +13,7 @@ import { adminRooms } from '@/api/resource'
 import { useVisiblePolling } from '@/composables/useVisiblePolling'
 import { feedback, isUncertain } from '@/utils/auth-feedback'
 import { actionWindow, beijingTime, cancellationReason, reservationStatus } from '@/utils/reservation'
+import { roomDisplayName } from '@/utils/presentation'
 import { showReservationSuccess } from '@/utils/reservation-feedback'
 import type { Reservation, AdminReservation, Restriction } from '@/types/reservation'
 import type { Room } from '@/types/resource'
@@ -73,7 +74,7 @@ useVisiblePolling(()=>load(true))
     <p v-if="restrictions?.isSuspended" class="notice">当前暂停新增预约，恢复时间：{{ beijingTime(restrictions.suspendedUntil!) }}。已有预约仍可按规则履行。</p>
     <section class="account-panel">
       <form class="resource-filters" @submit.prevent="search">
-        <template v-if="isAdmin"><label>关键词<input v-model="query.keyword" placeholder="姓名 / 学号 / 座位号 / 预约编号" /></label><label>自习室<select v-model="query.studyRoomId"><option value="">全部自习室</option><option v-for="room in rooms" :key="room.id" :value="room.id">{{ room.name }}</option></select></label><label>状态<select v-model="query.status"><option value="">全部状态</option><option v-for="status in ['RESERVED','SIGNED','COMPLETED','CANCELLED']" :key="status" :value="status">{{ reservationStatus(status) }}</option></select></label></template>
+        <template v-if="isAdmin"><label>关键词<input v-model="query.keyword" placeholder="姓名 / 学号 / 座位号 / 预约编号" /></label><label>自习室<select v-model="query.studyRoomId"><option value="">全部自习室</option><option v-for="room in rooms" :key="room.id" :value="room.id">{{ roomDisplayName(room) }}</option></select></label><label>状态<select v-model="query.status"><option value="">全部状态</option><option v-for="status in ['RESERVED','SIGNED','COMPLETED','CANCELLED']" :key="status" :value="status">{{ reservationStatus(status) }}</option></select></label></template>
         <label>使用日期<input v-model="query.usageDate" type="date" /></label><button class="primary-button" :disabled="loading||busy">查询</button><button type="button" class="secondary-button" :disabled="loading||busy" @click="load()">刷新</button>
       </form>
       <p v-if="error" class="form-error" role="alert">{{ error }}</p><p v-if="message" class="form-success" role="status">{{ message }}</p>

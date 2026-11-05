@@ -10,6 +10,7 @@ import SeatMapCanvas from '@/components/SeatMapCanvas.vue'
 import ManagementStateDialog, {type StateTarget} from '@/components/ManagementStateDialog.vue'
 import { adminRoom, adminSeats, createSeat } from '@/api/resource'
 import { characterLength, feedback, isUncertain } from '@/utils/auth-feedback'
+import { roomDisplayName } from '@/utils/presentation'
 import { hourLabel, publicSeatCode, statusLabel } from '@/utils/resource'
 import type { Room, Seat, ResourceStatus, SeatCreateInput } from '@/types/resource'
 
@@ -19,7 +20,7 @@ const dialog=ref(false), saving=ref(false), saveError=ref(''), uncertain=ref(fal
 const form=reactive({rowNo:'' as number | '',columnNo:'' as number | '',seatCode:'',hasPower:null as boolean | null})
 const generatedCode=computed(()=>publicSeatCode(room.value?.floorLabel || null,Number(form.rowNo),Number(form.columnNo)))
 const stateOpen=ref(false),stateTarget=ref<StateTarget|null>(null)
-function openState(id:string,desired:ResourceStatus) {const value=seats.value.find(row=>row.id===id);if(value){stateTarget.value={kind:'seat',id,label:`${room.value?.name} / ${value.seatCode}`,desired};stateOpen.value=true}}
+function openState(id:string,desired:ResourceStatus) {const value=seats.value.find(row=>row.id===id);if(value){stateTarget.value={kind:'seat',id,label:`${room.value?roomDisplayName(room.value):''} / ${value.seatCode}`,desired};stateOpen.value=true}}
 function stateSaved(){message.value='座位状态已更新，相关预约已同步处理。';void load()}
 const seatDetail=ref<Seat|null>(null),seatDetailOpen=ref(false)
 function showSeat(id:string){seatDetail.value=seats.value.find(s=>s.id===id)||null;seatDetailOpen.value=true}
@@ -64,7 +65,7 @@ onMounted(load)
     <p v-if="loading" class="muted" role="status">正在加载空间与座位…</p>
     <p v-if="error" class="form-error" role="alert">{{ error }} <ElButton @click="load">重新加载</ElButton></p>
     <template v-if="room">
-      <p class="eyebrow">ROOM & SEATS</p><div class="account-heading"><h1>{{ room.name }}</h1><a :href="`/display/${room.id}`" target="_blank" rel="noopener" class="secondary-button">打开教室展示 ↗</a></div>
+      <p class="eyebrow">ROOM & SEATS</p><div class="account-heading"><h1>{{ roomDisplayName(room) }}</h1><a :href="`/display/${room.id}`" target="_blank" rel="noopener" class="secondary-button">打开教室展示 ↗</a></div>
       <section class="account-panel">
         <dl class="identity-grid">
           <div><dt>类型与归属</dt><dd>{{ room.roomType==='PUBLIC'?'公共空间':room.departmentName+' · 院系专属' }}</dd></div>

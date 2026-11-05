@@ -7,7 +7,7 @@ import 'element-plus/es/components/pagination/style/css'
 import BrandHeader from '@/components/BrandHeader.vue'
 import LibraryArtwork from '@/components/LibraryArtwork.vue'
 import UiIcon from '@/components/UiIcon.vue'
-import {roomTheme,roomLocation} from '@/utils/presentation'
+import {roomTheme,roomLocation,roomDisplayName} from '@/utils/presentation'
 import ManagementStateDialog, {type StateTarget} from '@/components/ManagementStateDialog.vue'
 import { dictionaries, adminRooms, adminSeats, createRoom, updateHours } from '@/api/resource'
 import { feedback, isUncertain } from '@/utils/auth-feedback'
@@ -23,7 +23,7 @@ const form=reactive({name:'',roomType:'PUBLIC' as Room['roomType'],locationDescr
 const formBuildings=computed(()=>dict.value.buildings.filter(b=>b.campusId===form.campusId))
 const formFloors=computed(()=>dict.value.floors.filter(f=>f.buildingId===form.buildingId))
 const stateOpen=ref(false),stateTarget=ref<StateTarget|null>(null)
-function openState(id:string,desired:ResourceStatus) {const value=rows.value.find(row=>row.id===id);if(value){stateTarget.value={kind:'room',id,label:value.name,desired};stateOpen.value=true}}
+function openState(id:string,desired:ResourceStatus) {const value=rows.value.find(row=>row.id===id);if(value){stateTarget.value={kind:'room',id,label:roomDisplayName(value),desired};stateOpen.value=true}}
 function stateSaved(){message.value='空间状态已更新，相关预约已同步处理。';void load()}
 const seatCounts=ref<Record<string,{total:number;enabled:number}>>({})
 let generation=0
@@ -93,7 +93,7 @@ onMounted(load)
       </form>
       <p v-if="error" class="form-error" role="alert">{{ error }} <button class="text-button" @click="load">重新加载</button></p>
       <p v-if="message" class="form-success" role="status">{{ message }}</p>
-      <div class="admin-room-grid"><article v-for="room in rows" :key="room.id" class="admin-room-card"><div class="admin-room-art" :class="roomTheme(room)"><LibraryArtwork/><span class="badge" :class="room.resourceStatus==='ENABLED'?'green':'muted'">{{statusLabel(room.resourceStatus)}}</span></div><div class="admin-room-body"><div class="room-location">{{room.roomType==='PUBLIC'?'公共自习室':'院系专属空间（含实验室）'}}</div><h3>{{room.name}}</h3><p>{{roomLocation(room)}}</p><div class="admin-room-numbers"><span><strong>{{seatCounts[room.id]?.total??'—'}}</strong>登记座位</span><span><strong>{{seatCounts[room.id]?.enabled??'—'}}</strong>启用座位</span><span><strong>{{hourLabel(room.openHour)}}—{{hourLabel(room.closeHour)}}</strong>每日开放</span></div><div class="row-actions"><RouterLink :to="`/admin/rooms/${room.id}`" class="btn text">查看资料 / 座位管理</RouterLink><button class="btn text" :disabled="room.resourceStatus==='ARCHIVED'" @click="openPolicy(room.id)">开放设置</button><template v-if="room.resourceStatus!=='ARCHIVED'"><button class="btn text danger-text" @click="openState(room.id,room.resourceStatus==='ENABLED'?'DISABLED':'ENABLED')">{{room.resourceStatus==='ENABLED'?'临时关闭':'恢复开放'}}</button><button class="btn text subtle" @click="openState(room.id,'ARCHIVED')">注销</button></template></div></div></article></div>
+      <div class="admin-room-grid"><article v-for="room in rows" :key="room.id" class="admin-room-card"><div class="admin-room-art" :class="roomTheme(room)"><LibraryArtwork/><span class="badge" :class="room.resourceStatus==='ENABLED'?'green':'muted'">{{statusLabel(room.resourceStatus)}}</span></div><div class="admin-room-body"><div class="room-location">{{room.roomType==='PUBLIC'?'公共自习室':'院系专属空间（含实验室）'}}</div><h3>{{roomDisplayName(room)}}</h3><p>{{roomLocation(room)}}</p><div class="admin-room-numbers"><span><strong>{{seatCounts[room.id]?.total??'—'}}</strong>登记座位</span><span><strong>{{seatCounts[room.id]?.enabled??'—'}}</strong>启用座位</span><span><strong>{{hourLabel(room.openHour)}}—{{hourLabel(room.closeHour)}}</strong>每日开放</span></div><div class="row-actions"><RouterLink :to="`/admin/rooms/${room.id}`" class="btn text">查看资料 / 座位管理</RouterLink><button class="btn text" :disabled="room.resourceStatus==='ARCHIVED'" @click="openPolicy(room.id)">开放设置</button><template v-if="room.resourceStatus!=='ARCHIVED'"><button class="btn text danger-text" @click="openState(room.id,room.resourceStatus==='ENABLED'?'DISABLED':'ENABLED')">{{room.resourceStatus==='ENABLED'?'临时关闭':'恢复开放'}}</button><button class="btn text subtle" @click="openState(room.id,'ARCHIVED')">注销</button></template></div></div></article></div>
       <ElPagination v-model:current-page="page" :page-size="20" :total="total" :disabled="loading" layout="prev, pager, next, total" @current-change="load" />
     </section>
     <ManagementStateDialog v-model="stateOpen" :target="stateTarget" @saved="stateSaved" />
@@ -110,7 +110,7 @@ onMounted(load)
           <label v-if="form.roomType==='DEPARTMENT'">所属院系<select v-model="form.departmentId" :disabled="saving" required><option value="">请选择院系</option><option v-for="dept in dict.departments" :key="dept.id" :value="dept.id">{{ dept.name }}</option></select></label>
           <label>位置说明<textarea v-model="form.locationDescription" :disabled="saving" rows="2" required placeholder="如东侧临窗区，或学院教学楼201室" /></label>
         </template>
-        <template v-else><h3>{{ policyRoom.name }}</h3><p class="muted">当前开放时间：{{ hourLabel(policyRoom.openHour) }}—{{ hourLabel(policyRoom.closeHour) }}。如新时间排除未结束预约，将无法保存。</p></template>
+        <template v-else><h3>{{ roomDisplayName(policyRoom) }}</h3><p class="muted">当前开放时间：{{ hourLabel(policyRoom.openHour) }}—{{ hourLabel(policyRoom.closeHour) }}。如新时间排除未结束预约，将无法保存。</p></template>
         <div class="form-grid">
           <label>每日开放时间<select v-model="form.openHour" :disabled="saving" required><option value="">请选择</option><option v-for="hour in 24" :key="hour-1" :value="hour-1">{{ hourLabel(hour-1) }}</option></select></label>
           <label>每日关闭时间<select v-model="form.closeHour" :disabled="saving" required><option value="">请选择</option><option v-for="hour in 24" :key="hour" :value="hour" :disabled="form.openHour!=='' && hour<=Number(form.openHour)">{{ hourLabel(hour) }}</option></select></label>
