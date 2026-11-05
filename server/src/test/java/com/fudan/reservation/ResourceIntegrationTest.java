@@ -1,0 +1,208 @@
+package com.fudan.reservation;
+
+import com.fasterxml.jackson.databind.*;
+import com.fudan.reservation.security.PasswordHasher;
+import com.fudan.reservation.mapper.audit.OperationLogMapper;
+import com.fudan.reservation.util.Digests;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.SpyBean;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.*;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import java.sql.Timestamp;
+import java.time.*;
+import java.util.*;
+import java.util.concurrent.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.*;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@EnabledIfEnvironmentVariable(named="RUN_RESOURCE_INTEGRATION",matches="true")
+class ResourceIntegrationTest {
+    static final String PREFIX="fudan:reservation:resource-tests:"+UUID.randomUUID()+":";
+    @DynamicPropertySource static void settings(DynamicPropertyRegistry registry) { registry.add("reservation.redis-key-prefix",()->PREFIX); }
+    @Autowired MockMvc mvc;
+    @Autowired ObjectMapper json;
+    @Autowired JdbcTemplate db;
+    @Autowired PasswordHasher passwords;
+    @Autowired StringRedisTemplate redis;
+    @SpyBean OperationLogMapper audit;
+    String marker,admin,student;
+    long adminId,studentAccount,studentProfile,department,otherDepartment,floor1,floor2,building,campus,otherCampus;
+    final List<Long> roomIds=new ArrayList<>();
+    final List<String> tokens=new ArrayList<>();
+
+    @BeforeEach void setup() throws Exception {
+        marker="it-resource-"+UUID.randomUUID().toString().replace("-","").substring(0,12);
+        department=db.queryForObject("SELECT MIN(id) FROM department",Long.class);
+        otherDepartment=db.queryForObject("SELECT MAX(id) FROM department",Long.class);
+        floor1=db.queryForObject("SELECT f.id FROM building_floor f JOIN building_floor s ON s.building_id=f.building_id AND s.floor_label='2F' WHERE f.floor_label='1F' ORDER BY f.id LIMIT 1",Long.class);
+        building=db.queryForObject("SELECT building_id FROM building_floor WHERE id=?",Long.class,floor1);
+        floor2=db.queryForObject("SELECT id FROM building_floor WHERE building_id=? AND floor_label='2F'",Long.class,building);
+        campus=db.queryForObject("SELECT campus_id FROM building WHERE id=?",Long.class,building);
+        otherCampus=db.queryForObject("SELECT id FROM campus WHERE id<>? ORDER BY id LIMIT 1",Long.class,campus);
+        String hash=passwords.hash("fudan123");
+        db.update("INSERT INTO login_account(account_type,login_name,email,password_hash,must_change_password) VALUES ('ADMIN',?,'resource-admin@example.edu',?,0)",marker+"a",hash);
+        adminId=db.queryForObject("SELECT id FROM login_account WHERE login_name=? AND account_type='ADMIN'",Long.class,marker+"a");
+        db.update("INSERT INTO login_account(account_type,login_name,email,password_hash,must_change_password) VALUES ('STUDENT',?,'resource-student@example.edu',?,0)",marker+"s",hash);
+        studentAccount=db.queryForObject("SELECT id FROM login_account WHERE login_name=? AND account_type='STUDENT'",Long.class,marker+"s");
+        db.update("INSERT INTO student_profile(account_id,name,department_id) VALUES (?,'资源测试',?)",studentAccount,department);
+        studentProfile=db.queryForObject("SELECT id FROM student_profile WHERE account_id=?",Long.class,studentAccount);
+        admin=login("ADMIN",marker+"a"); student=login("STUDENT",marker+"s");
+    }
+    @AfterEach void cleanup() throws Exception {
+        for(String token:tokens) mvc.perform(delete("/api/v1/auth/sessions/current").header("Authorization","Bearer "+token));
+        for(Long id:roomIds) {
+            db.update("DELETE FROM reservation_slot WHERE reservation_id IN (SELECT id FROM reservation WHERE study_room_id=?)",id);
+            db.update("DELETE FROM reservation WHERE study_room_id=?",id);
+            db.update("DELETE FROM operation_log WHERE object_type='ROOM' AND object_id=?",id);
+            db.update("DELETE FROM seat WHERE study_room_id=?",id);
+            db.update("DELETE FROM study_room WHERE id=?",id);
+        }
+        db.update("DELETE FROM student_profile WHERE account_id=?",studentAccount);
+        db.update("DELETE FROM login_account WHERE id IN (?,?)",adminId,studentAccount);
+        Set<String> keys=redis.keys(PREFIX+"*");if(keys!=null && !keys.isEmpty()) redis.delete(keys);
+    }
+    String input(Object... values) throws Exception {
+        Map<String,Object> data=new LinkedHashMap<>();for(int i=0;i<values.length;i+=2)data.put(values[i].toString(),values[i+1]);return json.writeValueAsString(data);
+    }
+    JsonNode body(MvcResult result) throws Exception { return json.readTree(result.getResponse().getContentAsByteArray()); }
+    MvcResult request(MockHttpServletRequestBuilder request,String token) throws Exception {
+        if(token!=null)request.header("Authorization","Bearer "+token);return mvc.perform(request).andReturn();
+    }
+    MvcResult postTo(String url,String data,String token) throws Exception {return request(post("/api/v1"+url).contentType(MediaType.APPLICATION_JSON).content(data),token);}
+    MvcResult getAs(String url,String token) throws Exception {return request(get("/api/v1"+url),token);}
+    MvcResult patchPolicy(String id,String data) throws Exception {return request(patch("/api/v1/admin/rooms/"+id+"/reservation-policy").contentType(MediaType.APPLICATION_JSON).content(data),admin);}
+    String login(String type,String name) throws Exception {
+        MvcResult result=postTo("/auth/sessions",input("accountType",type,"loginName",name,"password","fudan123"),null);
+        assertEquals(200,result.getResponse().getStatus());String token=body(result).path("data").path("token").asText();tokens.add(token);return token;
+    }
+    String room(boolean publicRoom,long location,String suffix) throws Exception {
+        MvcResult result=postTo("/admin/rooms",input("name",marker+suffix,"roomType",publicRoom?"PUBLIC":"DEPARTMENT","locationDescription","登记位置",
+                publicRoom?"buildingFloorId":"departmentId",Long.toString(location),"openHour",0,"closeHour",24),admin);
+        assertEquals(201,result.getResponse().getStatus());String id=body(result).path("data").path("id").asText();roomIds.add(Long.parseLong(id));return id;
+    }
+    MvcResult seat(String room,Object row,Object column,Object power,String... code) throws Exception {
+        Map<String,Object> data=new LinkedHashMap<>();data.put("rowNo",row);data.put("columnNo",column);data.put("hasPower",power);if(code.length>0)data.put("seatCode",code[0]);
+        return postTo("/admin/rooms/"+room+"/seats",json.writeValueAsString(data),admin);
+    }
+    @Test void dictionaryAndResourceReadsRespectAuthenticationAndRoles() throws Exception {
+        assertEquals(401,getAs("/dictionaries/campuses",null).getResponse().getStatus());
+        assertEquals(200,getAs("/dictionaries/campuses",student).getResponse().getStatus());
+        JsonNode floors=body(getAs("/dictionaries/floors?buildingId="+building,student)).path("data");
+        assertTrue(floors.size()>=3);for(JsonNode item:floors)assertEquals(Long.toString(building),item.path("buildingId").asText());
+        assertEquals(404,getAs("/dictionaries/buildings?campusId=9223372036854775807",admin).getResponse().getStatus());
+        assertEquals(400,getAs("/dictionaries/buildings?campusId=9223372036854775808",admin).getResponse().getStatus());
+        assertEquals(403,getAs("/admin/rooms",student).getResponse().getStatus());
+        assertEquals(403,getAs("/student/rooms",admin).getResponse().getStatus());
+    }
+    @Test void publicAndDepartmentRegistrationValidateOwnershipAndImmutableFields() throws Exception {
+        String publicId=room(true,floor1,"public"), privateId=room(false,department,"lab");
+        JsonNode publicRoom=body(getAs("/admin/rooms/"+publicId,admin)).path("data");
+        assertEquals("1F",publicRoom.path("floorLabel").asText());assertTrue(publicRoom.path("departmentId").isNull());
+        JsonNode privateRoom=body(getAs("/admin/rooms/"+privateId,admin)).path("data");assertTrue(privateRoom.path("buildingFloorId").isNull());assertTrue(privateRoom.path("campusId").isNull());
+        assertEquals(400,postTo("/admin/rooms",input("name","invalid","roomType","PUBLIC","locationDescription","x","buildingFloorId",Long.toString(floor1),"departmentId",Long.toString(department),"openHour",8,"closeHour",22),admin).getResponse().getStatus());
+        assertEquals(400,patchPolicy(publicId,input("name","改名","openHour",8)).getResponse().getStatus());
+        assertEquals(400,patchPolicy(publicId,input("maxSingleHours",4)).getResponse().getStatus());
+        assertEquals(400,postTo("/admin/rooms",input("name","invalid","roomType","DEPARTMENT","locationDescription","x","departmentId",Long.toString(department),"openHour",22,"closeHour",8),admin).getResponse().getStatus());
+        assertFalse(publicRoom.has("maxSingleHours"));assertFalse(publicRoom.has("maxContinuousHours"));
+    }
+    @Test void studentCandidatesNeverLeakOtherDepartmentsOrFallbackAcrossFloors() throws Exception {
+        String one=room(true,floor1,"floor1"),two=room(true,floor2,"floor2"),own=room(false,department,"own"),other=room(false,otherDepartment,"other");
+        String all=body(getAs("/student/rooms",student)).path("data").toString();
+        assertTrue(all.contains(marker+"own"));assertFalse(all.contains(marker+"other"));
+        assertEquals(404,getAs("/student/rooms/"+other,student).getResponse().getStatus());
+        assertEquals(404,getAs("/student/rooms?studyRoomId="+other,student).getResponse().getStatus());
+        JsonNode first=body(getAs("/student/rooms?buildingFloorId="+floor1,student)).path("data");for(JsonNode row:first)assertEquals(Long.toString(floor1),row.path("buildingFloorId").asText());
+        assertEquals(0,body(getAs("/student/rooms?studyRoomId="+one+"&buildingFloorId="+floor2,student)).path("data").size());
+        assertEquals(400,getAs("/student/rooms?campusId="+otherCampus+"&buildingId="+building,student).getResponse().getStatus());
+        db.update("UPDATE study_room SET resource_status='ARCHIVED',archived_at=UTC_TIMESTAMP(3) WHERE id=?",Long.parseLong(two));
+        assertEquals(404,getAs("/student/rooms/"+two,student).getResponse().getStatus());
+        assertEquals(200,getAs("/admin/rooms/"+two,admin).getResponse().getStatus());
+    }
+    @Test void publicSeatCodesAreFloorSpecificAndStrictlyTyped() throws Exception {
+        String one=room(true,floor1,"f1"),two=room(true,floor2,"f2");
+        MvcResult a=seat(one,1,1,true),b=seat(two,1,1,false);
+        assertEquals(201,a.getResponse().getStatus());assertEquals("A101",body(a).path("data").path("seatCode").asText());
+        assertEquals("A201",body(b).path("data").path("seatCode").asText());assertFalse(body(a).path("data").has("liveUniqueKey"));
+        assertEquals(400,seat(one,2,1,true,"CUSTOM").getResponse().getStatus());
+        assertEquals(400,seat(one,27,1,true).getResponse().getStatus());assertEquals(400,seat(one,1,100,true).getResponse().getStatus());
+        assertEquals(400,seat(one,1.9,2,true).getResponse().getStatus());assertEquals(400,seat(one,2,2,"true").getResponse().getStatus());
+        assertEquals(400,seat(one,2,2,1).getResponse().getStatus());
+        assertEquals(400,seat(one,"2",2,true).getResponse().getStatus());
+        assertEquals(12001,body(seat(one,1,1,false)).path("code").asInt());
+        String old=body(a).path("data").path("id").asText();
+        db.update("UPDATE seat SET resource_status='DISABLED' WHERE id=?",Long.parseLong(old));
+        assertEquals(409,seat(one,1,1,false).getResponse().getStatus());
+        db.update("UPDATE seat SET resource_status='ARCHIVED',archived_at=UTC_TIMESTAMP(3) WHERE id=?",Long.parseLong(old));
+        MvcResult replacement=seat(one,1,1,false);assertEquals(201,replacement.getResponse().getStatus());assertNotEquals(old,body(replacement).path("data").path("id").asText());
+        assertEquals("ARCHIVED",body(getAs("/admin/seats/"+old,admin)).path("data").path("resourceStatus").asText());
+        assertEquals(1,body(getAs("/admin/rooms/"+one+"/seats?resourceStatus=ENABLED",admin)).path("data").size());
+    }
+    @Test void departmentSeatsSupportCustomCaseSensitiveCodesAndUnsignedCoordinates() throws Exception {
+        String id=room(false,department,"lab");
+        assertEquals(201,seat(id,1,1,true,"LabA").getResponse().getStatus());assertEquals(201,seat(id,1,2,false,"laba").getResponse().getStatus());
+        assertEquals(409,seat(id,1,3,true,"LabA").getResponse().getStatus());
+        MvcResult large=seat(id,4294967295L,4294967295L,false,"LARGE");assertEquals(201,large.getResponse().getStatus());assertEquals(4294967295L,body(large).path("data").path("rowNo").asLong());
+        assertEquals(400,seat(id,4294967296L,1,true,"TOO-LARGE").getResponse().getStatus());
+        assertEquals(400,seat(id,2,1,true).getResponse().getStatus());
+        db.update("UPDATE study_room SET resource_status='ARCHIVED',archived_at=UTC_TIMESTAMP(3) WHERE id=?",Long.parseLong(id));
+        assertEquals(12003,body(seat(id,2,1,true,"NEW")).path("code").asInt());
+    }
+    @Test void policyChangesArePartialIsolatedAuditedAndProtectSignedReservations() throws Exception {
+        String id=room(true,floor1,"policy"),other=room(true,floor2,"other");
+        String seatId=body(seat(id,1,1,true)).path("data").path("id").asText();
+        assertEquals(200,patchPolicy(id,input("openHour",8)).getResponse().getStatus());
+        assertEquals(0,body(getAs("/admin/rooms/"+other,admin)).path("data").path("openHour").asInt());
+        LocalDate date=LocalDate.now(ZoneId.of("Asia/Shanghai")).minusDays(1);
+        Instant start=date.atTime(22,0).atZone(ZoneId.of("Asia/Shanghai")).toInstant(),end=date.plusDays(1).atStartOfDay(ZoneId.of("Asia/Shanghai")).toInstant();
+        db.update("INSERT INTO reservation(student_id,study_room_id,seat_id,usage_date,start_at,end_at,status,signed_at,sign_in_source,request_key_hash,request_payload_hash) VALUES (?,?,?,?,?,?,'SIGNED',?,'MANUAL',?,?)",
+                studentProfile,Long.parseLong(id),Long.parseLong(seatId),java.sql.Date.valueOf(date),Timestamp.from(start),Timestamp.from(end),Timestamp.from(start),Digests.sha256(marker),Digests.sha256(marker+"payload"));
+        long reservation=db.queryForObject("SELECT id FROM reservation WHERE study_room_id=?",Long.class,Long.parseLong(id));
+        for(int hour=0;hour<2;hour++)db.update("INSERT INTO reservation_slot(reservation_id,student_id,seat_id,slot_start_at) VALUES (?,?,?,?)",reservation,studentProfile,Long.parseLong(seatId),Timestamp.from(start.plusSeconds(hour*3600L)));
+        assertEquals(12002,body(patchPolicy(id,input("closeHour",23))).path("code").asInt());
+        assertEquals(24,body(getAs("/admin/rooms/"+id,admin)).path("data").path("closeHour").asInt());
+        assertEquals(400,patchPolicy(id,"{}").getResponse().getStatus());assertEquals(400,patchPolicy(id,"{\"openHour\":null}").getResponse().getStatus());
+        assertEquals(400,patchPolicy(id,input("openHour",8.5)).getResponse().getStatus());
+        assertEquals(400,patchPolicy(id,input("openHour",24)).getResponse().getStatus());
+        assertEquals(1,db.queryForObject("SELECT COUNT(*) FROM operation_log WHERE object_type='ROOM' AND object_id=?",Integer.class,Long.parseLong(id)));
+        String details=db.queryForObject("SELECT CAST(details AS CHAR) FROM operation_log WHERE object_type='ROOM' AND object_id=?",String.class,Long.parseLong(id));
+        assertEquals(0,json.readTree(details).path("before").path("openHour").asInt());assertEquals(8,json.readTree(details).path("after").path("openHour").asInt());
+    }
+    @Test void roomFiltersTreatWildcardsLiterallyAndRejectPaginationOverflow() throws Exception {
+        room(true,floor1,"%_!");room(true,floor2,"ordinary");
+        MvcResult result=request(get("/api/v1/admin/rooms").param("keyword",marker+"%_!"),admin);
+        assertEquals(1,body(result).path("data").path("total").asInt());
+        assertEquals(0,body(request(get("/api/v1/admin/rooms").param("keyword",marker).param("pageNo","99999"),admin)).path("data").path("items").size());
+        assertEquals(400,getAs("/admin/rooms?pageSize=101",admin).getResponse().getStatus());
+        assertEquals(400,getAs("/admin/rooms?resourceStatus=UNKNOWN",admin).getResponse().getStatus());
+    }
+    @Test void policyAuditFailureRollsBackHours() throws Exception {
+        String id=room(true,floor1,"rollback");
+        doThrow(new org.springframework.dao.DataIntegrityViolationException("test rollback")).when(audit)
+                .insertRoomHours(anyLong(),eq(Long.parseLong(id)),anyString(),anyString(),any(byte[].class),any(Instant.class));
+        assertEquals(503,patchPolicy(id,input("openHour",9)).getResponse().getStatus());
+        assertEquals(0,db.queryForObject("SELECT open_hour FROM study_room WHERE id=?",Integer.class,Long.parseLong(id)));
+        assertEquals(0,db.queryForObject("SELECT COUNT(*) FROM operation_log WHERE object_type='ROOM' AND object_id=?",Integer.class,Long.parseLong(id)));
+    }
+    @Test void concurrentSeatRegistrationCannotDuplicatePosition() throws Exception {
+        String id=room(true,floor1,"race");ExecutorService pool=Executors.newFixedThreadPool(2);CountDownLatch start=new CountDownLatch(1);
+        try {
+            Callable<Integer> action=()->{start.await();return seat(id,1,1,true).getResponse().getStatus();};
+            Future<Integer> a=pool.submit(action),b=pool.submit(action);start.countDown();
+            List<Integer> result=Arrays.asList(a.get(20,TimeUnit.SECONDS),b.get(20,TimeUnit.SECONDS));Collections.sort(result);assertEquals(Arrays.asList(201,409),result);
+            assertEquals(1,db.queryForObject("SELECT COUNT(*) FROM seat WHERE study_room_id=?",Integer.class,Long.parseLong(id)));
+        } finally {pool.shutdownNow();}
+    }
+}

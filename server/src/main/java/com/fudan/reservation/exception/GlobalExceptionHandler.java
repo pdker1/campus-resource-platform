@@ -30,6 +30,12 @@ import java.util.stream.Collectors;
 public class GlobalExceptionHandler {
     private static final Logger LOG = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
+    @ExceptionHandler(org.springframework.dao.DataAccessException.class)
+    public ResponseEntity<ApiResponse<Object>> storageUnavailable(org.springframework.dao.DataAccessException exception, HttpServletRequest request) {
+        boolean write = !"GET".equals(request.getMethod()) && !"HEAD".equals(request.getMethod());
+        return response(ErrorCode.SERVICE_UNAVAILABLE, write ? Collections.singletonMap("resultUncertain", true) : null);
+    }
+
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ApiResponse<Object>> business(BusinessException exception) {
         ErrorCode error = exception.getErrorCode();

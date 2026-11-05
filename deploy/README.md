@@ -28,6 +28,8 @@
 
 业务/api/v1原路径转发至后端，API错误不回落SPA HTML。Actuator健康探针是独立运维协议，业务API继续使用code / message / data。
 
+入口index.html使用Cache-Control: no-cache重新校验，避免发布后新窗口长期引用旧版哈希资源；前端深层路由仍回落该入口，API不参与此回落。
+
 普通代理连接超时5秒、读取等待60秒；导入读取等待900秒。请求体上限2MiB，后端单文件仍1MiB。导入413统一返回11007；上游不可达时返回503 / 10007。后端已有业务错误响应原样转发，不由Nginx掩盖。
 
 Nginx不缓存业务响应，教室展示的no-store由后续接口实现保留。Authorization与Idempotency-Key按原值转发，不写入访问日志格式。

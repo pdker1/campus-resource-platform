@@ -1,0 +1,99 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import { ElButton, ElDialog, ElTable, ElTableColumn } from 'element-plus'
+import 'element-plus/es/components/button/style/css'
+import 'element-plus/es/components/dialog/style/css'
+import 'element-plus/es/components/table/style/css'
+import BrandHeader from '@/components/BrandHeader.vue'
+import { adminRoom, adminSeats, createSeat } from '@/api/resource'
+import { characterLength, feedback, isUncertain } from '@/utils/auth-feedback'
+import { hourLabel, publicSeatCode, statusLabel } from '@/utils/resource'
+import type { Room, Seat, ResourceStatus, SeatCreateInput } from '@/types/resource'
+
+const route=useRoute(), room=ref<Room | null>(null), seats=ref<Seat[]>([])
+const loading=ref(false), error=ref(''), message=ref(''), status=ref<ResourceStatus | ''>(''), mode=ref<'grid' | 'table'>('grid')
+const dialog=ref(false), saving=ref(false), saveError=ref(''), uncertain=ref(false)
+const form=reactive({rowNo:'' as number | '',columnNo:'' as number | '',seatCode:'',hasPower:null as boolean | null})
+const generatedCode=computed(()=>publicSeatCode(room.value?.floorLabel || null,Number(form.rowNo),Number(form.columnNo)))
+let generation=0
+async function load() {
+  const current=++generation, id=String(route.params.id)
+  loading.value=true; error.value=''; room.value=null; seats.value=[]
+  try {
+    const [detail,list]=await Promise.all([adminRoom(id),adminSeats(id,status.value || undefined)])
+    if(current===generation) { room.value=detail; seats.value=list }
+  } catch(failure) { if(current===generation) error.value=feedback(failure) }
+  finally { if(current===generation) loading.value=false }
+}
+function openCreate() {
+  Object.assign(form,{rowNo:'',columnNo:'',seatCode:'',hasPower:null}); saveError.value=''; uncertain.value=false; dialog.value=true
+}
+async function save() {
+  if(!room.value || saving.value || uncertain.value) return
+  const row=Number(form.rowNo), column=Number(form.columnNo), publicRoom=room.value.roomType==='PUBLIC'
+  const maxRow=publicRoom?26:4294967295, maxColumn=publicRoom?99:4294967295
+  saveError.value=''
+  if(!Number.isInteger(row) || row<1 || row>maxRow || !Number.isInteger(column) || column<1 || column>maxColumn) { saveError.value=`行号须为1—${maxRow}，列号须为1—${maxColumn}的整数`; return }
+  if(form.hasPower===null) { saveError.value='请选择插座属性'; return }
+  if(!publicRoom && (!form.seatCode.trim() || characterLength(form.seatCode)>20)) { saveError.value='请填写座位号，最多20个字符'; return }
+  const input: SeatCreateInput={rowNo:row,columnNo:column,hasPower:form.hasPower}
+  if(!publicRoom) input.seatCode=form.seatCode
+  saving.value=true
+  try { await createSeat(room.value.id,input); dialog.value=false; message.value='座位登记成功'; await load() }
+  catch(failure) {
+    uncertain.value=isUncertain(failure); saveError.value=feedback(failure)
+    if(uncertain.value) saveError.value+='；请关闭窗口并刷新座位清单核对，不要重复登记。'
+  } finally { saving.value=false }
+}
+watch(()=>route.params.id,()=>{status.value='';dialog.value=false;message.value='';void load()})
+onMounted(load)
+</script>
+
+<template>
+  <BrandHeader />
+  <main class="page-container auth-page resource-page">
+    <RouterLink to="/admin/rooms" class="card-link">← 返回自习资源</RouterLink>
+    <p v-if="loading" class="muted" role="status">正在加载空间与座位…</p>
+    <p v-if="error" class="form-error" role="alert">{{ error }} <ElButton @click="load">重新加载</ElButton></p>
+    <template v-if="room">
+      <p class="eyebrow">ROOM & SEATS</p><h1>{{ room.name }}</h1>
+      <section class="account-panel">
+        <dl class="identity-grid">
+          <div><dt>类型与归属</dt><dd>{{ room.roomType==='PUBLIC'?'公共空间':room.departmentName+' · 院系专属' }}</dd></div>
+          <div v-if="room.roomType==='PUBLIC'"><dt>位置</dt><dd>{{ room.campusName }} · {{ room.buildingName }} · {{ room.floorLabel }}</dd></div>
+          <div><dt>位置说明</dt><dd>{{ room.locationDescription }}</dd></div>
+          <div><dt>每日开放时间</dt><dd>{{ hourLabel(room.openHour) }}—{{ hourLabel(room.closeHour) }}</dd></div>
+          <div><dt>资源状态</dt><dd>{{ statusLabel(room.resourceStatus) }}</dd></div>
+        </dl>
+      </section>
+      <section class="account-panel seat-section">
+        <div class="account-heading"><h2>座位登记清单</h2><ElButton type="primary" :disabled="room.resourceStatus==='ARCHIVED'" @click="openCreate">登记座位</ElButton></div>
+        <div class="seat-toolbar"><label>状态<select v-model="status" @change="load"><option value="">全部状态</option><option value="ENABLED">启用</option><option value="DISABLED">停用</option><option value="ARCHIVED">已注销</option></select></label><div><button class="text-button" :aria-pressed="mode==='grid'" @click="mode='grid'">座位一览</button><button class="text-button" :aria-pressed="mode==='table'" @click="mode='table'">明细表格</button></div><span class="muted">共 {{ seats.length }} 个登记座位</span></div>
+        <p v-if="message" class="form-success" role="status">{{ message }}</p>
+        <p v-if="seats.length===0" class="empty-state">当前条件下暂无座位</p>
+        <div v-else-if="mode==='grid'" class="registered-seat-grid" aria-label="按原始行列排序的座位清单">
+          <article v-for="seat in seats" :key="seat.id" class="registered-seat" :class="{ muted:seat.resourceStatus!=='ENABLED' }">
+            <strong>{{ seat.seatCode }}</strong><small>第{{ seat.rowNo }}行 · 第{{ seat.columnNo }}列</small>
+            <span :class="{ 'power-label':seat.hasPower }">{{ seat.hasPower?'⚡ 有插座':'无插座' }}</span><small>{{ statusLabel(seat.resourceStatus) }}</small>
+          </article>
+        </div>
+        <ElTable v-else :data="seats" row-key="id">
+          <ElTableColumn prop="seatCode" label="座位号" min-width="150" /><ElTableColumn prop="rowNo" label="行号" /><ElTableColumn prop="columnNo" label="列号" />
+          <ElTableColumn label="插座属性"><template #default="scope">{{ scope.row.hasPower?'有插座':'无插座' }}</template></ElTableColumn>
+          <ElTableColumn label="资源状态"><template #default="scope">{{ statusLabel(scope.row.resourceStatus) }}</template></ElTableColumn>
+        </ElTable>
+      </section>
+    </template>
+    <ElDialog v-model="dialog" title="登记座位" width="min(580px,94vw)" :show-close="!saving" :close-on-click-modal="false" :close-on-press-escape="!saving">
+      <form class="auth-form" @submit.prevent="save">
+        <div class="form-grid"><label>行号<input v-model.number="form.rowNo" type="number" min="1" :max="room?.roomType==='PUBLIC'?26:4294967295" step="1" :disabled="saving" required /></label><label>列号<input v-model.number="form.columnNo" type="number" min="1" :max="room?.roomType==='PUBLIC'?99:4294967295" step="1" :disabled="saving" required /></label></div>
+        <label v-if="room?.roomType==='PUBLIC'">座位号（自动生成）<output class="seat-code-preview">{{ generatedCode || '选择行列后显示编号' }}</output><small>例如1F的A101、2F的A201；实际编号由服务端生成。</small></label>
+        <label v-else>座位号<input v-model="form.seatCode" :disabled="saving" required /><small>院系空间自填编号，最多20个字符，精确区分大小写。</small></label>
+        <fieldset class="radio-group"><legend>插座属性</legend><label><input v-model="form.hasPower" type="radio" :value="true" :disabled="saving" required />有插座</label><label><input v-model="form.hasPower" type="radio" :value="false" :disabled="saving" required />无插座</label></fieldset>
+        <p v-if="saveError" class="form-error" role="alert">{{ saveError }}</p>
+        <div><ElButton native-type="submit" type="primary" :loading="saving" :disabled="uncertain">确认登记</ElButton><ElButton :disabled="saving" @click="dialog=false">取消</ElButton></div>
+      </form>
+    </ElDialog>
+  </main>
+</template>

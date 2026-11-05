@@ -8,6 +8,6 @@ import logo from '@/assets/fudan-university-logo.jpg'
       <img :src="logo" alt="复旦大学校徽与校名" />
       <span>自习空间预约 <small>STUDY SPACES</small></span>
     </RouterLink>
-    <span class="environment-label">开发环境 · 基础工程</span>
+    <span class="environment-label">博学而笃志 · 切问而近思</span>
   </header>
 </template>

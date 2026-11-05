@@ -11,7 +11,13 @@ public enum ErrorCode {
     RATE_LIMITED(10006, HttpStatus.TOO_MANY_REQUESTS, "请稍后重试"),
     SERVICE_UNAVAILABLE(10007, HttpStatus.SERVICE_UNAVAILABLE, "服务暂时不可用"),
     EXECUTION_FAILED(10008, HttpStatus.INTERNAL_SERVER_ERROR, "操作未完成"),
-    IMPORT_TOO_LARGE(11007, HttpStatus.PAYLOAD_TOO_LARGE, "导入内容超过容量限制");
+    IMPORT_TOO_LARGE(11007, HttpStatus.PAYLOAD_TOO_LARGE, "导入内容超过容量限制"),
+    INVALID_CREDENTIALS(11001, HttpStatus.UNAUTHORIZED, "账号或密码不正确"),
+    QUALIFICATION_DISABLED(11002, HttpStatus.FORBIDDEN, "学生资格已停用"),
+    INVALID_RECOVERY_CODE(11004, HttpStatus.BAD_REQUEST, "邮箱验证码错误、过期或已使用"),
+    SEAT_CONFLICT(12001, HttpStatus.CONFLICT, "座位号或行列位置与未注销座位重复"),
+    POLICY_CONFLICT(12002, HttpStatus.CONFLICT, "新开放时间排除了未结束预约，无法保存"),
+    RESOURCE_ARCHIVED(12003, HttpStatus.CONFLICT, "资源已注销，不能继续修改或登记座位");
 
     private final int code;
     private final HttpStatus status;

@@ -15,6 +15,10 @@ public final class ApiResponse<T> {
         return new ApiResponse<>(0, "成功", data);
     }
 
+    public static <T> ApiResponse<T> success(String message, T data) {
+        return new ApiResponse<>(0, message, data);
+    }
+
     public static <T> ApiResponse<T> failure(int code, String message, T data) {
         return new ApiResponse<>(code, message, data);
     }

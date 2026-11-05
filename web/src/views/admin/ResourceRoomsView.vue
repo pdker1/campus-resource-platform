@@ -1,0 +1,121 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue'
+import { ElButton, ElDialog, ElTable, ElTableColumn, ElPagination } from 'element-plus'
+import 'element-plus/es/components/button/style/css'
+import 'element-plus/es/components/dialog/style/css'
+import 'element-plus/es/components/table/style/css'
+import 'element-plus/es/components/pagination/style/css'
+import BrandHeader from '@/components/BrandHeader.vue'
+import { dictionaries, adminRooms, createRoom, updateHours } from '@/api/resource'
+import { feedback, isUncertain } from '@/utils/auth-feedback'
+import { characterLength } from '@/utils/password-validation'
+import { hourLabel, statusLabel } from '@/utils/resource'
+import type { Dictionaries, Room, RoomCreateInput, ResourceStatus } from '@/types/resource'
+
+const dict=ref<Dictionaries>({campuses:[],buildings:[],floors:[],departments:[]})
+const dictReady=ref(false), loading=ref(false), error=ref(''), message=ref(''), page=ref(1), total=ref(0), rows=ref<Room[]>([])
+const filters=reactive({keyword:'',roomType:'' as Room['roomType'] | '',floorId:'',departmentId:'',status:'' as ResourceStatus | ''})
+const dialog=ref(false), saving=ref(false), saveError=ref(''), uncertain=ref(false), policyRoom=ref<Room | null>(null)
+const form=reactive({name:'',roomType:'PUBLIC' as Room['roomType'],locationDescription:'',campusId:'',buildingId:'',floorId:'',departmentId:'',openHour:'' as number | '',closeHour:'' as number | ''})
+const formBuildings=computed(()=>dict.value.buildings.filter(b=>b.campusId===form.campusId))
+const formFloors=computed(()=>dict.value.floors.filter(f=>f.buildingId===form.buildingId))
+let generation=0
+async function load() {
+  const current=++generation; loading.value=true; error.value=''; rows.value=[]; total.value=0
+  try {
+    if(!dictReady.value) { dict.value=await dictionaries(); dictReady.value=true }
+    const result=await adminRooms({pageNo:page.value,pageSize:20,keyword:filters.keyword || undefined,roomType:filters.roomType || undefined,
+      buildingFloorId:filters.floorId || undefined,departmentId:filters.departmentId || undefined,resourceStatus:filters.status || undefined})
+    if(current===generation) { rows.value=result.items; total.value=result.total }
+  } catch(failure) { if(current===generation) error.value=feedback(failure) }
+  finally { if(current===generation) loading.value=false }
+}
+function search() { page.value=1; void load() }
+function reset() { Object.assign(filters,{keyword:'',roomType:'',floorId:'',departmentId:'',status:''}); search() }
+function openCreate() {
+  policyRoom.value=null; saveError.value=''; uncertain.value=false
+  Object.assign(form,{name:'',roomType:'PUBLIC',locationDescription:'',campusId:'',buildingId:'',floorId:'',departmentId:'',openHour:'',closeHour:''}); dialog.value=true
+}
+function openPolicy(id: string) {
+  const room=rows.value.find(item=>item.id===id)
+  if(!room) return
+  policyRoom.value=room; saveError.value=''; uncertain.value=false
+  form.openHour=room.openHour; form.closeHour=room.closeHour; dialog.value=true
+}
+async function save() {
+  if(saving.value || uncertain.value) return
+  saveError.value=''
+  const open=Number(form.openHour), close=Number(form.closeHour)
+  if(form.openHour==='' || form.closeHour==='' || open>=close) { saveError.value='请选择同一自然日内的开放、关闭时间，关闭时间须晚于开放时间'; return }
+  if(!policyRoom.value && (!form.name.trim() || characterLength(form.name)>100 || !form.locationDescription.trim() || characterLength(form.locationDescription)>200)) {
+    saveError.value='空间名称（最多100字符）及位置说明（最多200字符）均为必填'; return
+  }
+  if(!policyRoom.value && (form.roomType==='PUBLIC'?!form.floorId:!form.departmentId)) { saveError.value='请选择公共空间楼层或院系空间所属院系'; return }
+  saving.value=true
+  try {
+    if(policyRoom.value) await updateHours(policyRoom.value.id,{openHour:open,closeHour:close})
+    else {
+      const input: RoomCreateInput={name:form.name,roomType:form.roomType,locationDescription:form.locationDescription,openHour:open,closeHour:close}
+      if(form.roomType==='PUBLIC') input.buildingFloorId=form.floorId; else input.departmentId=form.departmentId
+      await createRoom(input)
+    }
+    dialog.value=false; message.value=policyRoom.value?'本空间开放时间已保存':'空间登记成功'; await load()
+  } catch(failure) {
+    uncertain.value=isUncertain(failure); saveError.value=feedback(failure)
+    if(uncertain.value) saveError.value+='；请关闭窗口并刷新资源列表核对，不要重复保存。'
+  } finally { saving.value=false }
+}
+onMounted(load)
+</script>
+
+<template>
+  <BrandHeader />
+  <main class="page-container auth-page resource-page">
+    <RouterLink to="/admin" class="card-link">← 返回管理工作台</RouterLink>
+    <div class="account-heading"><div><p class="eyebrow">RESOURCE MANAGEMENT</p><h1>自习资源</h1></div><ElButton type="primary" :disabled="!dictReady || loading" @click="openCreate">登记空间</ElButton></div>
+    <nav class="resource-tabs"><span class="active">空间与座位</span><RouterLink to="/admin/resources/dictionaries">预置资料 · 只读</RouterLink></nav>
+    <section class="account-panel">
+      <form class="resource-filters" @submit.prevent="search">
+        <label>空间名称<input v-model="filters.keyword" placeholder="输入名称关键词" /></label>
+        <label>空间类型<select v-model="filters.roomType" @change="filters.departmentId=''; filters.floorId='' "><option value="">全部类型</option><option value="PUBLIC">公共空间</option><option value="DEPARTMENT">院系专属空间</option></select></label>
+        <label>楼层<select v-model="filters.floorId"><option value="">全部楼层</option><option v-for="floor in dict.floors" :key="floor.id" :value="floor.id">{{ dict.buildings.find(b=>b.id===floor.buildingId)?.name }} · {{ floor.floorLabel }}</option></select></label>
+        <label>所属院系<select v-model="filters.departmentId"><option value="">全部院系</option><option v-for="dept in dict.departments" :key="dept.id" :value="dept.id">{{ dept.name }}</option></select></label>
+        <label>资源状态<select v-model="filters.status"><option value="">全部状态</option><option value="ENABLED">启用</option><option value="DISABLED">停用</option><option value="ARCHIVED">已注销</option></select></label>
+        <div class="filter-actions"><ElButton native-type="submit" type="primary" :loading="loading">查询</ElButton><ElButton :disabled="loading" @click="reset">重置</ElButton></div>
+      </form>
+      <p v-if="error" class="form-error" role="alert">{{ error }} <button class="text-button" @click="load">重新加载</button></p>
+      <p v-if="message" class="form-success" role="status">{{ message }}</p>
+      <ElTable :data="rows" row-key="id" :empty-text="loading?'正在加载…':error?'加载失败':'暂无空间，请登记空间'">
+        <ElTableColumn prop="name" label="空间名称" min-width="230" />
+        <ElTableColumn label="归属" min-width="140"><template #default="scope">{{ scope.row.roomType==='PUBLIC'?'公共空间':scope.row.departmentName }}</template></ElTableColumn>
+        <ElTableColumn label="位置" min-width="250"><template #default="scope">{{ scope.row.roomType==='PUBLIC'?[scope.row.campusName,scope.row.buildingName,scope.row.floorLabel].join(' · '):scope.row.locationDescription }}</template></ElTableColumn>
+        <ElTableColumn label="每日开放时间" min-width="150"><template #default="scope">{{ hourLabel(scope.row.openHour) }}—{{ hourLabel(scope.row.closeHour) }}</template></ElTableColumn>
+        <ElTableColumn label="状态" width="100"><template #default="scope">{{ statusLabel(scope.row.resourceStatus) }}</template></ElTableColumn>
+        <ElTableColumn label="操作" min-width="190"><template #default="scope"><RouterLink :to="`/admin/rooms/${scope.row.id}`" class="text-button">详情与座位</RouterLink><ElButton link type="primary" :disabled="scope.row.resourceStatus==='ARCHIVED'" @click="openPolicy(scope.row.id)">开放时间</ElButton></template></ElTableColumn>
+      </ElTable>
+      <ElPagination v-model:current-page="page" :page-size="20" :total="total" :disabled="loading" layout="prev, pager, next, total" @current-change="load" />
+    </section>
+    <ElDialog v-model="dialog" :title="policyRoom?'调整本空间开放时间':'登记空间'" width="min(660px, 94vw)" :show-close="!saving" :close-on-click-modal="false" :close-on-press-escape="!saving">
+      <form class="auth-form" @submit.prevent="save">
+        <template v-if="!policyRoom">
+          <label>空间名称<input v-model="form.name" :disabled="saving" required /></label>
+          <label>空间类型<select v-model="form.roomType" :disabled="saving"><option value="PUBLIC">公共空间</option><option value="DEPARTMENT">院系专属空间（含实验室）</option></select></label>
+          <div v-if="form.roomType==='PUBLIC'" class="form-grid">
+            <label>校区<select v-model="form.campusId" :disabled="saving" required @change="form.buildingId=''; form.floorId='' "><option value="">请选择校区</option><option v-for="campus in dict.campuses" :key="campus.id" :value="campus.id">{{ campus.name }}</option></select></label>
+            <label>楼宇<select v-model="form.buildingId" :disabled="saving || !form.campusId" required @change="form.floorId='' "><option value="">请选择楼宇</option><option v-for="building in formBuildings" :key="building.id" :value="building.id">{{ building.name }}</option></select></label>
+            <label>楼层<select v-model="form.floorId" :disabled="saving || !form.buildingId" required><option value="">请选择楼层</option><option v-for="floor in formFloors" :key="floor.id" :value="floor.id">{{ floor.floorLabel }}</option></select></label>
+          </div>
+          <label v-else>所属院系<select v-model="form.departmentId" :disabled="saving" required><option value="">请选择院系</option><option v-for="dept in dict.departments" :key="dept.id" :value="dept.id">{{ dept.name }}</option></select></label>
+          <label>位置说明<textarea v-model="form.locationDescription" :disabled="saving" rows="2" required placeholder="如东侧临窗区，或学院教学楼201室" /></label>
+        </template>
+        <template v-else><h3>{{ policyRoom.name }}</h3><p class="muted">当前开放时间：{{ hourLabel(policyRoom.openHour) }}—{{ hourLabel(policyRoom.closeHour) }}。如新时间排除未结束预约，将无法保存。</p></template>
+        <div class="form-grid">
+          <label>每日开放时间<select v-model="form.openHour" :disabled="saving" required><option value="">请选择</option><option v-for="hour in 24" :key="hour-1" :value="hour-1">{{ hourLabel(hour-1) }}</option></select></label>
+          <label>每日关闭时间<select v-model="form.closeHour" :disabled="saving" required><option value="">请选择</option><option v-for="hour in 24" :key="hour" :value="hour" :disabled="form.openHour!=='' && hour<=Number(form.openHour)">{{ hourLabel(hour) }}</option></select></label>
+        </div>
+        <p v-if="saveError" role="alert" class="form-error">{{ saveError }}</p>
+        <div class="account-links"><ElButton native-type="submit" type="primary" :loading="saving" :disabled="uncertain">{{ policyRoom?'保存开放时间':'确认登记' }}</ElButton><ElButton :disabled="saving" @click="dialog=false">取消</ElButton></div>
+      </form>
+    </ElDialog>
+  </main>
+</template>

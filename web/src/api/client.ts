@@ -16,6 +16,7 @@ http.interceptors.request.use((config) => {
 
 /** 不自动重放变更；预约网络重试必须由调用方显式复用原幂等键。 */
 export async function request<T>(config: AxiosRequestConfig): Promise<T> {
+  const tokenAtStart = useSessionStore().token
   try {
     const response = await http.request<unknown>(config)
     if (!isApiEnvelope(response.data)) {
@@ -42,7 +43,8 @@ export async function request<T>(config: AxiosRequestConfig): Promise<T> {
           ? '请求超时，请先核对操作结果' : '服务连接失败，请稍后重试', { status: cause.response?.status })
       }
     } else error = new ApiError('请求未完成')
-    if (shouldClearSession(error.status, error.code)) useSessionStore().clear()
+    const session = useSessionStore()
+    if (shouldClearSession(error.status, error.code) && session.token === tokenAtStart) session.clear('expired')
     throw error
   }
 }

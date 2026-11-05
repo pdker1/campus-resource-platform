@@ -1,18 +1,18 @@
 # 复旦大学预约系统
 
-前后端基础工程。设计入口为[设计文档索引](docs/design/README.md)，交互参考保留在prototype。
+正式工程已完成基础搭建、第一阶段登录与账号安全及第二阶段自习资源基础。设计入口为[设计文档索引](docs/design/README.md)，交互参考保留在prototype。实施范围分别见[登录模块](docs/development/01.登录与账号安全.md)和[自习资源基础](docs/development/02.自习资源基础.md)。
 
 ## 1. 工程范围
 
 | 目录 | 内容 |
 |---|---|
-| web | Vue 3 / TypeScript / Vite，包含路由、内存会话、请求封装、主题及基础连接检查 |
-| server | Java 8 / Spring Boot 2.7.18 / MyBatis-Plus / Sa-Token / Redis，包含启动配置、公共响应、异常及认证接入边界 |
+| web | Vue 3 / TypeScript / Vite，包含登录安全、账号、记录、自习资源登记、开放时间、座位与学生有资格空间查询 |
+| server | Java 8 / Spring Boot 2.7.18 / MyBatis-Plus / Sa-Token / Redis，包含公共基础层及前两阶段22个接口 |
 | deploy | Windows Nginx配置及Redis持久化配置参考 |
 | scripts | 启动脚本；sql/schema.sql仍为唯一结构源，不自动执行 |
 | prototype | 已有交互原型，独立于正式工程，不作为后端业务实现 |
 
-本次未实现51个业务接口，不提供模拟登录或伪造预约成功。首页统一进入/login，学生及管理员在同一登录页切换身份；当前仅保留登录模块占位。教室展示不作为首页入口，后续由管理员选择自习室后打开/display/:roomId指定展示窗口。指定展示仍遵循已确认的无需再次登录规则。MinIO已按用户要求从CLAUDE.md移除，工程不引入MinIO、Spring Security、物理外键或自动建表。
+首页统一进入/login，学生及管理员在同一登录页切换身份。登录真实访问MySQL和Redis，密码使用PBKDF2-HMAC-SHA256；每窗口内存保存凭证，刷新后重新登录。当前完成A01—A06、N01 / N02 / L01及第二阶段13个资源接口；学生名单管理、预约履约、资源状态取消联动等剩余能力尚未实现。教室展示不作为首页入口，后续由管理员选择自习室后打开/display/:roomId指定展示窗口。工程不引入MinIO、Spring Security、物理外键或自动建表。
 
 ## 2. 环境与安装
 
@@ -45,7 +45,7 @@ Set-Location ..
 
 打开 http://127.0.0.1:5173 。前端/api/v1和/actuator/health由Vite代理至127.0.0.1:8080。
 
-默认foundation配置允许在未初始化业务数据库时启动，用于基础工程验证。其GET /actuator/health只表示后端进程存活，采用Actuator原生`{"status":"UP"}`响应，不代表数据库、Redis或业务已就绪。探针不计入51个业务API，不返回内部组件细节。
+默认foundation配置允许在未初始化业务数据库时启动，仅用于基础工程验证；真实登录仍需要数据库和Redis。其GET /actuator/health只表示进程存活，采用Actuator原生`{"status":"UP"}`响应。实际登录联调应按下一节使用local配置，检查MySQL / Redis整体健康状态。探针不计入51个业务API，不返回内部组件细节。
 
 ## 4. 本地存储配置
 
@@ -58,7 +58,23 @@ $env:DB_PASSWORD = '替换为本机数据库口令'
 
 也可将server/src/main/resources/application-local.yml.example复制为同目录application-local.yml，按文件说明配置，实际文件已忽略。启用local配置后，健康探针包含数据库及Redis连接的整体状态；缺失数据库、口令错误或服务不可达时应为DOWN，而不是伪装就绪。
 
-本轮没有建库、建表、写入样例或修改Redis持久化。schema.sql、基础数据及样例的手动执行仍需后续安排；禁止把原型LocalStorage直接导入正式系统。
+首次初始化必须在明确授权后手动执行，目标固定为fudan_reservation；脚本检测到任何已有表即拒绝，不覆盖密码或其他资料：
+
+```powershell
+$env:DB_PASSWORD = '替换为本机数据库口令'
+./scripts/initialize-database.ps1 -IncludeSamples
+```
+
+2026-11-04已获用户明确授权并完成本机首次初始化：15张基线表、既定管理员、3个院系及2名学生样例。没有预约 / 违约历史，未修改Redis持久化。现有本机无需再次执行初始化脚本；禁止把原型LocalStorage直接导入正式系统。
+
+2026-11-05再次获授权，使用独立scripts/load-resource-samples.ps1及resource-sample-data.sql向空资源表装载原型已有的2校区、3楼宇、10条楼层位置、12空间与416座位，未修改已有账号或密码。资源表非空时脚本拒绝重复装载，不覆盖已有数据。
+
+| 身份 | 登录账号 | 初始密码 |
+|---|---|---|
+| 管理员 | admin | fudan123 |
+| 学生样例 | 2024001001 / 2024001002 | fudan123 |
+
+学生样例首次登录后须改密才能新增预约；当前尚未接入预约功能。以上为明确的模拟初始化凭据，数据库连接口令仍通过外部配置提供，不写入仓库。
 
 ## 5. 本机交付入口
 
@@ -69,7 +85,7 @@ $env:DB_PASSWORD = '替换为本机数据库口令'
 - 业务返回使用ApiResponse，分页使用PageResult，接口ID在VO中定义为String；没有将所有Long全局转换为字符串，统计计数仍为数值。
 - PageQuery用于格式校验，必须由调用接口使用@Valid；业务输入使用DTO且未知写入字段拒绝，Entity不直接作为HTTP输入输出。
 - Service采用接口及业务模块内impl实现，Mapper使用对应业务包和@Mapper。当前package-info.java声明模块边界，不提供空业务增删改查实现。
-- 后端认证边界已注册学生、管理员、字典及本人受保护路径。没有凭证返回401；账号模块尚未提供AccountAccessVerifier时，有凭证也不能通过完整访问校验。后续该模块必须核对数据库凭据版本、学生资格及身份范围，不能删除这一步变成只检查Token。
+- 后端认证已接入Sa-Token及每Token独立版本绑定，每次受保护请求核对MySQL凭据版本、学生资格及身份范围。无效登录返回401，角色错误返回403，资格停用按11002处理。
 - 前端会话只存Pinia内存，刷新即清除；路由守卫只做导航，服务端继续负责真实权限。请求层没有自动重试；预约重试必须由业务调用方复用原Idempotency-Key。
 - 明确校验错误不清理当前登录；会话失效或资格停用才清理。提交结果不明保留错误数据供业务处理，不以超时推断事务回滚。
 - 扫描5秒、业务视图15秒、教室展示30秒已写为基础配置，尚未注册业务调度或轮询任务；每个具体模块按设计接入后再验证节点与边界行为。
@@ -85,3 +101,5 @@ npm.cmd --prefix web test
 后端基础集成测试覆盖统一错误、分页范围、未知字段、认证边界、结果不明及时间 / ID传输；前端基础测试覆盖响应识别、会话清理条件及结果不明标记。它们不替代预约并发、数据库事务、Redis故障、密码重置和1000条导入等后续业务验收。
 
 2026-11-04已完成：Java8下Maven verify（7项通过）、前端类型检查及生产构建、前端基础测试（3项通过）、Nginx配置检查与8081入口验证。已验证代理可连接后端进程；深层路由可直接访问，未知API返回JSON错误。原临时工程检查页已按用户纠正改为统一登录入口，不保留三个并列入口；健康检查使用/actuator/health，不放在产品登录流程中。Element Plus采用按需引入，当前生产构建无大文件警告。
+
+上述为基础阶段记录；第一阶段进一步验证密码、会话、验证码、真实存储及故障边界，运行方式见[实施说明](docs/development/01.登录与账号安全.md)。集成测试须显式设置RUN_AUTH_INTEGRATION=true与DB_PASSWORD，使用自动清理的独立测试账号，不改动初始化管理员或学生。
