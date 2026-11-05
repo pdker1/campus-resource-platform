@@ -102,7 +102,7 @@ CREATE TABLE `study_room` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '自增主键',
   `name` VARCHAR(100) NOT NULL COMMENT '空间名称',
   `room_type` VARCHAR(16) COLLATE utf8mb4_0900_bin NOT NULL COMMENT 'PUBLIC / DEPARTMENT',
-  `building_floor_id` BIGINT NULL DEFAULT NULL COMMENT '公共空间所属楼层；院系空间为空',
+  `building_floor_id` BIGINT NOT NULL COMMENT '公共及院系空间所属楼层，逻辑关联 building_floor.id',
   `department_id` BIGINT NULL DEFAULT NULL COMMENT '院系空间所属院系；公共空间为空',
   `location_description` VARCHAR(200) NOT NULL COMMENT '位置说明',
   `open_hour` TINYINT UNSIGNED NOT NULL COMMENT '北京时间每日开放整点，0—23',
@@ -116,7 +116,7 @@ CREATE TABLE `study_room` (
   KEY `idx_study_room_department_status` (`department_id`, `resource_status`, `id`),
   CONSTRAINT `ck_study_room_name` CHECK (CHAR_LENGTH(TRIM(name)) > 0),
   CONSTRAINT `ck_study_room_location` CHECK (CHAR_LENGTH(TRIM(location_description)) > 0),
-  CONSTRAINT `ck_study_room_ownership` CHECK ((room_type = 'PUBLIC' AND building_floor_id IS NOT NULL AND department_id IS NULL) OR (room_type = 'DEPARTMENT' AND building_floor_id IS NULL AND department_id IS NOT NULL)),
+  CONSTRAINT `ck_study_room_ownership` CHECK ((room_type = 'PUBLIC' AND department_id IS NULL) OR (room_type = 'DEPARTMENT' AND department_id IS NOT NULL)),
   CONSTRAINT `ck_study_room_hours` CHECK (open_hour BETWEEN 0 AND 23 AND close_hour BETWEEN 1 AND 24 AND open_hour < close_hour),
   CONSTRAINT `ck_study_room_resource_status` CHECK (resource_status IN ('ENABLED','DISABLED','ARCHIVED')),
   CONSTRAINT `ck_study_room_archived_shape` CHECK ((resource_status = 'ARCHIVED' AND archived_at IS NOT NULL) OR (resource_status IN ('ENABLED','DISABLED') AND archived_at IS NULL))

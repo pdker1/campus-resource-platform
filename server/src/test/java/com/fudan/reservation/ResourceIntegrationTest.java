@@ -90,7 +90,7 @@ class ResourceIntegrationTest {
     }
     String room(boolean publicRoom,long location,String suffix) throws Exception {
         MvcResult result=postTo("/admin/rooms",input("name",marker+suffix,"roomType",publicRoom?"PUBLIC":"DEPARTMENT","locationDescription","登记位置",
-                publicRoom?"buildingFloorId":"departmentId",Long.toString(location),"openHour",0,"closeHour",24),admin);
+                "buildingFloorId",Long.toString(publicRoom?location:floor1),"departmentId",publicRoom?null:Long.toString(location),"openHour",0,"closeHour",24),admin);
         assertEquals(201,result.getResponse().getStatus());String id=body(result).path("data").path("id").asText();roomIds.add(Long.parseLong(id));return id;
     }
     MvcResult seat(String room,Object row,Object column,Object power,String... code) throws Exception {
@@ -111,7 +111,7 @@ class ResourceIntegrationTest {
         String publicId=room(true,floor1,"public"), privateId=room(false,department,"lab");
         JsonNode publicRoom=body(getAs("/admin/rooms/"+publicId,admin)).path("data");
         assertEquals("1F",publicRoom.path("floorLabel").asText());assertTrue(publicRoom.path("departmentId").isNull());
-        JsonNode privateRoom=body(getAs("/admin/rooms/"+privateId,admin)).path("data");assertTrue(privateRoom.path("buildingFloorId").isNull());assertTrue(privateRoom.path("campusId").isNull());
+        JsonNode privateRoom=body(getAs("/admin/rooms/"+privateId,admin)).path("data");assertEquals(Long.toString(floor1),privateRoom.path("buildingFloorId").asText());assertEquals(Long.toString(campus),privateRoom.path("campusId").asText());
         assertEquals(400,postTo("/admin/rooms",input("name","invalid","roomType","PUBLIC","locationDescription","x","buildingFloorId",Long.toString(floor1),"departmentId",Long.toString(department),"openHour",8,"closeHour",22),admin).getResponse().getStatus());
         assertEquals(400,patchPolicy(publicId,input("name","改名","openHour",8)).getResponse().getStatus());
         assertEquals(400,patchPolicy(publicId,input("maxSingleHours",4)).getResponse().getStatus());
@@ -130,6 +130,20 @@ class ResourceIntegrationTest {
         db.update("UPDATE study_room SET resource_status='ARCHIVED',archived_at=UTC_TIMESTAMP(3) WHERE id=?",Long.parseLong(two));
         assertEquals(404,getAs("/student/rooms/"+two,student).getResponse().getStatus());
         assertEquals(200,getAs("/admin/rooms/"+two,admin).getResponse().getStatus());
+    }
+    @Test void departmentSpacesUseLocationFiltersWithoutLosingDepartmentPermissionsOrCustomCodes() throws Exception {
+        String own=room(false,department,"located-lab"),other=room(false,otherDepartment,"hidden-lab");
+        for(String filter:new String[]{"campusId="+campus,"buildingId="+building,"buildingFloorId="+floor1}) {
+            String candidates=body(getAs("/student/rooms?"+filter,student)).path("data").toString();
+            assertTrue(candidates.contains(marker+"located-lab"));assertFalse(candidates.contains(marker+"hidden-lab"));
+        }
+        assertEquals(0,body(getAs("/student/rooms?studyRoomId="+own+"&campusId="+otherCampus,student)).path("data").size());
+        assertEquals(0,body(getAs("/student/rooms?studyRoomId="+own+"&buildingFloorId="+floor2,student)).path("data").size());
+        assertEquals(404,getAs("/student/rooms/"+other,student).getResponse().getStatus());
+        assertEquals("LAB-CUSTOM",body(seat(own,1,1,true,"LAB-CUSTOM")).path("data").path("seatCode").asText());
+        String missing=input("name",marker+"missing","roomType","DEPARTMENT","departmentId",Long.toString(department),"locationDescription","201室","openHour",8,"closeHour",22);
+        assertEquals(400,postTo("/admin/rooms",missing,admin).getResponse().getStatus());
+        assertEquals(404,postTo("/admin/rooms",input("name",marker+"badfloor","roomType","DEPARTMENT","departmentId",Long.toString(department),"buildingFloorId","9223372036854775807","locationDescription","201室","openHour",8,"closeHour",22),admin).getResponse().getStatus());
     }
     @Test void publicSeatCodesAreFloorSpecificAndStrictlyTyped() throws Exception {
         String one=room(true,floor1,"f1"),two=room(true,floor2,"f2");

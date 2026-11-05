@@ -2,6 +2,7 @@
 (() => {
   const D=FD,V=FDView,N=FDNavigation,e=D.escape;
   let S=D.seed();
+  D.migrateRoomLocations(S);
   S.admin={id:'admin',email:'admin@example.edu',password:'fudan123',version:0};S.security={};S.recovery={};S.audit=[];S.session='';
   const U={route:'explore',variant:new URLSearchParams(location.search).get('variant')||'A',roomId:'r1',selectedSeat:'',filters:{date:D.day(S.now),start:14,end:16,campus:'',building:'',floor:'',roomId:'',power:false},bookingTab:'upcoming',resourceTab:'rooms',period:'today',statsRoom:'',adminSearch:'',studentState:'',orderStatus:'',orderRoom:'',orderSearch:'',screenRoom:new URLSearchParams(location.search).get('room')||'r1'};
   if(!['A','B','C'].includes(U.variant))U.variant='A';
@@ -98,11 +99,11 @@
       const target=room(id),f=U.filters;
       if(target){
         if(f.roomId&&f.roomId!==target.id)f.roomId='';
-        if(target.type==='public'){
+        if(target){
           if(f.campus&&f.campus!==target.campus)f.campus=target.campus;
           if(f.building&&f.building!==target.building)f.building=target.building;
           if(f.floor&&f.floor!==target.floor)f.floor=target.floor;
-        }else{f.campus='';f.building='';f.floor='';}
+        }
       }
     }
     closeModal();render();window.scrollTo(0,0);
@@ -246,10 +247,10 @@
   }
   function roomForm(id){
     const r=room(id);if(r)return readonlyInfo('自习室资料',[['名称',r.name],['位置',D.roomLocation(r)],['每日开放',r.open+':00—'+r.close+':00']]);
-    modal(r?'编辑自习室':'登记自习室',`<form id="room-form" data-id="${e(id||'')}"><label>自习室名称<input name="name" value="${e(r?.name||'')}" required></label><div class="form-grid"><label>资源归属<select id="room-type" name="type">${V.option('public','公共自习室',r?.type||'public')}${V.option('department','院系自习室',r?.type)}</select></label><label>每日开放<input type="number" name="open" min="0" max="23" value="${r?.open??8}" required></label><label>每日关闭<input type="number" name="close" min="1" max="24" value="${r?.close??22}" required></label><div id="public-fields" class="span-2 form-grid" ${r?.type==='department'?'hidden':''}><label>校区<select name="campus">${[...new Set(S.locations.map(l=>l.campus))].map(x=>V.option(x,x,r?.campus)).join('')}</select></label><label>楼宇<select name="building">${[...new Set(S.locations.map(x=>x.building))].map(x=>V.option(x,x,r?.building||S.locations[0].building)).join('')}</select></label><label>楼层<select name="floor">${[...new Set(S.locations.map(x=>x.floor))].sort().map(x=>V.option(x,x,r?.floor||S.locations[0].floor)).join('')}</select></label></div><label id="department-field" class="span-2" ${r?.type!=='department'?'hidden':''}>所属院系<select name="dept">${S.departments.map(x=>V.option(x,x,r?.dept)).join('')}</select></label><label class="span-2">位置说明<input name="location" value="${e(r?.location||'')}" required></label></div>${!r?'<div class="notice blue">'+V.icon('info')+' 登记后生成 4 行 × 8 列模拟座位，可在座位管理中调整。</div>':''}${errorSlot}<button class="btn primary full" type="submit">保存自习室</button></form>`, '', 'wide');
+    modal(r?'编辑自习室':'登记自习室',`<form id="room-form" data-id="${e(id||'')}"><label>自习室名称<input name="name" value="${e(r?.name||'')}" required></label><div class="form-grid"><label>资源归属<select id="room-type" name="type">${V.option('public','公共自习室',r?.type||'public')}${V.option('department','院系自习室',r?.type)}</select></label><label>每日开放<input type="number" name="open" min="0" max="23" value="${r?.open??8}" required></label><label>每日关闭<input type="number" name="close" min="1" max="24" value="${r?.close??22}" required></label><div id="public-fields" class="span-2 form-grid" ><label>校区<select name="campus">${[...new Set(S.locations.map(l=>l.campus))].map(x=>V.option(x,x,r?.campus)).join('')}</select></label><label>楼宇<select name="building">${[...new Set(S.locations.map(x=>x.building))].map(x=>V.option(x,x,r?.building||S.locations[0].building)).join('')}</select></label><label>楼层<select name="floor">${[...new Set(S.locations.map(x=>x.floor))].sort().map(x=>V.option(x,x,r?.floor||S.locations[0].floor)).join('')}</select></label></div><label id="department-field" class="span-2" ${r?.type!=='department'?'hidden':''}>所属院系<select name="dept">${S.departments.map(x=>V.option(x,x,r?.dept)).join('')}</select></label><label class="span-2">位置说明<input name="location" value="${e(r?.location||'')}" required></label></div>${!r?'<div class="notice blue">'+V.icon('info')+' 登记后生成 4 行 × 8 列模拟座位，可在座位管理中调整。</div>':''}${errorSlot}<button class="btn primary full" type="submit">保存自习室</button></form>`, '', 'wide');
     toggleRoomType();
   }
-  function toggleRoomType(){if(!$('#room-type'))return;const dep=$('#room-type').value==='department';$('#public-fields').hidden=dep;$('#department-field').hidden=!dep}
+  function toggleRoomType(){if(!$('#room-type'))return;const dep=$('#room-type').value==='department';$('#public-fields').hidden=false;$('#department-field').hidden=!dep}
   function openSeats(id){
     const r=room(id);U.manageRoom=id;
     modal('座位管理',`<div class="seat-manager-actions"><p>点击座位查看只读资料，或执行停用、恢复、注销。</p><div class="button-row">${V.btn(`${V.icon('plus')} 登记座位`,'add-seat','primary',`data-id="${id}"`)}</div></div>${V.seatWorkbench(S,U,r,true)}`,'','extra-wide');
@@ -373,10 +374,10 @@
     if(false){if(S.locations.some(l=>l.campus===f.campus&&l.building===f.building&&l.floor===f.floor))return modalError('该位置已存在');S.locations.push({campus:f.campus,building:f.building,floor:f.floor});closeModal();refresh();toast('公共资源位置已添加');return}
     if(formId==='room-form'){
       if(!f.name.trim()||!f.location.trim())return modalError('请填写自习室名称和位置说明');
-      if(f.type==='public'&&!S.locations.some(x=>x.campus===f.campus&&x.building===f.building&&x.floor===f.floor))return modalError('请选择匹配的预置校区、楼宇及楼层');
+      if(!S.locations.some(x=>x.campus===f.campus&&x.building===f.building&&x.floor===f.floor))return modalError('请选择匹配的预置校区、楼宇及楼层');
       if(!Number.isInteger(Number(f.open))||!Number.isInteger(Number(f.close)))return modalError('开放与关闭时间须为整点');
       if(Number(f.open)>=Number(f.close))return modalError('关闭时间必须晚于开放时间，不支持跨午夜');
-      const original=room(form.dataset.id),values={name:f.name,type:f.type,open:Number(f.open),close:Number(f.close),campus:f.type==='public'?f.campus:'',building:f.type==='public'?f.building:'',floor:f.type==='public'?f.floor:'',dept:f.type==='department'?f.dept:'',location:f.location};
+      const original=room(form.dataset.id),values={name:f.name,type:f.type,open:Number(f.open),close:Number(f.close),campus:f.campus,building:f.building,floor:f.floor,dept:f.type==='department'?f.dept:'',location:f.location};
       if(original)return modalError('登记后的资料只读');
       if(original){
         const hasOrders=S.bookings.some(b=>b.room===original.id&&D.active(b));
@@ -388,7 +389,7 @@
         }
         Object.assign(original,values);
       }
-      else S.rooms.push({...values,id:uid('r'),active:true,archived:false,seats:D.makeSeats(32,values.floor),style:f.type==='public'?'blue':'rust',subtitle:'新登记自习空间'});
+      else S.rooms.push({...values,id:uid('r'),active:true,archived:false,seats:D.makeSeats(32,values.type==='public'?values.floor:''),style:f.type==='public'?'blue':'rust',subtitle:'新登记自习空间'});
       closeModal();refresh();toast('自习室信息已保存');return;
     }
     if(formId==='seat-form'){

@@ -22,8 +22,8 @@ window.FD = (() => {
       { id:'r1', name:'理科图书馆 · 静思阅览室', type:'public', campus:'邯郸校区', building:'理科图书馆', floor:'3F', dept:'', location:'东侧临窗区', open:8, close:22, active:true, archived:false, seats:makeSeats(48,'3F'), style:'blue', subtitle:'临窗采光 · 安静自习' },
       { id:'r2', name:'文科图书馆 · 博雅自习室', type:'public', campus:'邯郸校区', building:'文科图书馆', floor:'2F', dept:'', location:'南侧阅览区', open:8, close:22, active:true, archived:false, seats:makeSeats(40,'2F'), style:'sand', subtitle:'书架环绕 · 沉浸阅读' },
       { id:'r3', name:'江湾图书馆 · 知行自习室', type:'public', campus:'江湾校区', building:'江湾图书馆', floor:'4F', dept:'', location:'中庭北侧', open:9, close:21, active:true, archived:false, seats:makeSeats(32,'4F'), style:'green', subtitle:'开阔空间 · 专注学习' },
-      { id:'r4', name:'计算机学院 · 求索自习室', type:'department', campus:'', building:'', floor:'', dept:'计算机科学技术学院', location:'学院教学楼 201 室（模拟位置）', open:8, close:22, active:true, archived:false, seats:makeSeats(24), style:'rust', subtitle:'院系专属 · 自主研学' },
-      { id:'r5', name:'数学学院 · 致远自习室', type:'department', campus:'', building:'', floor:'', dept:'数学科学学院', location:'学院教学楼 302 室（模拟位置）', open:8, close:22, active:true, archived:false, seats:makeSeats(24), style:'green', subtitle:'院系专属 · 安静研习' },
+      { id:'r4', name:'计算机学院 · 求索自习室', type:'department', campus:'邯郸校区', building:'计算机学院教学楼（模拟）', floor:'2F', dept:'计算机科学技术学院', location:'学院教学楼 201 室（模拟位置）', open:8, close:22, active:true, archived:false, seats:makeSeats(24), style:'rust', subtitle:'院系专属 · 自主研学' },
+      { id:'r5', name:'数学学院 · 致远自习室', type:'department', campus:'江湾校区', building:'数学学院教学楼（模拟）', floor:'3F', dept:'数学科学学院', location:'学院教学楼 302 室（模拟位置）', open:8, close:22, active:true, archived:false, seats:makeSeats(24), style:'green', subtitle:'院系专属 · 安静研习' },
     ];
     // Each public building has independent floor resources, seat layouts and bookings.
     const floorCapacities={'1F':24,'2F':40,'3F':48};
@@ -40,7 +40,7 @@ window.FD = (() => {
       { id:'FD20261029001', student:'2024001001', room:'r4', seat:'A03', date:'2026-10-29', start:10, end:12, status:'cancelled', reason:'未签到超时', quota:2, released:at('2026-10-29',10,15), created:at('2026-10-28',9), limit:4 },
       { id:'FD20261027001', student:'2024001001', room:'r1', seat:'B302', date:'2026-10-27', start:14, end:16, status:'cancelled', reason:'未签到超时', quota:2, released:at('2026-10-27',14,15), created:at('2026-10-26',9), limit:4 },
     ];
-    const publicRooms=rooms.filter(r=>r.type==='public');
+    const publicRooms=rooms;
     for(const [r,resource] of publicRooms.entries()){
       const occupied=r<3?13-r*2:({'1F':6,'2F':8,'3F':10}[resource.floor]||5);
       const offset=r<3?5:({'1F':0,'2F':7,'3F':12}[resource.floor]||0);
@@ -57,9 +57,17 @@ window.FD = (() => {
     ];
     return { now:at(base,9,40), students, rooms, bookings, violations, mail:[], settings:{single:4,continuous:4}, locations:publicRooms.map(({campus,building,floor})=>({campus,building,floor})), departments:['计算机科学技术学院','数学科学学院','新闻学院'], changes:[], session:'2024001001' };
   }
+  function migrateRoomLocations(state){
+    state.locations??=[];
+    for(const [id,campus,building,floor] of [['r4','邯郸校区','计算机学院教学楼（模拟）','2F'],['r5','江湾校区','数学学院教学楼（模拟）','3F']]){
+      const target=state.rooms.find(r=>r.id===id);
+      if(target&&!target.campus)Object.assign(target,{campus,building,floor});
+      if(!state.locations.some(l=>l.campus===campus&&l.building===building&&l.floor===floor))state.locations.push({campus,building,floor});
+    }
+  }
   const active = b => ['reserved','signed'].includes(b.status);
   const status = b => ({reserved:['待签到','amber'],signed:['已签到','green'],completed:['已完成','muted'],cancelled:['已取消','red']}[b.status] || ['未知','muted']);
-  const roomLocation = r => r.type === 'public' ? [r.campus,r.building,r.floor].join(' · ') : `${r.dept} · ${r.location}`;
+  const roomLocation = r => [r.campus,r.building,r.floor,r.type==='department'?r.dept:'',r.type==='department'?r.location:''].filter(Boolean).join(' · ');
   const roomIsOpen = (r,now) => Boolean(r&&r.active&&!r.archived&&now>=at(day(now),r.open)&&now<at(day(now),r.close));
   const code = (r,now) => {
     if(!roomIsOpen(r,now))return '';
@@ -109,5 +117,5 @@ window.FD = (() => {
       bookableEndTimes(state,{...filters,start},rooms,seatId).length>0
     );
   }
-  return { seed,at,day,time,dateAdd,dateLabel,escape,floorNumber,seatId,seatName,makeSeats,active,status,roomLocation,roomIsOpen,powerMatches,code,startAt,endAt,eligible,dailyQuota,validViolations,availability,bookableEndTimes,bookableStartTimes };
+  return { seed,migrateRoomLocations,at,day,time,dateAdd,dateLabel,escape,floorNumber,seatId,seatName,makeSeats,active,status,roomLocation,roomIsOpen,powerMatches,code,startAt,endAt,eligible,dailyQuota,validViolations,availability,bookableEndTimes,bookableStartTimes };
 })();

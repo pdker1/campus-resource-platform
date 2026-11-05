@@ -69,11 +69,13 @@ public class ResourceServiceImpl implements ResourceService {
         requireAdmin();
         validateHours(input.getOpenHour(),input.getCloseHour());
         Long floor=Identifiers.optional(input.getBuildingFloorId()), department=Identifiers.optional(input.getDepartmentId());
+        if(floor==null) throw invalid("buildingFloorId","所有空间须选择所属校区、楼宇及楼层");
+        FloorView location=requireFloor(floor);
         if("PUBLIC".equals(input.getRoomType())) {
-            if(floor==null || department!=null) throw invalid("buildingFloorId","公共空间须选择楼层，不能填写所属院系");
-            FloorView location=requireFloor(floor); floorNumber(location.getFloorLabel());
+            if(department!=null) throw invalid("departmentId","公共空间不能填写所属院系");
+            floorNumber(location.getFloorLabel());
         } else {
-            if(department==null || floor!=null) throw invalid("departmentId","院系空间须选择所属院系，不能填写公共楼层");
+            if(department==null) throw invalid("departmentId","院系空间须选择所属院系");
             requireDepartment(department);
         }
         StudyRoom room=new StudyRoom();

@@ -12,7 +12,7 @@ public class RoomCreateInput {
     private String roomType;
     @NotBlank @CharacterLength(max = 200)
     private String locationDescription;
-    @Pattern(regexp = "[1-9][0-9]{0,18}")
+    @NotNull @Pattern(regexp = "[1-9][0-9]{0,18}")
     private String buildingFloorId;
     @Pattern(regexp = "[1-9][0-9]{0,18}")
     private String departmentId;

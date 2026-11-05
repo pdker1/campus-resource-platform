@@ -20,7 +20,7 @@ window.FDView = (() => {
   function pageHeading(kicker,title,description='',action='') {return `<div class="page-heading"><div><div class="eyebrow">${kicker}</div><h1>${title}</h1>${description?`<p>${description}</p>`:''}</div>${action}</div>`;}
   function roomOptions(S,U) {
     const s=S.students.find(x=>x.id===S.session), f=U.filters;
-    return S.rooms.filter(r=>!r.archived&&FD.eligible(r,s)&&(!f.campus||r.type==='public'&&r.campus===f.campus)&&(!f.building||r.type==='public'&&r.building===f.building)&&(!f.floor||r.type==='public'&&r.floor===f.floor));
+    return S.rooms.filter(r=>!r.archived&&FD.eligible(r,s)&&(!f.campus||r.campus===f.campus)&&(!f.building||r.building===f.building)&&(!f.floor||r.floor===f.floor));
   }
   function visibleRooms(S,U) {
     return roomOptions(S,U).filter(r=>!U.filters.roomId||r.id===U.filters.roomId);

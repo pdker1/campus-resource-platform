@@ -62,7 +62,7 @@ class ReservationIntegrationTest {
         return db.queryForObject("SELECT id FROM login_account WHERE account_type=? AND login_name=?",Long.class,type,name);
     }
     long student(long account) {db.update("INSERT INTO student_profile(account_id,name,department_id) VALUES(?,'预约测试',?)",account,department);return db.queryForObject("SELECT id FROM student_profile WHERE account_id=?",Long.class,account);}
-    long room(String suffix,long dep) {db.update("INSERT INTO study_room(name,room_type,department_id,location_description,open_hour,close_hour) VALUES(?,'DEPARTMENT',?,'实验室',0,24)",marker+suffix,dep);return db.queryForObject("SELECT id FROM study_room WHERE name=?",Long.class,marker+suffix);}
+    long room(String suffix,long dep) {db.update("INSERT INTO study_room(name,room_type,department_id,building_floor_id,location_description,open_hour,close_hour) VALUES(?,'DEPARTMENT',?,(SELECT MIN(id) FROM building_floor),'实验室',0,24)",marker+suffix,dep);return db.queryForObject("SELECT id FROM study_room WHERE name=?",Long.class,marker+suffix);}
     long seat(long room,String code,int column) {db.update("INSERT INTO seat(study_room_id,seat_code,row_no,column_no,has_power) VALUES(?,?,1,?,?)",room,code,column,column==1);return db.queryForObject("SELECT id FROM seat WHERE study_room_id=? AND seat_code=?",Long.class,room,code);}
     @AfterEach void cleanup() throws Exception {
         reset(mail,mapper);

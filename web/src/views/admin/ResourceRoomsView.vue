@@ -58,13 +58,13 @@ async function save() {
   if(!policyRoom.value && (!form.name.trim() || characterLength(form.name)>100 || !form.locationDescription.trim() || characterLength(form.locationDescription)>200)) {
     saveError.value='空间名称（最多100字符）及位置说明（最多200字符）均为必填'; return
   }
-  if(!policyRoom.value && (form.roomType==='PUBLIC'?!form.floorId:!form.departmentId)) { saveError.value='请选择公共空间楼层或院系空间所属院系'; return }
+  if(!policyRoom.value && (!form.floorId || form.roomType==='DEPARTMENT'&&!form.departmentId)) { saveError.value='请选择所属校区、楼宇及楼层；院系空间还须选择所属院系'; return }
   saving.value=true
   try {
     if(policyRoom.value) await updateHours(policyRoom.value.id,{openHour:open,closeHour:close})
     else {
-      const input: RoomCreateInput={name:form.name,roomType:form.roomType,locationDescription:form.locationDescription,openHour:open,closeHour:close}
-      if(form.roomType==='PUBLIC') input.buildingFloorId=form.floorId; else input.departmentId=form.departmentId
+      const input: RoomCreateInput={name:form.name,roomType:form.roomType,locationDescription:form.locationDescription,buildingFloorId:form.floorId,openHour:open,closeHour:close}
+      if(form.roomType==='DEPARTMENT') input.departmentId=form.departmentId
       await createRoom(input)
     }
     dialog.value=false; message.value=policyRoom.value?'本空间开放时间已保存':'空间登记成功'; await load()
@@ -102,12 +102,12 @@ onMounted(load)
         <template v-if="!policyRoom">
           <label>空间名称<input v-model="form.name" :disabled="saving" required /></label>
           <label>空间类型<select v-model="form.roomType" :disabled="saving"><option value="PUBLIC">公共空间</option><option value="DEPARTMENT">院系专属空间（含实验室）</option></select></label>
-          <div v-if="form.roomType==='PUBLIC'" class="form-grid">
+          <div class="form-grid">
             <label>校区<select v-model="form.campusId" :disabled="saving" required @change="form.buildingId=''; form.floorId='' "><option value="">请选择校区</option><option v-for="campus in dict.campuses" :key="campus.id" :value="campus.id">{{ campus.name }}</option></select></label>
             <label>楼宇<select v-model="form.buildingId" :disabled="saving || !form.campusId" required @change="form.floorId='' "><option value="">请选择楼宇</option><option v-for="building in formBuildings" :key="building.id" :value="building.id">{{ building.name }}</option></select></label>
             <label>楼层<select v-model="form.floorId" :disabled="saving || !form.buildingId" required><option value="">请选择楼层</option><option v-for="floor in formFloors" :key="floor.id" :value="floor.id">{{ floor.floorLabel }}</option></select></label>
           </div>
-          <label v-else>所属院系<select v-model="form.departmentId" :disabled="saving" required><option value="">请选择院系</option><option v-for="dept in dict.departments" :key="dept.id" :value="dept.id">{{ dept.name }}</option></select></label>
+          <label v-if="form.roomType==='DEPARTMENT'">所属院系<select v-model="form.departmentId" :disabled="saving" required><option value="">请选择院系</option><option v-for="dept in dict.departments" :key="dept.id" :value="dept.id">{{ dept.name }}</option></select></label>
           <label>位置说明<textarea v-model="form.locationDescription" :disabled="saving" rows="2" required placeholder="如东侧临窗区，或学院教学楼201室" /></label>
         </template>
         <template v-else><h3>{{ policyRoom.name }}</h3><p class="muted">当前开放时间：{{ hourLabel(policyRoom.openHour) }}—{{ hourLabel(policyRoom.closeHour) }}。如新时间排除未结束预约，将无法保存。</p></template>

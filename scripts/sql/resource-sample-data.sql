@@ -18,6 +18,10 @@ INSERT INTO building_floor(building_id,floor_label) VALUES ((SELECT id FROM buil
 INSERT INTO building_floor(building_id,floor_label) VALUES ((SELECT id FROM building WHERE name='江湾图书馆' AND campus_id=(SELECT id FROM campus WHERE name='江湾校区')),'1F');
 INSERT INTO building_floor(building_id,floor_label) VALUES ((SELECT id FROM building WHERE name='江湾图书馆' AND campus_id=(SELECT id FROM campus WHERE name='江湾校区')),'2F');
 INSERT INTO building_floor(building_id,floor_label) VALUES ((SELECT id FROM building WHERE name='江湾图书馆' AND campus_id=(SELECT id FROM campus WHERE name='江湾校区')),'3F');
+INSERT INTO building(campus_id,name) VALUES ((SELECT id FROM campus WHERE name='邯郸校区'),'计算机学院教学楼（模拟）');
+INSERT INTO building(campus_id,name) VALUES ((SELECT id FROM campus WHERE name='江湾校区'),'数学学院教学楼（模拟）');
+INSERT INTO building_floor(building_id,floor_label) VALUES ((SELECT id FROM building WHERE name='计算机学院教学楼（模拟）'),'2F');
+INSERT INTO building_floor(building_id,floor_label) VALUES ((SELECT id FROM building WHERE name='数学学院教学楼（模拟）'),'3F');
 INSERT INTO study_room(name,room_type,building_floor_id,department_id,location_description,open_hour,close_hour,resource_status) VALUES ('理科图书馆 · 静思阅览室','PUBLIC',(SELECT id FROM building_floor WHERE floor_label='3F' AND building_id=(SELECT id FROM building WHERE name='理科图书馆' AND campus_id=(SELECT id FROM campus WHERE name='邯郸校区'))),NULL,'东侧临窗区',8,22,'ENABLED');
 SET @resource_room_id = LAST_INSERT_ID();
 INSERT INTO seat(study_room_id,seat_code,row_no,column_no,has_power,resource_status) VALUES
@@ -147,7 +151,7 @@ INSERT INTO seat(study_room_id,seat_code,row_no,column_no,has_power,resource_sta
 (@resource_room_id,'D406',4,6,1,'ENABLED'),
 (@resource_room_id,'D407',4,7,0,'ENABLED'),
 (@resource_room_id,'D408',4,8,0,'ENABLED');
-INSERT INTO study_room(name,room_type,building_floor_id,department_id,location_description,open_hour,close_hour,resource_status) VALUES ('计算机学院 · 求索实验室','DEPARTMENT',NULL,(SELECT id FROM department WHERE name='计算机科学技术学院'),'学院教学楼 201 室（模拟位置）',8,22,'ENABLED');
+INSERT INTO study_room(name,room_type,building_floor_id,department_id,location_description,open_hour,close_hour,resource_status) VALUES ('计算机学院 · 求索实验室','DEPARTMENT',(SELECT id FROM building_floor WHERE floor_label='2F' AND building_id=(SELECT id FROM building WHERE name='计算机学院教学楼（模拟）')),(SELECT id FROM department WHERE name='计算机科学技术学院'),'学院教学楼 201 室（模拟位置）',8,22,'ENABLED');
 SET @resource_room_id = LAST_INSERT_ID();
 INSERT INTO seat(study_room_id,seat_code,row_no,column_no,has_power,resource_status) VALUES
 (@resource_room_id,'A01',1,1,1,'ENABLED'),
@@ -174,7 +178,7 @@ INSERT INTO seat(study_room_id,seat_code,row_no,column_no,has_power,resource_sta
 (@resource_room_id,'C06',3,6,1,'ENABLED'),
 (@resource_room_id,'C07',3,7,0,'ENABLED'),
 (@resource_room_id,'C08',3,8,0,'ENABLED');
-INSERT INTO study_room(name,room_type,building_floor_id,department_id,location_description,open_hour,close_hour,resource_status) VALUES ('数学学院 · 致远自习室','DEPARTMENT',NULL,(SELECT id FROM department WHERE name='数学科学学院'),'学院教学楼 302 室（模拟位置）',8,22,'ENABLED');
+INSERT INTO study_room(name,room_type,building_floor_id,department_id,location_description,open_hour,close_hour,resource_status) VALUES ('数学学院 · 致远自习室','DEPARTMENT',(SELECT id FROM building_floor WHERE floor_label='3F' AND building_id=(SELECT id FROM building WHERE name='数学学院教学楼（模拟）')),(SELECT id FROM department WHERE name='数学科学学院'),'学院教学楼 302 室（模拟位置）',8,22,'ENABLED');
 SET @resource_room_id = LAST_INSERT_ID();
 INSERT INTO seat(study_room_id,seat_code,row_no,column_no,has_power,resource_status) VALUES
 (@resource_room_id,'A01',1,1,1,'ENABLED'),
