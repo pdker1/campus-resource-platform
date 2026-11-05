@@ -23,6 +23,7 @@ public interface RoomMapper extends BaseMapper<StudyRoom> {
     @Select("<script>SELECT COUNT(*) FROM study_room r "+FILTER+"</script>")
     long count(@Param("keyword") String keyword,@Param("type") String type,@Param("floor") Long floor,@Param("department") Long department,@Param("status") String status);
     @Select("SELECT "+COLUMNS+JOINS+"WHERE r.id=#{id}") RoomView view(long id);
+    @Select("SELECT * FROM study_room WHERE id=#{id} FOR SHARE") StudyRoom share(long id);
     @Select("SELECT * FROM study_room WHERE id=#{id} FOR UPDATE") StudyRoom lock(long id);
     @Select("<script>SELECT "+COLUMNS+JOINS+"WHERE r.resource_status != 'ARCHIVED' AND (r.room_type='PUBLIC' OR r.department_id=#{department}) "
             + "<if test='campus != null'>AND b.campus_id=#{campus}</if><if test='building != null'>AND f.building_id=#{building}</if>"

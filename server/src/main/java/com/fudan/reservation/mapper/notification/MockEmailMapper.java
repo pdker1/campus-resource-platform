@@ -16,6 +16,10 @@ public interface MockEmailMapper {
     @Select("SELECT COUNT(*) FROM mock_email WHERE event_key=#{event}")
     int eventExists(byte[] event);
 
+    @Insert("INSERT INTO mock_email(recipient_account_id,recipient_email,reservation_id,template_code,subject,body,event_key,occurred_at) VALUES(#{account},#{email},#{reservation},#{template},#{subject},#{body},#{event},#{at})")
+    int insertBooking(@Param("account") long account,@Param("email") String email,@Param("reservation") long reservation,@Param("template") String template,@Param("subject") String subject,@Param("body") String body,@Param("event") byte[] event,@Param("at") Instant at);
+    @Select("SELECT COUNT(*) FROM mock_email WHERE reservation_id=#{reservation} AND template_code=#{template}")
+    int bookingExists(@Param("reservation") long reservation,@Param("template") String template);
     String FILTER = "<where><if test='accountId != null'>recipient_account_id=#{accountId}</if>"
             + "<if test='reservationId != null'>AND reservation_id=#{reservationId}</if>"
             + "<if test='template != null'>AND template_code=#{template}</if></where>";

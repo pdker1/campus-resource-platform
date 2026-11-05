@@ -19,7 +19,15 @@ public enum ErrorCode {
     POLICY_CONFLICT(12002, HttpStatus.CONFLICT, "新开放时间排除了未结束预约，无法保存"),
     RESOURCE_ARCHIVED(12003, HttpStatus.CONFLICT, "资源已注销，不能继续修改或登记座位"),
     DUPLICATE_STUDENT(11005, HttpStatus.CONFLICT, "学号已存在或文件内重复"),
-    INVALID_CSV(11006, HttpStatus.BAD_REQUEST, "CSV内容不符合要求，整批未导入");
+    INVALID_CSV(11006, HttpStatus.BAD_REQUEST, "CSV内容不符合要求，整批未导入"),
+    PASSWORD_CHANGE_REQUIRED(11003, HttpStatus.FORBIDDEN, "请先修改初始或重置密码"),
+    SEAT_OCCUPIED(13001, HttpStatus.CONFLICT, "所选座位时段已被占用"),
+    STUDENT_OVERLAP(13002, HttpStatus.CONFLICT, "本人已有时间重叠预约"),
+    INVALID_INTERVAL(13004, HttpStatus.CONFLICT, "日期、时段或开放安排已失效"),
+    SUSPENDED(13005, HttpStatus.FORBIDDEN, "当前处于违约停约，不能新增预约"),
+    CANCELLATION_CLOSED(13006, HttpStatus.CONFLICT, "预约开始后不能主动取消"),
+    SIGN_IN_CLOSED(13007, HttpStatus.CONFLICT, "当前不能签到，请核对窗口与教室开放状态"),
+    INVALID_ROOM_CODE(13008, HttpStatus.BAD_REQUEST, "当前教室签到码错误");
 
     private final int code;
     private final HttpStatus status;

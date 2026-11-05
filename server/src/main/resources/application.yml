@@ -79,7 +79,7 @@ management:
 
 reservation:
   redis-key-prefix: 'fudan:reservation:'
-  due-scan-delay: 5s
+  due-scan-delay: PT5S
   business-poll-interval: 15s
   display-poll-interval: 30s
 

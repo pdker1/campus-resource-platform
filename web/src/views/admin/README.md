@@ -5,3 +5,5 @@
 第二阶段已接入ResourceRoomsView / ResourceRoomDetailView / ResourceDictionariesView，提供空间与座位登记、公共位置和院系资料、独立开放时间调整；名称 / 归属 / 座位属性登记后只读。停用 / 注销命令与预约取消联动尚未接入。
 
 第三阶段StudentsView接入学生筛选分页、只读资料、逐条新增、CSV整批导入及人工重置密码。CSV错误展示物理行号、字段和原因；不允许覆盖已有账号，登记资料只读。资格停用按钮及A12在预约取消联动阶段接入。
+
+第四阶段增加/admin/reservations全校预约筛选、分页及只读详情；资源详情通过独立/display/:roomId窗口展示指定教室码。资源 / 学生停用和误判撤销留在后续管理联动阶段。

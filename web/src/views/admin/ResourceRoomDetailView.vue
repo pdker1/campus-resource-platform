@@ -57,7 +57,7 @@ onMounted(load)
     <p v-if="loading" class="muted" role="status">正在加载空间与座位…</p>
     <p v-if="error" class="form-error" role="alert">{{ error }} <ElButton @click="load">重新加载</ElButton></p>
     <template v-if="room">
-      <p class="eyebrow">ROOM & SEATS</p><h1>{{ room.name }}</h1>
+      <p class="eyebrow">ROOM & SEATS</p><div class="account-heading"><h1>{{ room.name }}</h1><a :href="`/display/${room.id}`" target="_blank" rel="noopener" class="secondary-button">打开教室展示 ↗</a></div>
       <section class="account-panel">
         <dl class="identity-grid">
           <div><dt>类型与归属</dt><dd>{{ room.roomType==='PUBLIC'?'公共空间':room.departmentName+' · 院系专属' }}</dd></div>
