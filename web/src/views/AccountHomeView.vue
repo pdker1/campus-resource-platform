@@ -44,6 +44,7 @@ onMounted(refresh)
       <div class="account-links">
         <RouterLink to="/account/password" class="primary-button">修改密码</RouterLink>
         <template v-if="identity?.accountType==='ADMIN'">
+          <RouterLink to="/admin/students" class="secondary-button">学生名单</RouterLink>
           <RouterLink to="/admin/rooms" class="secondary-button">自习资源</RouterLink>
           <RouterLink to="/admin/mock-emails" class="secondary-button">查看模拟邮件</RouterLink>
           <RouterLink to="/admin/operation-logs" class="secondary-button">查看操作记录</RouterLink>

@@ -1,18 +1,18 @@
 # 复旦大学预约系统
 
-正式工程已完成基础搭建、第一阶段登录与账号安全及第二阶段自习资源基础。设计入口为[设计文档索引](docs/design/README.md)，交互参考保留在prototype。实施范围分别见[登录模块](docs/development/01.登录与账号安全.md)和[自习资源基础](docs/development/02.自习资源基础.md)。
+正式工程已完成基础搭建，并按阶段开发登录安全、自习资源及学生管理。设计入口为[设计文档索引](docs/design/README.md)，交互参考保留在prototype。实施范围见[登录模块](docs/development/01.登录与账号安全.md)、[自习资源基础](docs/development/02.自习资源基础.md)和[学生管理基础](docs/development/03.学生管理基础.md)。
 
 ## 1. 工程范围
 
 | 目录 | 内容 |
 |---|---|
-| web | Vue 3 / TypeScript / Vite，包含登录安全、账号、记录、自习资源登记、开放时间、座位与学生有资格空间查询 |
-| server | Java 8 / Spring Boot 2.7.18 / MyBatis-Plus / Sa-Token / Redis，包含公共基础层及前两阶段22个接口 |
+| web | Vue 3 / TypeScript / Vite，包含登录安全、学生名单 / 导入 / 人工重置、记录、自习资源与学生有资格空间查询 |
+| server | Java 8 / Spring Boot 2.7.18 / MyBatis-Plus / Sa-Token / Redis，包含公共基础层及前三阶段27个接口 |
 | deploy | Windows Nginx配置及Redis持久化配置参考 |
 | scripts | 启动脚本；sql/schema.sql仍为唯一结构源，不自动执行 |
 | prototype | 已有交互原型，独立于正式工程，不作为后端业务实现 |
 
-首页统一进入/login，学生及管理员在同一登录页切换身份。登录真实访问MySQL和Redis，密码使用PBKDF2-HMAC-SHA256；每窗口内存保存凭证，刷新后重新登录。当前完成A01—A06、N01 / N02 / L01及第二阶段13个资源接口；学生名单管理、预约履约、资源状态取消联动等剩余能力尚未实现。教室展示不作为首页入口，后续由管理员选择自习室后打开/display/:roomId指定展示窗口。工程不引入MinIO、Spring Security、物理外键或自动建表。
+首页统一进入/login，学生及管理员在同一登录页切换身份。登录真实访问MySQL和Redis，密码使用PBKDF2-HMAC-SHA256；每窗口内存保存凭证，刷新后重新登录。当前完成A01—A11、N01 / N02 / L01及第二阶段13个资源接口；资格停用、预约履约、资源状态取消联动等剩余能力尚未实现。教室展示不作为首页入口，后续由管理员选择自习室后打开/display/:roomId指定展示窗口。工程不引入MinIO、Spring Security、物理外键或自动建表。
 
 ## 2. 环境与安装
 

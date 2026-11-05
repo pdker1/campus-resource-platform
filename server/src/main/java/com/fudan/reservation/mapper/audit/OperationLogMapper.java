@@ -7,6 +7,10 @@ import com.fudan.reservation.dto.audit.OperationLogRow;
 
 @Mapper
 public interface OperationLogMapper {
+    @Insert("INSERT INTO operation_log(operator_account_id,operation_source,action_type,object_type,object_id,object_label,reason,details,event_key,occurred_at) "
+            + "VALUES(#{operator},'ADMIN','ADMIN_RESET_PASSWORD','ACCOUNT',#{account},#{label},#{reason},JSON_OBJECT('identityVerified',TRUE),#{event},#{at})")
+    int insertManualReset(@Param("operator") long operator,@Param("account") long account,@Param("label") String label,
+                          @Param("reason") String reason,@Param("event") byte[] event,@Param("at") Instant at);
     @Insert("INSERT INTO operation_log(operator_account_id,operation_source,action_type,object_type,object_id,object_label,details,event_key,occurred_at) "
             + "VALUES(#{operator},'ADMIN','UPDATE_ROOM_RULES','ROOM',#{room},#{label},#{details},#{event},#{at})")
     int insertRoomHours(@Param("operator") long operator,@Param("room") long room,@Param("label") String label,

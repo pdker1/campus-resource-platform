@@ -42,7 +42,7 @@ function hours(value: unknown): string {
     && typeof value.openHour==='number' && typeof value.closeHour==='number') return `${hourLabel(value.openHour)}—${hourLabel(value.closeHour)}`
   return '—'
 }
-function actionLabel(value: string) { return ({EMAIL_RESET_PASSWORD:'邮箱自助重置密码',UPDATE_ROOM_RULES:'调整空间开放时间'} as Record<string,string>)[value] || value }
+function actionLabel(value: string) { const labels:Record<string,string>={EMAIL_RESET_PASSWORD:'邮箱自助重置密码',ADMIN_RESET_PASSWORD:'人工重置学生密码',UPDATE_ROOM_RULES:'调整空间开放时间'}; return labels[value] || value }
 watch(()=>route.name,()=>{ page.value=1; detail.value=null; dialog.value=false; void load() })
 onMounted(load)
 </script>
@@ -82,6 +82,7 @@ onMounted(load)
         <dl class="identity-grid"><div><dt>操作对象</dt><dd>{{ operation.objectLabel }}</dd></div><div><dt>操作类型</dt><dd>{{ actionLabel(operation.actionType) }}</dd></div><div><dt>操作者账号ID</dt><dd>{{ operation.operatorAccountId }}</dd></div><div><dt>发生时间（北京时间）</dt><dd>{{ formatTime(operation.occurredAt) }}</dd></div></dl>
         <template v-if="operation.actionType==='UPDATE_ROOM_RULES'"><p>调整前：{{ hours(operation.details?.before) }}</p><p>调整后：{{ hours(operation.details?.after) }}</p></template>
         <p v-if="operation.reason">原因：{{ operation.reason }}</p>
+        <p v-if="operation.actionType==='ADMIN_RESET_PASSWORD'">身份核验：{{ operation.details?.identityVerified===true?'已核验学生身份':'—' }}</p>
       </template>
     </ElDialog>
   </main>

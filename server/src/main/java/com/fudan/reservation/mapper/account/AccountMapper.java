@@ -4,9 +4,18 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.fudan.reservation.entity.account.LoginAccount;
 import com.fudan.reservation.vo.account.IdentityView;
 import org.apache.ibatis.annotations.*;
+import java.util.List;
 
 @Mapper
 public interface AccountMapper extends BaseMapper<LoginAccount> {
+    @Select("<script>SELECT id,login_name FROM login_account WHERE account_type='STUDENT' AND login_name IN "
+            + "<foreach collection='names' item='name' open='(' separator=',' close=')'>#{name}</foreach></script>")
+    List<LoginAccount> studentNames(@Param("names") List<String> names);
+    @Insert("<script>INSERT INTO login_account(account_type,login_name,email,password_hash,must_change_password) VALUES "
+            + "<foreach collection='rows' item='row' separator=','>('STUDENT',#{row.loginName},#{row.email},#{row.passwordHash},1)</foreach></script>")
+    int insertStudents(@Param("rows") List<LoginAccount> rows);
+    @Update("UPDATE login_account SET password_hash=#{hash},must_change_password=1,credential_version=credential_version+1 WHERE id=#{id} AND account_type='STUDENT' AND credential_version=#{version}")
+    int resetStudentPassword(@Param("id") long id,@Param("hash") String hash,@Param("version") long version);
     @Select("SELECT * FROM login_account WHERE account_type=#{type} AND login_name=#{name}")
     LoginAccount find(@Param("type") String type, @Param("name") String name);
 

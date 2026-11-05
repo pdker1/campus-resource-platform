@@ -20,6 +20,7 @@ export const router = createRouter({
     { path: '/account/password', name: 'password-change', component: () => import('@/views/PasswordChangeView.vue'), meta: { title: '修改密码', requiresAuth: true } },
     { path: '/student', name: 'student-home', component: () => import('@/views/AccountHomeView.vue'), meta: { title: '我的账号', requiresAuth: true, accountType: 'STUDENT' } },
     { path: '/admin', name: 'admin-home', component: () => import('@/views/AccountHomeView.vue'), meta: { title: '管理工作台', requiresAuth: true, accountType: 'ADMIN' } },
+    { path: '/admin/students', name: 'admin-students', component: () => import('@/views/admin/StudentsView.vue'), meta: { title: '学生名单', requiresAuth: true, accountType: 'ADMIN' } },
     { path: '/admin/rooms', name: 'admin-rooms', component: () => import('@/views/admin/ResourceRoomsView.vue'), meta: { title: '自习资源', requiresAuth: true, accountType: 'ADMIN' } },
     { path: '/admin/rooms/:id', name: 'admin-room', component: () => import('@/views/admin/ResourceRoomDetailView.vue'), meta: { title: '空间与座位', requiresAuth: true, accountType: 'ADMIN' } },
     { path: '/admin/resources/dictionaries', name: 'resource-dictionaries', component: () => import('@/views/admin/ResourceDictionariesView.vue'), meta: { title: '预置资料', requiresAuth: true, accountType: 'ADMIN' } },
