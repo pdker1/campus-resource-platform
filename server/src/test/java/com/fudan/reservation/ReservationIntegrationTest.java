@@ -217,7 +217,12 @@ class ReservationIntegrationTest {
         db.update("UPDATE login_account SET login_name=? WHERE id=?",("search-"+UUID.randomUUID().toString().replace("-","").substring(0,12)).replace('0','a').replace('1','b').replace('2','c').replace('3','d').replace('4','e').replace('5','f').replace('6','g').replace('7','h').replace('8','i').replace('9','j'),a1);
         db.update("UPDATE seat SET seat_code='SEAT-ALPHA' WHERE id=?",seat1);
         String first=create(seat1,10,11,t1);create(seat1,12,13,t1);
-        JsonNode result=data(getAs("/admin/reservations?keyword="+first+"&pageSize=1",admin));assertEquals(1,result.path("total").asInt());assertEquals(first,result.path("items").get(0).path("id").asText());
+        // 数字还可能包含匹配其他座位号，不能假定共享库的全校搜索只返回该ID。
+        JsonNode result=data(getAs("/admin/reservations?keyword="+first+"&studyRoomId="+room+"&pageSize=1",admin));assertEquals(1,result.path("total").asInt());assertEquals(first,result.path("items").get(0).path("id").asText());
+        db.update("UPDATE seat SET seat_code=? WHERE id=?","PREFIX-"+first,otherSeat);
+        create(otherSeat,10,11,t2);
+        assertTrue(data(getAs("/admin/reservations?keyword="+first+"&pageSize=1",admin)).path("total").asInt()>=2);
+        assertEquals(1,data(getAs("/admin/reservations?keyword="+first+"&studyRoomId="+otherRoom+"&pageSize=1",admin)).path("total").asInt());
         assertEquals(1,data(getAs("/student/reservations?pageSize=1",t1)).path("items").size());assertFalse(data(getAs("/student/reservations",t1)).toString().contains("studentName"));
         now=at(18);assertTrue(data(getAs("/display/rooms/"+room,null)).path("code").isNull());
         // GET查询不会补齐预约或生成任何通知。

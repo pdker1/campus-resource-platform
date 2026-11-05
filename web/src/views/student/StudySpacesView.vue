@@ -6,13 +6,13 @@ import LibraryArtwork from '@/components/LibraryArtwork.vue'
 import SeatMapCanvas from '@/components/SeatMapCanvas.vue'
 import {roomTheme,roomLocation} from '@/utils/presentation'
 import {reservations} from '@/api/reservation'
-import {beijingTime} from '@/utils/reservation'
+import {beijingTime,reservationCreationNotice} from '@/utils/reservation'
 import { dictionaries, studentRooms, studentRoom } from '@/api/resource'
 import { calendar, timeOptions, availability, seatMap, createReservation } from '@/api/reservation'
 import { feedback, isUncertain } from '@/utils/auth-feedback'
 import { hourLabel } from '@/utils/resource'
 import { hourInstant } from '@/utils/reservation'
-import { showReservationSuccess } from '@/utils/reservation-feedback'
+import { showReservationNotice } from '@/utils/reservation-feedback'
 import { useVisiblePolling } from '@/composables/useVisiblePolling'
 import { useSessionStore } from '@/stores/session'
 import type { Dictionaries, Room } from '@/types/resource'
@@ -129,7 +129,8 @@ async function submit() {
     const result=await createReservation(pending.value.key,pending.value.input)
     uncertain.value=false;pending.value=null;confirming.value=false;selected.value=null
     message.value=''
-    showReservationSuccess('预约成功',`${result.roomName} · ${result.seatCode}\n${beijingTime(result.startAt)} → ${beijingTime(result.endAt)}\n请在签到窗口内完成签到，可在「我的预约」中查看。`)
+    const notice=reservationCreationNotice(result)
+    showReservationNotice(notice.title,notice.message,notice.type)
     busy.value=false;await load(true)
   } catch(failure) {uncertain.value=isUncertain(failure);error.value=feedback(failure)+(uncertain.value?'；请使用「核对本次提交」重试，保留原座位和时段。':'');if(!uncertain.value){confirming.value=false;pending.value=null}}
   finally {busy.value=false}

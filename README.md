@@ -2,6 +2,8 @@
 
 正式工程已完成基础搭建，并按阶段开发登录安全、自习资源、学生管理、预约履约、管理联动及运营统计。设计入口为[设计文档索引](docs/design/README.md)，交互参考保留在prototype。实施范围见[登录模块](docs/development/01.登录与账号安全.md)、[自习资源基础](docs/development/02.自习资源基础.md)、[学生管理基础](docs/development/03.学生管理基础.md)、[预约与履约闭环](docs/development/04.预约与履约闭环.md)、[管理联动与违约处理](docs/development/05.管理联动与违约处理.md)和[运营统计](docs/development/06.运营统计.md)。
 
+当前联调、检查脚本、演示顺序及运行边界见[第七阶段：联调验收与交付](docs/development/07.联调验收与交付.md)。
+
 正式前端已按既有产品原型默认A版恢复学生顶部导航、插画首页、座位图及管理端左侧菜单 / 资源卡片，保留真实接口。页面入口及对齐记录见[界面原型对齐](docs/development/界面原型对齐.md)。
 
 ## 1. 工程范围
