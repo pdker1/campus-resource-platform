@@ -15,8 +15,10 @@ import java.util.*;
 @RequestMapping("/api/v1/admin")
 public class StudentController {
     private final StudentService students;
-    public StudentController(StudentService students) {this.students=students;}
+    private final com.fudan.reservation.service.account.StudentQualificationService qualifications;
+    public StudentController(StudentService students,com.fudan.reservation.service.account.StudentQualificationService qualifications) {this.students=students;this.qualifications=qualifications;}
     @GetMapping("/students") public ApiResponse<PageResult<StudentView>> list(@Valid StudentQuery query) {return ApiResponse.success(students.list(query));}
+    @PatchMapping("/students/{id}/qualification") public ApiResponse<StudentView> disable(@PathVariable String id,@RequestBody QualificationInput input) {return ApiResponse.success(qualifications.disable(id,input.getQualificationStatus()));}
     @GetMapping("/students/{id}") public ApiResponse<StudentView> detail(@PathVariable String id) {return ApiResponse.success(students.detail(id));}
     @PostMapping("/students") public ResponseEntity<ApiResponse<StudentView>> create(@Valid @RequestBody StudentCreateInput input) {return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(students.create(input)));}
     @PostMapping(value="/student-imports",consumes=MediaType.MULTIPART_FORM_DATA_VALUE)

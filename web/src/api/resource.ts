@@ -18,3 +18,6 @@ export const adminSeats = (id: string, resourceStatus?: ResourceStatus) => reque
 export const createSeat = (id: string, data: SeatCreateInput) => request<Seat>({method:'POST',url:`/admin/rooms/${id}/seats`,data})
 export const studentRooms = (query: StudentRoomQuery) => request<Room[]>({url:'/student/rooms',params:query})
 export const studentRoom = (id: string) => request<Room>({url:`/student/rooms/${id}`})
+
+export const updateRoomStatus=(id:string,resourceStatus:ResourceStatus)=>request<Room>({method:'PATCH',url:`/admin/rooms/${id}/status`,data:{resourceStatus}})
+export const updateSeatStatus=(id:string,resourceStatus:ResourceStatus)=>request<Seat>({method:'PATCH',url:`/admin/seats/${id}/status`,data:{resourceStatus}})

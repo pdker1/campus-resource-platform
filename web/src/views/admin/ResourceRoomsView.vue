@@ -6,6 +6,7 @@ import 'element-plus/es/components/dialog/style/css'
 import 'element-plus/es/components/table/style/css'
 import 'element-plus/es/components/pagination/style/css'
 import BrandHeader from '@/components/BrandHeader.vue'
+import ManagementStateDialog, {type StateTarget} from '@/components/ManagementStateDialog.vue'
 import { dictionaries, adminRooms, createRoom, updateHours } from '@/api/resource'
 import { feedback, isUncertain } from '@/utils/auth-feedback'
 import { characterLength } from '@/utils/password-validation'
@@ -19,6 +20,9 @@ const dialog=ref(false), saving=ref(false), saveError=ref(''), uncertain=ref(fal
 const form=reactive({name:'',roomType:'PUBLIC' as Room['roomType'],locationDescription:'',campusId:'',buildingId:'',floorId:'',departmentId:'',openHour:'' as number | '',closeHour:'' as number | ''})
 const formBuildings=computed(()=>dict.value.buildings.filter(b=>b.campusId===form.campusId))
 const formFloors=computed(()=>dict.value.floors.filter(f=>f.buildingId===form.buildingId))
+const stateOpen=ref(false),stateTarget=ref<StateTarget|null>(null)
+function openState(id:string,desired:ResourceStatus) {const value=rows.value.find(row=>row.id===id);if(value){stateTarget.value={kind:'room',id,label:value.name,desired};stateOpen.value=true}}
+function stateSaved(){message.value='空间状态已更新，相关预约已同步处理。';void load()}
 let generation=0
 async function load() {
   const current=++generation; loading.value=true; error.value=''; rows.value=[]; total.value=0
@@ -91,10 +95,11 @@ onMounted(load)
         <ElTableColumn label="位置" min-width="250"><template #default="scope">{{ scope.row.roomType==='PUBLIC'?[scope.row.campusName,scope.row.buildingName,scope.row.floorLabel].join(' · '):scope.row.locationDescription }}</template></ElTableColumn>
         <ElTableColumn label="每日开放时间" min-width="150"><template #default="scope">{{ hourLabel(scope.row.openHour) }}—{{ hourLabel(scope.row.closeHour) }}</template></ElTableColumn>
         <ElTableColumn label="状态" width="100"><template #default="scope">{{ statusLabel(scope.row.resourceStatus) }}</template></ElTableColumn>
-        <ElTableColumn label="操作" min-width="190"><template #default="scope"><RouterLink :to="`/admin/rooms/${scope.row.id}`" class="text-button">详情与座位</RouterLink><ElButton link type="primary" :disabled="scope.row.resourceStatus==='ARCHIVED'" @click="openPolicy(scope.row.id)">开放时间</ElButton></template></ElTableColumn>
+        <ElTableColumn label="操作" min-width="190"><template #default="scope"><RouterLink :to="`/admin/rooms/${scope.row.id}`" class="text-button">详情与座位</RouterLink><ElButton link type="primary" :disabled="scope.row.resourceStatus==='ARCHIVED'" @click="openPolicy(scope.row.id)">开放时间</ElButton><ElButton v-if="scope.row.resourceStatus!=='ARCHIVED'" link :type="scope.row.resourceStatus==='ENABLED'?'danger':'primary'" @click="openState(scope.row.id,scope.row.resourceStatus==='ENABLED'?'DISABLED':'ENABLED')">{{ scope.row.resourceStatus==='ENABLED'?'停用':'恢复' }}</ElButton><ElButton v-if="scope.row.resourceStatus!=='ARCHIVED'" link type="danger" @click="openState(scope.row.id,'ARCHIVED')">注销</ElButton></template></ElTableColumn>
       </ElTable>
       <ElPagination v-model:current-page="page" :page-size="20" :total="total" :disabled="loading" layout="prev, pager, next, total" @current-change="load" />
     </section>
+    <ManagementStateDialog v-model="stateOpen" :target="stateTarget" @saved="stateSaved" />
     <ElDialog v-model="dialog" :title="policyRoom?'调整本空间开放时间':'登记空间'" width="min(660px, 94vw)" :show-close="!saving" :close-on-click-modal="false" :close-on-press-escape="!saving">
       <form class="auth-form" @submit.prevent="save">
         <template v-if="!policyRoom">

@@ -64,6 +64,7 @@ useVisiblePolling(()=>load(true))
   <BrandHeader /><main class="page-container auth-page resource-page">
     <nav class="resource-tabs"><RouterLink :to="isAdmin?'/admin':'/student'">{{ isAdmin?'管理工作台':'我的账号' }}</RouterLink><RouterLink v-if="!isAdmin" to="/student/rooms">探索自习空间</RouterLink><span class="active">{{ isAdmin?'预约查询':'我的预约' }}</span></nav>
     <p class="eyebrow">RESERVATIONS</p><h1>{{ isAdmin?'预约查询':'我的预约' }}</h1>
+    <RouterLink v-if="!isAdmin" to="/student/violations" class="card-link">查看我的违约与停约依据 →</RouterLink>
     <p v-if="restrictions?.isSuspended" class="notice">当前暂停新增预约，恢复时间：{{ beijingTime(restrictions.suspendedUntil!) }}。已有预约仍可按规则履行。</p>
     <section class="account-panel">
       <form class="resource-filters" @submit.prevent="search">

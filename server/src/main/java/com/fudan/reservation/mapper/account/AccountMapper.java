@@ -28,6 +28,7 @@ public interface AccountMapper extends BaseMapper<LoginAccount> {
             + "LEFT JOIN student_profile s ON s.account_id=a.id LEFT JOIN department d ON d.id=s.department_id WHERE a.id=#{id}")
     IdentityView identity(long id);
 
+    @Update("UPDATE login_account SET credential_version=credential_version+1 WHERE id=#{id}") int invalidate(long id);
     @Update("UPDATE login_account SET password_hash=#{hash},must_change_password=0,credential_version=credential_version+1 WHERE id=#{id} AND credential_version=#{version}")
     int changePassword(@Param("id") long id, @Param("hash") String hash, @Param("version") long version);
 }

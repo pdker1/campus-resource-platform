@@ -21,8 +21,13 @@ public interface ReservationMapper extends BaseMapper<Reservation> {
     List<Long> relatedStudents(@Param("student") long student,@Param("seat") Long seat);
     @Select("SELECT DISTINCT student_id FROM reservation WHERE status IN ('RESERVED','SIGNED') ORDER BY student_id") List<Long> activeStudents();
     @Select("SELECT account_id FROM student_profile WHERE id=#{id}") Long accountId(long id);
-    @Select("SELECT * FROM reservation WHERE student_id=#{student} AND seat_id=#{seat} AND end_at=#{at} AND status IN ('SIGNED','COMPLETED') ORDER BY id LIMIT 1")
-    Reservation previous(@Param("student") long student,@Param("seat") long seat,@Param("at") Instant at);
+    @Select("<script>SELECT * FROM reservation WHERE status IN ('RESERVED','SIGNED') <if test='room != null'>AND study_room_id=#{room}</if><if test='seat != null'>AND seat_id=#{seat}</if> ORDER BY student_id,id</script>")
+    List<Reservation> affected(@Param("room") Long room,@Param("seat") Long seat);
+    @Select("<script>SELECT DISTINCT s.* FROM student_profile s JOIN reservation r ON r.student_id=s.id WHERE r.status IN ('RESERVED','SIGNED') <if test='room != null'>AND r.study_room_id=#{room}</if><if test='seat != null'>AND r.seat_id=#{seat}</if> ORDER BY s.account_id</script>")
+    List<com.fudan.reservation.entity.account.StudentProfile> affectedStudents(@Param("room") Long room,@Param("seat") Long seat);
+    @Select("<script>SELECT * FROM reservation WHERE status IN ('RESERVED','SIGNED') <if test='room != null'>AND study_room_id=#{room}</if><if test='seat != null'>AND seat_id=#{seat}</if> ORDER BY id FOR UPDATE</script>")
+    List<Reservation> lockAffected(@Param("room") Long room,@Param("seat") Long seat);
+    @Select("SELECT a.id FROM login_account a JOIN student_profile s ON s.account_id=a.id WHERE s.id=#{student}") Long targetAccount(long student);
     @Select("SELECT COUNT(*) FROM reservation WHERE (student_id=#{student} OR seat_id=#{seat}) AND ((status='RESERVED' AND DATE_ADD(start_at,INTERVAL 15 MINUTE) <= #{now}) OR (status='SIGNED' AND end_at <= #{now}))") int overdue(@Param("student") long student,@Param("seat") long seat,@Param("now") Instant now);
     @Update("UPDATE reservation SET status='SIGNED',signed_at=#{at},sign_in_source=#{source} WHERE id=#{id}") int sign(@Param("id") long id,@Param("at") Instant at,@Param("source") String source);
     @Update("UPDATE reservation SET status='COMPLETED' WHERE id=#{id}") int complete(long id);

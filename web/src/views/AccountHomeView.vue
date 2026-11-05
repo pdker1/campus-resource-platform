@@ -45,12 +45,13 @@ onMounted(refresh)
         <RouterLink to="/account/password" class="primary-button">修改密码</RouterLink>
         <template v-if="identity?.accountType==='ADMIN'">
           <RouterLink to="/admin/students" class="secondary-button">学生名单</RouterLink>
+          <RouterLink to="/admin/violations" class="secondary-button">违约与停约</RouterLink>
           <RouterLink to="/admin/reservations" class="secondary-button">预约查询</RouterLink>
           <RouterLink to="/admin/rooms" class="secondary-button">自习资源</RouterLink>
           <RouterLink to="/admin/mock-emails" class="secondary-button">查看模拟邮件</RouterLink>
           <RouterLink to="/admin/operation-logs" class="secondary-button">查看操作记录</RouterLink>
         </template>
-        <template v-else><RouterLink to="/student/rooms" class="secondary-button">探索自习空间</RouterLink><RouterLink to="/student/reservations" class="secondary-button">我的预约</RouterLink></template>
+        <template v-else><RouterLink to="/student/rooms" class="secondary-button">探索自习空间</RouterLink><RouterLink to="/student/reservations" class="secondary-button">我的预约</RouterLink><RouterLink to="/student/violations" class="secondary-button">我的违约与停约</RouterLink></template>
         <button class="secondary-button" :disabled="busy" @click="refresh">刷新账号资料</button>
       </div>
       <p v-if="error" class="form-error" role="alert">{{ error }}</p>

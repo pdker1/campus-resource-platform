@@ -33,6 +33,7 @@ public interface RoomMapper extends BaseMapper<StudyRoom> {
             + "AND (HOUR(DATE_ADD(start_at, INTERVAL 8 HOUR)) < #{open} "
             + "OR TIMESTAMPDIFF(SECOND,CAST(usage_date AS DATETIME),DATE_ADD(end_at, INTERVAL 8 HOUR)) > #{close}*3600)")
     long excludedReservations(@Param("id") long id,@Param("open") int open,@Param("close") int close);
+    @Update("UPDATE study_room SET resource_status=#{status},archived_at=#{at} WHERE id=#{id}") int changeStatus(@Param("id") long id,@Param("status") String status,@Param("at") java.time.Instant at);
     @Update("UPDATE study_room SET open_hour=#{open},close_hour=#{close} WHERE id=#{id}")
     int updateHours(@Param("id") long id,@Param("open") int open,@Param("close") int close);
 }

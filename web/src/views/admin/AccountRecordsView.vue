@@ -42,7 +42,7 @@ function hours(value: unknown): string {
     && typeof value.openHour==='number' && typeof value.closeHour==='number') return `${hourLabel(value.openHour)}—${hourLabel(value.closeHour)}`
   return '—'
 }
-function actionLabel(value: string) { const labels:Record<string,string>={EMAIL_RESET_PASSWORD:'邮箱自助重置密码',ADMIN_RESET_PASSWORD:'人工重置学生密码',UPDATE_ROOM_RULES:'调整空间开放时间'}; return labels[value] || value }
+function actionLabel(value: string) { const labels:Record<string,string>={EMAIL_RESET_PASSWORD:'邮箱自助重置密码',ADMIN_RESET_PASSWORD:'人工重置学生密码',UPDATE_ROOM_RULES:'调整空间开放时间',DISABLE_STUDENT:'停用学生资格',DISABLE_RESOURCE:'停用资源',ARCHIVE_RESOURCE:'注销资源',REVOKE_VIOLATION:'撤销误判违约'}; return labels[value] || value }
 watch(()=>route.name,()=>{ page.value=1; detail.value=null; dialog.value=false; void load() })
 onMounted(load)
 </script>

@@ -10,3 +10,5 @@ export function importStudents(file: File,initialPassword: string) {
   const data=new FormData();data.append('file',file);data.append('initialPassword',initialPassword)
   return request<{importedCount:number}>({method:'POST',url:'/admin/student-imports',data,timeout:CSV_IMPORT_TIMEOUT})
 }
+
+export const disableStudent=(id:string)=>request<Student>({method:'PATCH',url:`/admin/students/${id}/qualification`,data:{qualificationStatus:'DISABLED'}})

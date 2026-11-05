@@ -20,6 +20,8 @@ public interface OperationLogMapper {
     int insertEmailReset(@Param("id") long id, @Param("label") String label, @Param("event") byte[] event, @Param("at") Instant at);
     @Select("SELECT COUNT(*) FROM operation_log WHERE event_key=#{event}")
     int eventExists(byte[] event);
+    @Insert("INSERT INTO operation_log(operator_account_id,operation_source,action_type,object_type,object_id,object_label,reason,event_key,occurred_at) VALUES(#{operator},'ADMIN',#{action},#{type},#{id},#{label},#{reason},#{event},#{at})")
+    int insertManagement(@Param("operator") long operator,@Param("action") String action,@Param("type") String type,@Param("id") long id,@Param("label") String label,@Param("reason") String reason,@Param("event") byte[] event,@Param("at") Instant at);
     String FILTER = "<where><if test='source != null'>operation_source=#{source}</if>"
             + "<if test='action != null'>AND action_type=#{action}</if><if test='type != null'>AND object_type=#{type}</if>"
             + "<if test='id != null'>AND object_id=#{id}</if></where>";

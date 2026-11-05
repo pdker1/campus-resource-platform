@@ -20,6 +20,7 @@ public interface StudentMapper extends BaseMapper<StudentProfile> {
     long count(@Param("keyword") String keyword,@Param("department") Long department,@Param("status") String status);
     @Select("SELECT "+COLUMNS+JOINS+" WHERE s.id=#{id}") StudentView view(long id);
     @Select("SELECT * FROM student_profile WHERE id=#{id} FOR UPDATE") StudentProfile lock(long id);
+    @Update("UPDATE student_profile SET qualification_status='DISABLED',disabled_at=#{at} WHERE id=#{id}") int disable(@Param("id") long id,@Param("at") java.time.Instant at);
     @Insert("<script>INSERT INTO student_profile(account_id,name,department_id,qualification_status) VALUES "
             + "<foreach collection='rows' item='row' separator=','>(#{row.accountId},#{row.name},#{row.departmentId},'ENABLED')</foreach></script>")
     int insertBatch(@Param("rows") List<StudentProfile> rows);

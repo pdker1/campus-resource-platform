@@ -6,6 +6,7 @@ import 'element-plus/es/components/dialog/style/css'
 import 'element-plus/es/components/table/style/css'
 import 'element-plus/es/components/pagination/style/css'
 import BrandHeader from '@/components/BrandHeader.vue'
+import ManagementStateDialog, {type StateTarget} from '@/components/ManagementStateDialog.vue'
 import { departments } from '@/api/resource'
 import { students, student, createStudent, importStudents, resetStudentPassword } from '@/api/student'
 import { feedback, isUncertain } from '@/utils/auth-feedback'
@@ -23,6 +24,9 @@ const selected=ref<Student | null>(null), detail=ref<Student | null>(null), deta
 const form=reactive<StudentCreateInput>({loginName:'',name:'',departmentId:'',email:'',initialPassword:''})
 const resetForm=reactive({identityVerified:false,reason:'',temporaryPassword:''})
 const file=ref<File | null>(null), fileInput=ref<HTMLInputElement | null>(null)
+const stateOpen=ref(false),stateTarget=ref<StateTarget|null>(null)
+function openDisable(id:string) {const value=rows.value.find(row=>row.id===id);if(value){stateTarget.value={kind:'student',id,label:`${value.name}（${value.loginName}）`,desired:'DISABLED'};stateOpen.value=true}}
+function stateSaved(){message.value='学生资格已停用，相关预约及登录已同步处理。';void load()}
 let generation=0, detailGeneration=0
 async function load() {
   const current=++generation;loading.value=true;error.value='';rows.value=[];total.value=0
@@ -102,7 +106,7 @@ onMounted(load)
         <ElTableColumn prop="loginName" label="学号" min-width="150" /><ElTableColumn prop="name" label="姓名" min-width="120" /><ElTableColumn prop="departmentName" label="所属院系" min-width="180" /><ElTableColumn prop="email" label="邮箱" min-width="210" />
         <ElTableColumn label="资格" width="100"><template #default="scope">{{ scope.row.qualificationStatus==='ENABLED'?'正常':'已停用' }}</template></ElTableColumn>
         <ElTableColumn label="密码状态" min-width="130"><template #default="scope">{{ scope.row.mustChangePassword?'需主动改密':'已设置' }}</template></ElTableColumn>
-        <ElTableColumn label="操作" min-width="170"><template #default="scope"><ElButton link type="primary" @click="showDetail(scope.row.id)">查看</ElButton><ElButton link type="primary" @click="open('reset',scope.row.id)">重置密码</ElButton></template></ElTableColumn>
+        <ElTableColumn label="操作" min-width="170"><template #default="scope"><ElButton link type="primary" @click="showDetail(scope.row.id)">查看</ElButton><ElButton link type="primary" @click="open('reset',scope.row.id)">重置密码</ElButton><ElButton v-if="scope.row.qualificationStatus==='ENABLED'" link type="danger" @click="openDisable(scope.row.id)">停用资格</ElButton><RouterLink :to="{path:'/admin/violations',query:{studentId:scope.row.id}}" class="text-button">违约与停约</RouterLink></template></ElTableColumn>
       </ElTable>
       <ElPagination v-model:current-page="page" :page-size="20" :total="total" :disabled="loading" layout="prev, pager, next, total" @current-change="load" />
     </section>
@@ -128,6 +132,7 @@ onMounted(load)
         <div><ElButton native-type="submit" type="primary" :loading="saving" :disabled="uncertain">{{ kind==='import'?'确认整批导入':kind==='reset'?'确认重置':'确认新增' }}</ElButton><ElButton :disabled="saving" @click="dialog=false">取消</ElButton></div>
       </form>
     </ElDialog>
+    <ManagementStateDialog v-model="stateOpen" :target="stateTarget" @saved="stateSaved" />
     <ElDialog v-model="detailOpen" title="学生资料 · 只读" width="min(700px,94vw)">
       <p v-if="detailLoading" role="status">正在加载学生资料…</p>
       <dl v-if="detail" class="identity-grid"><div><dt>学号</dt><dd>{{ detail.loginName }}</dd></div><div><dt>姓名</dt><dd>{{ detail.name }}</dd></div><div><dt>院系</dt><dd>{{ detail.departmentName }}</dd></div><div><dt>邮箱</dt><dd>{{ detail.email }}</dd></div><div><dt>使用资格</dt><dd>{{ detail.qualificationStatus==='ENABLED'?'正常':'已停用' }}</dd></div><div><dt>密码状态</dt><dd>{{ detail.mustChangePassword?'需主动改密':'已设置' }}</dd></div><div><dt>登记时间（北京时间）</dt><dd>{{ date(detail.createdAt) }}</dd></div></dl>

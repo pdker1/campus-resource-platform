@@ -52,20 +52,7 @@ public class ReservationDueServiceImpl implements ReservationDueService {
                     if(current.stream().anyMatch(r->!roomIds.contains(r.getStudyRoomId()) || !seatIds.contains(r.getSeatId()))) {
                         status.setRollbackOnly();return true;
                     }
-                    Set<Long> automatic=new HashSet<>(reservations.autoEligible(student));
-                    Set<String> sent=new HashSet<>(reservations.sentNodes(student));
-                    List<Node> nodes=new ArrayList<>();
-                    for(Reservation r:current) {
-                        if("RESERVED".equals(r.getStatus()) && automatic.contains(r.getId())) nodes.add(new Node(r,r.getStartAt(),0,"AUTO"));
-                        if("SIGNED".equals(r.getStatus())) nodes.add(new Node(r,r.getEndAt(),1,"END"));
-                        Instant before=r.getStartAt().minusSeconds(900);
-                        if(!r.getCreatedAt().isAfter(before) && !sent.contains(r.getId()+":BEFORE_REMINDER")) nodes.add(new Node(r,before,2,"BEFORE_REMINDER"));
-                        if("RESERVED".equals(r.getStatus())) {
-                            if(!sent.contains(r.getId()+":UNSIGNED_REMINDER")) nodes.add(new Node(r,r.getStartAt().plusSeconds(600),2,"UNSIGNED_REMINDER"));
-                            nodes.add(new Node(r,r.getStartAt().plusSeconds(900),3,"NO_SHOW_CANCELLED"));
-                        }
-                    }
-                    Node node=nodes.stream().filter(n->!n.at.isAfter(now)).min(Comparator.comparing((Node n)->n.at).thenComparingInt(n->n.priority).thenComparing(n->n.reservation.getId())).orElse(null);
+                    Node node=nextNode(student,current,now);
                     if(node==null) return false;
                     Reservation r=node.reservation;
                     if("AUTO".equals(node.kind)) {
@@ -81,6 +68,23 @@ public class ReservationDueServiceImpl implements ReservationDueService {
                 if(!Boolean.TRUE.equals(changed)) break;
             }
         }
+    }
+    public boolean hasDue(long student,Instant now) {return nextNode(student,reservations.active(student),now)!=null;}
+    private Node nextNode(long student,List<Reservation> current,Instant now) {
+        Set<Long> automatic=new HashSet<>(reservations.autoEligible(student));
+        Set<String> sent=new HashSet<>(reservations.sentNodes(student));
+        List<Node> nodes=new ArrayList<>();
+        for(Reservation r:current) {
+            if("RESERVED".equals(r.getStatus()) && automatic.contains(r.getId())) nodes.add(new Node(r,r.getStartAt(),0,"AUTO"));
+            if("SIGNED".equals(r.getStatus())) nodes.add(new Node(r,r.getEndAt(),1,"END"));
+            Instant before=r.getStartAt().minusSeconds(900);
+            if(!r.getCreatedAt().isAfter(before) && !sent.contains(r.getId()+":BEFORE_REMINDER")) nodes.add(new Node(r,before,2,"BEFORE_REMINDER"));
+            if("RESERVED".equals(r.getStatus())) {
+                if(!sent.contains(r.getId()+":UNSIGNED_REMINDER")) nodes.add(new Node(r,r.getStartAt().plusSeconds(600),2,"UNSIGNED_REMINDER"));
+                nodes.add(new Node(r,r.getStartAt().plusSeconds(900),3,"NO_SHOW_CANCELLED"));
+            }
+        }
+        return nodes.stream().filter(n->!n.at.isAfter(now)).min(Comparator.comparing((Node n)->n.at).thenComparingInt(n->n.priority).thenComparing(n->n.reservation.getId())).orElse(null);
     }
     private static class Node {
         final Reservation reservation;final Instant at;final int priority;final String kind;

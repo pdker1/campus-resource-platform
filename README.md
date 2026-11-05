@@ -1,18 +1,18 @@
 # 复旦大学预约系统
 
-正式工程已完成基础搭建，并按阶段开发登录安全、自习资源、学生管理及预约履约。设计入口为[设计文档索引](docs/design/README.md)，交互参考保留在prototype。实施范围见[登录模块](docs/development/01.登录与账号安全.md)、[自习资源基础](docs/development/02.自习资源基础.md)、[学生管理基础](docs/development/03.学生管理基础.md)和[预约与履约闭环](docs/development/04.预约与履约闭环.md)。
+正式工程已完成基础搭建，并按阶段开发登录安全、自习资源、学生管理、预约履约及管理联动。设计入口为[设计文档索引](docs/design/README.md)，交互参考保留在prototype。实施范围见[登录模块](docs/development/01.登录与账号安全.md)、[自习资源基础](docs/development/02.自习资源基础.md)、[学生管理基础](docs/development/03.学生管理基础.md)、[预约与履约闭环](docs/development/04.预约与履约闭环.md)和[管理联动与违约处理](docs/development/05.管理联动与违约处理.md)。
 
 ## 1. 工程范围
 
 | 目录 | 内容 |
 |---|---|
 | web | Vue 3 / TypeScript / Vite，包含登录安全、学生管理、资源、选座预约、签到及指定教室展示 |
-| server | Java 8 / Spring Boot 2.7.18 / MyBatis-Plus / Sa-Token / Redis，包含公共基础层及前四阶段40个接口 |
+| server | Java 8 / Spring Boot 2.7.18 / MyBatis-Plus / Sa-Token / Redis，包含公共基础层及前五阶段49个接口 |
 | deploy | Windows Nginx配置及Redis持久化配置参考 |
 | scripts | 启动脚本；sql/schema.sql仍为唯一结构源，不自动执行 |
 | prototype | 已有交互原型，独立于正式工程，不作为后端业务实现 |
 
-首页统一进入/login，学生及管理员在同一登录页切换身份。登录真实访问MySQL和Redis，密码使用PBKDF2-HMAC-SHA256；每窗口内存保存凭证，刷新后重新登录。当前完成A01—A11、N01 / N02 / L01、资源基础、B01—B14及V02，共40个接口。已接入预约提醒、到期释放、超时违约及停约生成；资格停用、资源状态取消联动、违约查阅 / 撤销及运营统计仍待后续阶段。教室展示不作为首页入口，由管理员在空间详情打开/display/:roomId指定展示窗口。工程不引入MinIO、Spring Security、物理外键或自动建表。
+首页统一进入/login，学生及管理员在同一登录页切换身份。登录真实访问MySQL和Redis，密码使用PBKDF2-HMAC-SHA256；每窗口内存保存凭证，刷新后重新登录。当前完成账号与学生资格、自习资源、预约与履约、全部违约停约接口及N01 / N02 / L01，共49个接口。已接入预约提醒、到期释放、超时违约及停约生成；已完成资格停用、资源状态取消联动及违约查阅 / 撤销重算；运营统计仍待下一阶段。教室展示不作为首页入口，由管理员在空间详情打开/display/:roomId指定展示窗口。工程不引入MinIO、Spring Security、物理外键或自动建表。
 
 ## 2. 环境与安装
 

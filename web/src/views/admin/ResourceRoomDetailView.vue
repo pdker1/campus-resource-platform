@@ -6,6 +6,7 @@ import 'element-plus/es/components/button/style/css'
 import 'element-plus/es/components/dialog/style/css'
 import 'element-plus/es/components/table/style/css'
 import BrandHeader from '@/components/BrandHeader.vue'
+import ManagementStateDialog, {type StateTarget} from '@/components/ManagementStateDialog.vue'
 import { adminRoom, adminSeats, createSeat } from '@/api/resource'
 import { characterLength, feedback, isUncertain } from '@/utils/auth-feedback'
 import { hourLabel, publicSeatCode, statusLabel } from '@/utils/resource'
@@ -16,6 +17,9 @@ const loading=ref(false), error=ref(''), message=ref(''), status=ref<ResourceSta
 const dialog=ref(false), saving=ref(false), saveError=ref(''), uncertain=ref(false)
 const form=reactive({rowNo:'' as number | '',columnNo:'' as number | '',seatCode:'',hasPower:null as boolean | null})
 const generatedCode=computed(()=>publicSeatCode(room.value?.floorLabel || null,Number(form.rowNo),Number(form.columnNo)))
+const stateOpen=ref(false),stateTarget=ref<StateTarget|null>(null)
+function openState(id:string,desired:ResourceStatus) {const value=seats.value.find(row=>row.id===id);if(value){stateTarget.value={kind:'seat',id,label:`${room.value?.name} / ${value.seatCode}`,desired};stateOpen.value=true}}
+function stateSaved(){message.value='座位状态已更新，相关预约已同步处理。';void load()}
 let generation=0
 async function load() {
   const current=++generation, id=String(route.params.id)
@@ -75,16 +79,18 @@ onMounted(load)
         <div v-else-if="mode==='grid'" class="registered-seat-grid" aria-label="按原始行列排序的座位清单">
           <article v-for="seat in seats" :key="seat.id" class="registered-seat" :class="{ muted:seat.resourceStatus!=='ENABLED' }">
             <strong>{{ seat.seatCode }}</strong><small>第{{ seat.rowNo }}行 · 第{{ seat.columnNo }}列</small>
-            <span :class="{ 'power-label':seat.hasPower }">{{ seat.hasPower?'⚡ 有插座':'无插座' }}</span><small>{{ statusLabel(seat.resourceStatus) }}</small>
+            <span :class="{ 'power-label':seat.hasPower }">{{ seat.hasPower?'⚡ 有插座':'无插座' }}</span><small>{{ statusLabel(seat.resourceStatus) }}</small><div v-if="seat.resourceStatus!=='ARCHIVED'&&room.resourceStatus!=='ARCHIVED'"><button class="text-button" @click="openState(seat.id,seat.resourceStatus==='ENABLED'?'DISABLED':'ENABLED')">{{ seat.resourceStatus==='ENABLED'?'停用':'恢复' }}</button><button class="text-button" @click="openState(seat.id,'ARCHIVED')">注销</button></div>
           </article>
         </div>
         <ElTable v-else :data="seats" row-key="id">
           <ElTableColumn prop="seatCode" label="座位号" min-width="150" /><ElTableColumn prop="rowNo" label="行号" /><ElTableColumn prop="columnNo" label="列号" />
           <ElTableColumn label="插座属性"><template #default="scope">{{ scope.row.hasPower?'有插座':'无插座' }}</template></ElTableColumn>
           <ElTableColumn label="资源状态"><template #default="scope">{{ statusLabel(scope.row.resourceStatus) }}</template></ElTableColumn>
+          <ElTableColumn label="操作" min-width="160"><template #default="scope"><template v-if="scope.row.resourceStatus!=='ARCHIVED'&&room.resourceStatus!=='ARCHIVED'"><ElButton link @click="openState(scope.row.id,scope.row.resourceStatus==='ENABLED'?'DISABLED':'ENABLED')">{{ scope.row.resourceStatus==='ENABLED'?'停用':'恢复' }}</ElButton><ElButton link type="danger" @click="openState(scope.row.id,'ARCHIVED')">注销</ElButton></template></template></ElTableColumn>
         </ElTable>
       </section>
     </template>
+    <ManagementStateDialog v-model="stateOpen" :target="stateTarget" @saved="stateSaved" />
     <ElDialog v-model="dialog" title="登记座位" width="min(580px,94vw)" :show-close="!saving" :close-on-click-modal="false" :close-on-press-escape="!saving">
       <form class="auth-form" @submit.prevent="save">
         <div class="form-grid"><label>行号<input v-model.number="form.rowNo" type="number" min="1" :max="room?.roomType==='PUBLIC'?26:4294967295" step="1" :disabled="saving" required /></label><label>列号<input v-model.number="form.columnNo" type="number" min="1" :max="room?.roomType==='PUBLIC'?99:4294967295" step="1" :disabled="saving" required /></label></div>
