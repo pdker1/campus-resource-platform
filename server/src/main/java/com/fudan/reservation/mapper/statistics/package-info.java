@@ -1,2 +1,2 @@
-/** 运营统计数据库访问；具体用例在对应模块开发时实现。 */
+/** 运营统计SQL聚合，不读当前小时占用表推断历史。 */
 package com.fudan.reservation.mapper.statistics;

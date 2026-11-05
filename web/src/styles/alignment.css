@@ -1,6 +1,15 @@
 /* Production adapters for the approved prototype layout. */
 .reservation-success-dialog{max-width:calc(100vw - 40px);border-radius:12px;}
 .reservation-success-dialog .el-message-box__message{white-space:pre-line;line-height:1.9;}
+.prototype-ui .hourly-occupancy-chart{height:270px;width:100%;min-width:0;}
+.prototype-ui .dashboard-charts>section{min-width:0;}
+.prototype-ui .statistics-filter{display:flex;gap:12px;align-items:center;flex-wrap:wrap;}
+.prototype-ui .statistics-filter label{display:flex;gap:10px;align-items:center;white-space:nowrap;}
+.prototype-ui .statistics-filter select{max-width:300px;padding:8px;background:white;border:1px solid var(--line);border-radius:6px;}
+.prototype-ui .occupancy-total{margin:0 24px;color:var(--blue);font-size:12px;}
+.prototype-ui .occupancy-data{margin:0 20px 18px;font-size:12px;color:var(--muted);}
+.prototype-ui .occupancy-data summary{cursor:pointer;}
+@media(max-width:760px){.prototype-ui .stats-scope{flex-wrap:wrap;gap:12px;}.prototype-ui .statistics-filter select{max-width:200px;}}
 .prototype-ui {min-height:100vh;}
 .prototype-ui .shell-error{max-width:1240px;margin:16px auto;}
 .prototype-ui .profile-menu{position:relative;flex-shrink:0;}

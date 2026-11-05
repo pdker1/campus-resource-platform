@@ -1,2 +1,2 @@
-/** 运营统计HTTP接入；具体用例在对应模块开发时实现。 */
+/** 运营统计HTTP接入，提供只读汇总及分小时预约占用。 */
 package com.fudan.reservation.controller.statistics;

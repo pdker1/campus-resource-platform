@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fudan.reservation.mapper.statistics.StatisticsMapper">
+  <sql id="range">r.usage_date BETWEEN #{start} AND #{end}<if test="room != null"> AND r.study_room_id=#{room}</if></sql>
+  <select id="counts" resultType="com.fudan.reservation.vo.statistics.StatisticsSummary">
+    SELECT COUNT(*) reservation_count, COALESCE(SUM(r.signed_at IS NOT NULL),0) signed_count,
+      COALESCE(SUM(r.status='CANCELLED'),0) cancelled_count
+    FROM reservation r WHERE <include refid="range"/>
+  </select>
+  <select id="validViolations" resultType="long">
+    SELECT COUNT(*) FROM violation_record v JOIN reservation r ON r.id=v.reservation_id
+    WHERE v.revoked_at IS NULL AND <include refid="range"/>
+  </select>
+  <select id="cancellations" resultType="com.fudan.reservation.vo.statistics.CancellationCount">
+    SELECT r.cancel_reason, COUNT(*) count FROM reservation r
+    WHERE r.status='CANCELLED' AND <include refid="range"/> GROUP BY r.cancel_reason
+  </select>
+  <!-- 每个小时与实际保留区间相交；UTC存储，业务日期和小时按北京时间解释。 -->
+  <select id="hourly" resultType="com.fudan.reservation.mapper.statistics.StatisticsMapper$HourRow">
+    SELECT h.hour, COALESCE(SUM(GREATEST(0,TIMESTAMPDIFF(MICROSECOND,
+      GREATEST(r.start_at,TIMESTAMPADD(HOUR,h.hour-8,CAST(r.usage_date AS DATETIME))),
+      LEAST(r.end_at,COALESCE(r.cancelled_at,r.end_at),#{now},TIMESTAMPADD(HOUR,h.hour-7,CAST(r.usage_date AS DATETIME)))
+    ))),0) occupied_micros
+    FROM (
+      SELECT 0 hour UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4
+      UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9
+      UNION ALL SELECT 10 UNION ALL SELECT 11 UNION ALL SELECT 12 UNION ALL SELECT 13 UNION ALL SELECT 14
+      UNION ALL SELECT 15 UNION ALL SELECT 16 UNION ALL SELECT 17 UNION ALL SELECT 18 UNION ALL SELECT 19
+      UNION ALL SELECT 20 UNION ALL SELECT 21 UNION ALL SELECT 22 UNION ALL SELECT 23
+    ) h LEFT JOIN reservation r ON <include refid="range"/>
+      AND r.start_at &lt; TIMESTAMPADD(HOUR,h.hour-7,CAST(r.usage_date AS DATETIME))
+      AND r.end_at &gt; TIMESTAMPADD(HOUR,h.hour-8,CAST(r.usage_date AS DATETIME))
+    GROUP BY h.hour ORDER BY h.hour
+  </select>
+</mapper>

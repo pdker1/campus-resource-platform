@@ -1,2 +1,2 @@
-/** 运营统计业务接口及事务能力；具体用例在对应模块开发时实现。 */
+/** 运营统计业务接口，按已确认的使用日期及事实口径查询。 */
 package com.fudan.reservation.service.statistics;
