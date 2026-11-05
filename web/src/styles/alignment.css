@@ -1,4 +1,6 @@
 /* Production adapters for the approved prototype layout. */
+.reservation-success-dialog{max-width:calc(100vw - 40px);border-radius:12px;}
+.reservation-success-dialog .el-message-box__message{white-space:pre-line;line-height:1.9;}
 .prototype-ui {min-height:100vh;}
 .prototype-ui .shell-error{max-width:1240px;margin:16px auto;}
 .prototype-ui .profile-menu{position:relative;flex-shrink:0;}

@@ -13,6 +13,7 @@ import { adminRooms } from '@/api/resource'
 import { useVisiblePolling } from '@/composables/useVisiblePolling'
 import { feedback, isUncertain } from '@/utils/auth-feedback'
 import { actionWindow, beijingTime, cancellationReason, reservationStatus } from '@/utils/reservation'
+import { showReservationSuccess } from '@/utils/reservation-feedback'
 import type { Reservation, AdminReservation, Restriction } from '@/types/reservation'
 import type { Room } from '@/types/resource'
 const route=useRoute(),isAdmin=computed(()=>route.path.startsWith('/admin'))
@@ -50,7 +51,8 @@ async function save() {
   busy.value=true;saveError.value=''
   try {
     detail.value=mode.value==='cancel'?await cancelReservation(detail.value.id):await signIn(detail.value.id,code.value)
-    message.value=mode.value==='cancel'?'预约已取消，座位已释放。':'签到成功，请按预约时段使用座位。'
+    message.value=''
+    showReservationSuccess(mode.value==='cancel'?'取消成功':'签到成功',mode.value==='cancel'?'预约已取消，座位已释放。':'签到成功，请按预约时段使用座位。')
     code.value='';dialog.value=false;busy.value=false;await load(true)
   } catch(failure) {
     uncertain.value=isUncertain(failure);saveError.value=feedback(failure)
