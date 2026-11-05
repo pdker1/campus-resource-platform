@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import BrandHeader from '@/components/BrandHeader.vue'
+import UiIcon from '@/components/UiIcon.vue'
+import LibraryArtwork from '@/components/LibraryArtwork.vue'
+import SeatMapCanvas from '@/components/SeatMapCanvas.vue'
+import {roomTheme,roomLocation} from '@/utils/presentation'
+import {reservations} from '@/api/reservation'
+import {beijingTime} from '@/utils/reservation'
 import { dictionaries, studentRooms, studentRoom } from '@/api/resource'
 import { calendar, timeOptions, availability, seatMap, createReservation } from '@/api/reservation'
 import { feedback, isUncertain } from '@/utils/auth-feedback'
@@ -28,7 +33,13 @@ const rows=computed(()=>{
   for(const seat of map.value?.seats || []) {const group=groups.get(seat.rowNo)||[];group.push(seat);groups.set(seat.rowNo,group)}
   return [...groups.entries()].sort((a,b)=>a[0]-b[0])
 })
+const nextStudy=ref<import('@/types/reservation').Reservation|null>(null)
 let generation=0,carriedSeatApplied=false
+async function loadNextStudy(){const first=await reservations({scope:'UPCOMING',pageNo:1,pageSize:1});nextStudy.value=first.total>1?(await reservations({scope:'UPCOMING',pageNo:first.total,pageSize:1})).items[0]||null:first.items[0]||null}
+function dateLabel(date:string){return `${Number(date.slice(5,7))}月${Number(date.slice(8,10))}日`}
+function resetFilters(){Object.assign(filters,{campusId:'',buildingId:'',floorId:'',roomId:'',power:''});void changed()}
+function chooseId(id:string){const value=map.value?.seats.find(s=>s.id===id);if(value)void choose(value)}
+function endTime(value:string){return hourLabel((new Date(value).getUTCHours()+8)%24||24)}
 function locationParams() {return {campusId:filters.campusId||undefined,buildingId:filters.buildingId||undefined,buildingFloorId:filters.floorId||undefined,studyRoomId:filters.roomId||undefined}}
 function interval() {return filters.start!==null && filters.end!==null && filters.date?{usageDate:filters.date,startAt:hourInstant(filters.date,filters.start),endAt:hourInstant(filters.date,filters.end),hasPower:power.value}:null}
 function clearResult() {selected.value=null;map.value=null;results.value=[];searched.value=false;message.value='';confirming.value=false}
@@ -81,7 +92,8 @@ async function load(silent=false) {
     await options(current)
     if(current!==generation)return
     if(selected.value && (priorStart!==filters.start || priorEnd!==filters.end)) {selected.value=null;await options(current);if(current!==generation)return}
-    if(searched.value || detail.value) {await reloadResults(current);if(current===generation)searched.value=true}
+    if(interval()) {await reloadResults(current);if(current===generation)searched.value=true}
+    if(!detail.value)await loadNextStudy()
   } catch(failure) {if(current===generation){error.value=feedback(failure);map.value=null;results.value=[];selected.value=null}}
   finally {if(current===generation)loading.value=false}
 }
@@ -125,52 +137,13 @@ useVisiblePolling(()=>load(true))
 </script>
 
 <template>
-  <BrandHeader />
-  <main class="page-container auth-page">
-    <nav class="resource-tabs"><RouterLink to="/student/rooms" class="active">探索自习空间</RouterLink><RouterLink to="/student/reservations">我的预约</RouterLink><RouterLink to="/student">我的账号</RouterLink></nav>
-    <p class="eyebrow">FIND YOUR STUDY SPACE</p><h1>{{ detail?.name || '探索自习空间' }}</h1>
-    <p v-if="detail" class="muted">{{ detail.locationDescription }} · {{ detail.floorLabel || detail.departmentName }} · 每日 {{ hourLabel(detail.openHour) }}—{{ hourLabel(detail.closeHour) }}</p>
-    <p v-if="session.identity?.mustChangePassword" class="notice">请先<RouterLink to="/account/password">修改初始或重置密码</RouterLink>，再新增预约。已有预约仍可查询和履行。</p>
-    <section class="account-panel">
-      <form class="resource-filters" @submit.prevent="search">
-        <label>预约日期<select v-model="filters.date" :disabled="loading||locked" @change="changed()"><option v-for="date in dates" :key="date" :value="date">{{ date }}</option></select></label>
-        <label>开始时间<select v-model="filters.start" :disabled="loading||locked" @change="changed()"><option v-if="!startHours.length" :value="null">暂无可约时间</option><option v-for="hour in startHours" :key="hour" :value="hour">{{ hourLabel(hour) }}</option></select></label>
-        <label>结束时间<select v-model="filters.end" :disabled="loading||locked" @change="changed()"><option v-if="!endHours.length" :value="null">暂无可约时间</option><option v-for="hour in endHours" :key="hour" :value="hour">{{ hourLabel(hour) }}</option></select></label>
-        <template v-if="!route.params.id">
-          <label>校区<select v-model="filters.campusId" :disabled="loading||locked" @change="changed('campus')"><option value="">全部校区 · 含本院系空间</option><option v-for="item in dict.campuses" :key="item.id" :value="item.id">{{ item.name }}</option></select></label>
-          <label>楼宇<select v-model="filters.buildingId" :disabled="loading||locked" @change="changed('building')"><option value="">全部楼宇</option><option v-for="item in buildings" :key="item.id" :value="item.id">{{ item.name }}</option></select></label>
-          <label>楼层<select v-model="filters.floorId" :disabled="loading||locked" @change="changed('floor')"><option value="">全部楼层</option><option v-for="item in floors" :key="item.id" :value="item.id">{{ dict.buildings.find(b=>b.id===item.buildingId)?.name }} · {{ item.floorLabel }}</option></select></label>
-          <label>自习室名称<select v-model="filters.roomId" :disabled="loading||locked" @change="changed()"><option value="">全部自习室</option><option v-for="room in candidates" :key="room.id" :value="room.id">{{ room.name }}</option></select></label>
-        </template>
-        <label>插座<select v-model="filters.power" :disabled="loading||locked" @change="changed()"><option value="">不限插座</option><option value="true">有插座</option><option value="false">无插座</option></select></label>
-        <button class="primary-button" :disabled="loading||locked||!interval()">{{ detail?'查找座位':'查找空间' }}</button>
-      </form>
-      <p class="muted">使用北京时间，按整点预约；预约时长不限，同一时段仅可预约一个位置。</p>
-    </section>
-    <p v-if="loading" role="status" class="muted">正在查询…</p><p v-if="error" role="alert" class="form-error">{{ error }}</p><p v-if="message" role="status" class="form-success">{{ message }} <RouterLink to="/student/reservations">查看我的预约 →</RouterLink></p>
-    <section v-if="confirming" class="notice" role="dialog" aria-label="确认预约">
-      <p>确认预约 {{ detail?.name }} · {{ selected?.seatCode }}，{{ filters.date }} {{ hourLabel(filters.start!) }}—{{ hourLabel(filters.end!) }}？</p>
-      <button class="primary-button" :disabled="busy" @click="submit">{{ busy?'正在提交…':uncertain?'核对本次提交':'确认预约' }}</button>
-      <button v-if="!uncertain" class="text-button" :disabled="busy" @click="confirming=false;pending=null">取消</button>
-    </section>
-    <section v-if="map" class="account-panel seat-section">
-      <div class="account-heading"><h2>{{ map.room.name }} <small>{{ map.room.floorLabel }}</small></h2><span class="resource-status">{{ map.seats.filter(s=>s.availability==='FREE').length }} 个可约座位</span></div>
-      <p class="muted">空闲 / 已占用 / 不可预约 · ⚡有插座</p>
-      <div class="seat-map-scroll">
-        <div v-for="[row,seats] in rows" :key="row" class="booking-seat-row"><span class="seat-row-label">第 {{ row }} 行</span>
-          <template v-for="(seat,index) in seats" :key="seat.id">
-            <span v-if="seat.columnNo>(index===0?1:seats[index-1]!.columnNo+1)" class="seat-gap">空置列 {{ index===0?1:seats[index-1]!.columnNo+1 }}—{{ seat.columnNo-1 }}</span>
-            <button class="booking-seat" :class="[seat.availability.toLowerCase(),{selected:selected?.id===seat.id}]" :disabled="seat.availability!=='FREE'||locked||loading" :aria-pressed="selected?.id===seat.id" @click="choose(seat)"><strong>{{ seat.seatCode }}</strong><span>{{ seat.hasPower?'⚡ 有插座':'无插座' }}</span><small>第 {{ seat.columnNo }} 列 · {{ seat.availability==='FREE'?'可约':seat.availability==='OCCUPIED'?'已占用':'不可预约' }}</small></button>
-          </template>
-        </div>
-      </div>
-      <p v-if="!map.seats.length" class="empty-state">此空间暂无登记座位</p>
-      <div class="booking-selection"><span>{{ selected?'已选 '+selected.seatCode:'请选择一个可约座位' }}</span><button class="primary-button" :disabled="!selected||locked||loading||!!session.identity?.mustChangePassword" @click="confirm">预约此座位</button></div>
-    </section>
-    <template v-if="!route.params.id">
-      <p v-if="!searched&&!loading" class="muted">选择日期和时段后查找空间。</p>
-      <p v-if="searched&&!loading&&!results.length&&!error" class="empty-state">当前条件下暂无空间，请调整条件。</p>
-      <section class="space-cards"><article v-for="item in results" :key="item.room.id" class="space-card"><p class="eyebrow">{{ item.room.roomType==='PUBLIC'?'PUBLIC STUDY SPACE':'DEPARTMENT SPACE' }}</p><h2>{{ item.room.name }}</h2><p>{{ item.room.locationDescription }}</p><p class="muted">{{ item.room.floorLabel || item.room.departmentName }} · 每日 {{ hourLabel(item.room.openHour) }}—{{ hourLabel(item.room.closeHour) }}</p><div class="account-heading"><span class="resource-status">{{ item.freeSeatCount }} / {{ item.seatCount }} 可约</span><RouterLink :to="{path:`/student/rooms/${item.room.id}`,query:{date:filters.date,start:filters.start,end:filters.end}}" class="text-button">查看座位 →</RouterLink></div></article></section>
-    </template>
+  <main :class="detail?'page-container room-detail-page':'explore-editorial'">
+    <section v-if="!route.params.id" class="hero"><div class="hero-copy"><div class="eyebrow"><span class="tiny-line"/>FUDAN STUDY SPACES</div><h1>让专注，<br/>有一席之地<span>。</span></h1><p>在书页与时光之间，找到属于你的安静角落。<br/>提前预约，从容开启每一段自习。</p><div class="hero-meta"><span><UiIcon name="seat"/>选一席，静心学</span><i/><span><UiIcon name="sun"/>每日 08:00 开放新预约</span></div></div><div class="hero-visual"><LibraryArtwork/><div class="hero-stamp">笃学 · 致远<span>STAY CURIOUS, STAY FOCUSED</span></div><span class="art-caption">一席静好，一寸光阴。</span></div></section>
+    <div v-else class="breadcrumb"><RouterLink to="/student/rooms">探索自习空间</RouterLink><UiIcon name="chevron"/><span>{{detail?.name||'查找空间'}}</span></div>
+    <section :class="{'search-section':!route.params.id}"><form class="filter-panel" @submit.prevent="search"><div class="date-tabs" role="group" aria-label="预约日期"><button v-for="(date,index) in dates" :key="date" type="button" :class="{selected:filters.date===date}" :disabled="loading||locked" @click="filters.date=date;changed()"><span>{{['今天','明天','后天'][index]}}</span><strong>{{dateLabel(date)}}</strong></button></div><div class="filter-fields"><label><span>开始时间</span><select v-model="filters.start" :disabled="loading||locked" @change="changed()"><option v-if="!startHours.length" :value="null">无可预约时段</option><option v-for="hour in startHours" :key="hour" :value="hour">{{hourLabel(hour)}}</option></select></label><span class="filter-dash">—</span><label><span>结束时间</span><select v-model="filters.end" :disabled="loading||locked" @change="changed()"><option v-if="!endHours.length" :value="null">无可预约时段</option><option v-for="hour in endHours" :key="hour" :value="hour">{{hourLabel(hour)}}</option></select></label><label v-if="!route.params.id"><span>校区 · 公共空间</span><select v-model="filters.campusId" :disabled="loading||locked" @change="changed('campus')"><option value="">全部校区</option><option v-for="item in dict.campuses" :key="item.id" :value="item.id">{{item.name}}</option></select></label><label v-if="!route.params.id" class="search-field"><span>查找空间</span><select v-model="filters.roomId" aria-label="自习室名称" :disabled="loading||locked" @change="changed()"><option value="">全部自习室</option><option v-for="room in candidates" :key="room.id" :value="room.id">{{room.name}}</option></select></label><button class="btn primary search-submit" :disabled="loading||locked||!interval()"><UiIcon name="search"/>查找座位</button></div><p class="time-range-note" role="status">{{endHours.length?`当前最晚可选 ${hourLabel(endHours[endHours.length-1]!)}，不跨越不可预约时段。`:'当前条件下无可预约时段，请调整日期或空间。'}}</p><div class="filter-extra"><label class="check"><UiIcon name="plug"/><select v-model="filters.power" aria-label="插座筛选" :disabled="loading||locked" @change="changed()"><option value="">全部插座条件</option><option value="true">有插座</option><option value="false">无插座</option></select></label><template v-if="!route.params.id"><select v-model="filters.buildingId" aria-label="楼宇" :disabled="loading||locked" @change="changed('building')"><option value="">全部楼宇</option><option v-for="item in buildings" :key="item.id" :value="item.id">{{item.name}}</option></select><select v-model="filters.floorId" aria-label="楼层" :disabled="loading||locked" @change="changed('floor')"><option value="">全部楼层</option><option v-for="item in floors" :key="item.id" :value="item.id">{{dict.buildings.find(b=>b.id===item.buildingId)?.name}} · {{item.floorLabel}}</option></select><button type="button" class="text-btn" :disabled="loading||locked" @click="resetFilters">重置条件</button></template><span class="filter-note"><UiIcon name="info"/>仅展示你有使用资格的空间</span></div></form></section>
+    <p v-if="session.identity?.mustChangePassword" class="notice">请先<RouterLink to="/account/password">修改初始或重置密码</RouterLink>，再新增预约。已有预约仍可查询和履行。</p><p v-if="loading" role="status" class="muted loading-line">正在查询…</p><p v-if="error" role="alert" class="form-error">{{error}}</p><p v-if="message" role="status" class="form-success">{{message}} <RouterLink to="/student/reservations">查看我的预约 →</RouterLink></p>
+    <template v-if="!route.params.id"><div class="upcoming" :class="{'no-booking':!nextStudy}"><div class="upcoming-icon"><UiIcon :name="nextStudy?'calendar':'book'"/></div><div v-if="nextStudy"><small>你的下一场自习</small><strong>{{nextStudy.roomName}} <span>{{nextStudy.seatCode}} 座</span></strong><span>{{beijingTime(nextStudy.startAt)}}—{{endTime(nextStudy.endAt)}} · {{nextStudy.signedAt?'已签到':'开始前 15 分钟可签到'}}</span></div><div v-else><strong>为下一段专注，留一个位置</strong><span>选好时间，找到属于你的自习空间。</span></div><RouterLink to="/student/reservations" class="text-link">查看预约<UiIcon name="arrow"/></RouterLink></div><section class="spaces-section"><div class="section-heading"><div><span class="eyebrow">FIND YOUR FOCUS</span><h2>寻找一处，安心自习</h2></div><span>{{results.length}} 处匹配空间 <i class="dot"/>{{filters.date}} · {{filters.start!==null?hourLabel(filters.start):'—'}}—{{filters.end!==null?hourLabel(filters.end):'—'}}</span></div><div class="room-grid"><article v-for="item in results" :key="item.room.id" class="room-card"><div class="room-cover" :class="roomTheme(item.room)"><LibraryArtwork/><span class="room-type">{{item.room.roomType==='PUBLIC'?'公共自习室':'本院系专属（含实验室）'}}</span><span class="room-floor">{{item.room.floorLabel||'院系'}}</span></div><div class="room-card-body"><div class="room-card-top"><span class="room-location"><UiIcon name="pin"/>{{item.room.campusName||item.room.departmentName}}</span><span class="badge" :class="item.room.resourceStatus==='ENABLED'?'green':'muted'">{{item.room.resourceStatus==='ENABLED'?'启用':'暂时关闭'}}</span></div><h3>{{item.room.name}}</h3><p class="room-subtitle">{{item.room.locationDescription}}</p><div class="room-features"><span><UiIcon name="clock"/>{{hourLabel(item.room.openHour)}}—{{hourLabel(item.room.closeHour)}}</span><span><UiIcon name="plug"/>可筛选插座座位</span></div><div class="room-card-bottom"><span><strong>{{item.freeSeatCount}}</strong><small> / {{item.seatCount}} 席可预约</small></span><RouterLink class="btn soft" :to="{path:`/student/rooms/${item.room.id}`,query:{date:filters.date,start:filters.start,end:filters.end}}">选择座位<UiIcon name="arrow"/></RouterLink></div></div></article></div><div v-if="!loading&&!results.length&&!error" class="empty"><UiIcon name="book"/><h3>没有匹配的自习室</h3><p>试试调整日期、校区或搜索条件。</p><button class="btn soft" @click="resetFilters">重置筛选</button></div></section><div class="rule-strip"><span><UiIcon name="clock"/>各空间独立设置开放时间</span><span><UiIcon name="seat"/>预约时长不限</span><span><UiIcon name="calendar"/>可预约含当天共 3 天</span><span><UiIcon name="shield"/>到场签到，珍惜每一席</span></div></template>
+    <div v-else-if="map" class="seat-workbench"><section class="seat-map-panel"><div class="seat-panel-heading"><div><span class="eyebrow">CHOOSE YOUR SEAT</span><h2>{{map.room.name}}</h2><p><UiIcon name="pin"/>{{roomLocation(map.room)}}</p></div><span class="badge green">{{map.seats.filter(s=>s.availability==='FREE').length}} 席可约</span></div><SeatMapCanvas :seats="map.seats" :selected-id="selected?.id" :busy="locked||loading" @select="chooseId"/></section><aside class="booking-summary"><div class="eyebrow">YOUR RESERVATION</div><h3>预约确认</h3><div class="selected-seat-display"><UiIcon name="seat"/><strong>{{selected?.seatCode||'—'}}</strong><span>{{selected?'已选择座位':'请在左侧选择座位'}}</span><button v-if="selected" class="text-btn" :disabled="locked" @click="selected=null;load()">重新选座</button></div><dl><div><dt>预约日期</dt><dd>{{filters.date}}</dd></div><div><dt>自习时段</dt><dd>{{filters.start!==null?hourLabel(filters.start):'—'}}—{{filters.end!==null?hourLabel(filters.end):'—'}}</dd></div><div><dt>本次时长</dt><dd>{{filters.start!==null&&filters.end!==null?`${filters.end-filters.start} 小时`:'—'}}</dd></div><div><dt>插座配置</dt><dd>{{selected?(selected.hasPower?'有插座':'无插座'):'待选择'}}</dd></div></dl><p class="form-help">预约时长不限，同一时段只能预约一个位置。</p><button class="btn primary full" :disabled="!selected||locked||loading||!!session.identity?.mustChangePassword" @click="confirm">确认预约<UiIcon name="arrow"/></button><p class="summary-note">开始前 15 分钟可签到<br/>开始后 15 分钟未签到将记违约</p></aside></div>
+    <section v-if="confirming" class="booking-confirm-overlay" role="dialog" aria-label="确认预约"><div class="booking-confirm-box"><h3>确认预约</h3><p>{{detail?.name}} · {{selected?.seatCode}}</p><p>{{filters.date}} {{hourLabel(filters.start!)}}—{{hourLabel(filters.end!)}}</p><p v-if="error" class="form-error">{{error}}</p><div class="button-row"><button class="btn primary" :disabled="busy" @click="submit">{{busy?'正在提交…':uncertain?'核对本次提交':'确认预约'}}</button><button v-if="!uncertain" class="btn ghost" :disabled="busy" @click="confirming=false;pending=null">取消</button></div></div></section><div v-if="route.params.id" class="quiet-note"><UiIcon name="book"/>留一席给专注，也留一份安静给身边的人。</div>
   </main>
 </template>

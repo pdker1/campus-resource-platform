@@ -1,0 +1,66 @@
+/* Production adapters for the approved prototype layout. */
+.prototype-ui {min-height:100vh;}
+.prototype-ui .shell-error{max-width:1240px;margin:16px auto;}
+.prototype-ui .profile-menu{position:relative;flex-shrink:0;}
+.prototype-ui .profile-menu summary{list-style:none;cursor:pointer;}
+.prototype-ui .profile-menu summary::-webkit-details-marker{display:none;}
+.prototype-ui .profile-dropdown{position:absolute;right:0;top:55px;width:165px;background:white;border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);z-index:30;padding:8px;display:grid;gap:4px;}
+.prototype-ui .profile-dropdown a,.prototype-ui .profile-dropdown button{padding:10px;text-align:left;font-size:12px;background:white;border:0;color:var(--ink);}
+.prototype-ui .profile-dropdown a:hover,.prototype-ui .profile-dropdown button:hover{background:var(--blue-soft);}
+.prototype-ui .student-header .brand{--brand-width:180px;}
+.prototype-ui .student-header+.page-container{width:min(1240px,calc(100% - 64px));}
+.prototype-ui .admin-content>.page-container{padding:0;max-width:none;width:100%;min-height:0;}
+.prototype-ui .admin-content>.page-container>.card-link:first-child{display:none;}
+.prototype-ui .admin-content .auth-page{padding-top:0;padding-bottom:0;}
+.prototype-ui .admin-content .account-heading{margin-bottom:25px;}
+.prototype-ui .admin-content .account-heading h1{font:500 28px/1.4 var(--serif);margin:8px 0 0;}
+.prototype-ui .admin-content .account-heading .eyebrow{font-size:9px;}
+.prototype-ui .resource-tabs:not(:has(a[href='/admin/resources/dictionaries'])){display:none;}
+.prototype-ui .admin-content .account-panel{padding:22px;background:white;border-radius:9px;border:1px solid var(--line);}
+.prototype-ui .account-panel:has(>.admin-room-grid){padding:0;background:none;border:0;}
+.prototype-ui .account-panel:has(>.admin-room-grid)>.resource-filters{padding:16px;border:1px solid var(--line);border-radius:8px;background:white;margin-bottom:24px;}
+.prototype-ui .admin-room-art .library-art{width:80%;margin:auto;}
+.prototype-ui .admin-room-numbers{flex-wrap:wrap;}
+.prototype-ui .el-table{--el-table-header-bg-color:#f7f8fb;--el-table-border-color:#edf0f3;--el-table-header-text-color:#8b98aa;--el-table-text-color:#35465b;font-size:12px;}
+.prototype-ui .el-table th.el-table__cell{font-weight:400;font-size:11px;}
+.prototype-ui .el-table td.el-table__cell{padding:17px 0;}
+.prototype-ui .resource-filters{margin-bottom:22px;gap:14px;}
+.prototype-ui .resource-filters label{font-size:11px;font-weight:400;}
+.prototype-ui .resource-filters input,.prototype-ui .resource-filters select{min-height:38px;font-size:12px;}
+.prototype-ui .page-description{color:var(--muted);font-size:12px;margin:10px 0 26px;}
+.prototype-ui .loading-line{padding:12px 0;font-size:11px;}
+.prototype-ui .filter-panel{gap:0;}
+.prototype-ui .room-detail-page>.filter-panel{margin-bottom:24px;}
+.prototype-ui .room-detail-page>.seat-workbench{margin-top:24px;}
+.prototype-ui .seat-map-scroll{padding:25px;}
+.prototype-ui .seat:nth-child(6){margin-left:0;}
+.prototype-ui .sparse-column-gap{font-size:8px;color:var(--muted);text-align:center;}
+.prototype-ui .booking-confirm-overlay{position:fixed;inset:0;background:#112b4866;display:grid;place-items:center;z-index:100;padding:24px;}
+.prototype-ui .booking-confirm-box{width:min(470px,100%);border-radius:10px;padding:30px;background:white;box-shadow:var(--shadow);display:grid;gap:18px;}
+.prototype-ui .page-container:has(.booking-list)>.account-panel{background:none;border:0;padding:0;}
+.prototype-ui .booking-list{display:grid;gap:18px;}
+.prototype-ui .student-record-filter-label{font-size:11px;color:var(--muted);}
+.prototype-ui .chart-pending{height:240px;display:grid;place-content:center;text-align:center;gap:10px;color:#a3afbd;font-size:12px;}
+.prototype-ui .chart-pending .icon{margin:auto;width:35px;height:35px;}
+.prototype-ui .dashboard-view>.panel{margin-top:22px;}
+.prototype-ui .credit-rule-summary{margin:20px 0;}
+.prototype-ui .login-form-inner .login-roles{margin:22px 0 0;gap:24px;}
+.prototype-ui .login-form-inner .login-roles a{font-size:12px;}
+.prototype-ui .auth-form{margin-top:22px;}
+.prototype-ui .login-story .brand{--brand-width:210px;}
+@media(min-width:1350px){.prototype-ui .page-container{width:calc(100% - 64px);}}
+@media(max-width:1304px){.prototype-ui .explore-editorial{margin:0 32px;}}
+@media(max-width:760px){.prototype-ui .student-header{padding:12px 18px;height:auto;min-height:90px;flex-wrap:wrap;gap:10px;}.prototype-ui .student-header .brand{--brand-width:140px;}.prototype-ui .student-header nav{order:3;width:100%;justify-content:center;gap:28px;min-height:45px;}.prototype-ui .student-header nav a{font-size:12px;}.prototype-ui .user-menu>span:nth-child(2){display:none;}.prototype-ui .utility{padding:7px 18px;font-size:8px;}.prototype-ui .utility>span:first-child{letter-spacing:0;}.prototype-ui .explore-editorial{margin:0 18px;}.prototype-ui .hero{grid-template-columns:1fr 1fr;min-height:260px;padding:30px 0 40px;}.prototype-ui .hero-copy h1{font-size:32px;}.prototype-ui .hero-copy p{font-size:10px;}.prototype-ui .hero-meta{flex-wrap:wrap;gap:7px;}.prototype-ui .hero-stamp{display:none;}.prototype-ui .art-caption{font-size:9px;letter-spacing:1px;}.prototype-ui .filter-fields{flex-wrap:wrap;}.prototype-ui .filter-fields>label{flex:1 1 35%;}.prototype-ui .filter-dash{display:none;}.prototype-ui .filter-fields .search-submit{width:100%;}.prototype-ui .filter-extra{gap:10px;}.prototype-ui .filter-note{display:none;}.prototype-ui .seat-workbench{grid-template-columns:1fr;}.prototype-ui .booking-summary{position:static;}.prototype-ui .admin-topbar .admin-current-time{display:none;}.prototype-ui .admin-topbar .btn{padding:5px 8px;font-size:11px;}.prototype-ui .page-container{width:calc(100% - 36px);padding-top:26px;}.prototype-ui .admin-content>.page-container{width:100%;}.prototype-ui .page-heading{align-items:flex-start;gap:18px;}.prototype-ui .page-heading h1{font-size:25px;}.prototype-ui .booking-card{flex-wrap:wrap;}.prototype-ui .booking-card-actions{width:100%;flex-direction:row;flex-wrap:wrap;padding-left:65px;}}
+
+.prototype-ui .brand-lockup{padding:0;border:0;}
+.prototype-ui .credit-overview+.credit-rule-summary{margin-top:0;}
+@media(min-width:1000px){.prototype-ui .page-container:has(>.credit-overview){display:grid;grid-template-columns:minmax(0,1fr) 300px;column-gap:22px;align-content:start;}.prototype-ui .page-container:has(>.credit-overview)>*{grid-column:1/-1;}.prototype-ui .page-container:has(>.credit-overview)>.credit-rule-summary{grid-column:2;grid-row:5;align-self:start;}.prototype-ui .page-container:has(>.credit-overview)>.account-panel:not(.seat-section){grid-column:1;grid-row:5;align-self:start;}}
+
+.prototype-ui .resource-filters{display:flex;flex-wrap:wrap;align-items:flex-end;}
+.prototype-ui .page-container:has(.booking-list) .resource-filters label{flex:0 1 240px;}
+.prototype-ui .page-container:has(.booking-list) .resource-filters button{width:auto;min-height:40px;}
+.prototype-ui .page-container:has(.booking-list) .resource-filters{gap:12px;margin-bottom:24px;}
+
+.prototype-ui .page-container{width:min(1240px,calc(100% - 64px));margin:0 auto;}
+.prototype-ui .admin-content>.page-container{width:100%;margin:0;}
+@media(max-width:760px){.prototype-ui .page-container{width:calc(100% - 36px);}.prototype-ui .admin-content>.page-container{width:100%;}}

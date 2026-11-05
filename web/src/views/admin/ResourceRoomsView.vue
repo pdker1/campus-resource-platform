@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { ElButton, ElDialog, ElTable, ElTableColumn, ElPagination } from 'element-plus'
+import { ElButton, ElDialog, ElPagination } from 'element-plus'
 import 'element-plus/es/components/button/style/css'
 import 'element-plus/es/components/dialog/style/css'
-import 'element-plus/es/components/table/style/css'
 import 'element-plus/es/components/pagination/style/css'
 import BrandHeader from '@/components/BrandHeader.vue'
+import LibraryArtwork from '@/components/LibraryArtwork.vue'
+import UiIcon from '@/components/UiIcon.vue'
+import {roomTheme,roomLocation} from '@/utils/presentation'
 import ManagementStateDialog, {type StateTarget} from '@/components/ManagementStateDialog.vue'
-import { dictionaries, adminRooms, createRoom, updateHours } from '@/api/resource'
+import { dictionaries, adminRooms, adminSeats, createRoom, updateHours } from '@/api/resource'
 import { feedback, isUncertain } from '@/utils/auth-feedback'
 import { characterLength } from '@/utils/password-validation'
 import { hourLabel, statusLabel } from '@/utils/resource'
@@ -23,6 +25,7 @@ const formFloors=computed(()=>dict.value.floors.filter(f=>f.buildingId===form.bu
 const stateOpen=ref(false),stateTarget=ref<StateTarget|null>(null)
 function openState(id:string,desired:ResourceStatus) {const value=rows.value.find(row=>row.id===id);if(value){stateTarget.value={kind:'room',id,label:value.name,desired};stateOpen.value=true}}
 function stateSaved(){message.value='空间状态已更新，相关预约已同步处理。';void load()}
+const seatCounts=ref<Record<string,{total:number;enabled:number}>>({})
 let generation=0
 async function load() {
   const current=++generation; loading.value=true; error.value=''; rows.value=[]; total.value=0
@@ -30,7 +33,8 @@ async function load() {
     if(!dictReady.value) { dict.value=await dictionaries(); dictReady.value=true }
     const result=await adminRooms({pageNo:page.value,pageSize:20,keyword:filters.keyword || undefined,roomType:filters.roomType || undefined,
       buildingFloorId:filters.floorId || undefined,departmentId:filters.departmentId || undefined,resourceStatus:filters.status || undefined})
-    if(current===generation) { rows.value=result.items; total.value=result.total }
+    const counts=await Promise.all(result.items.map(async room=>{const list=await adminSeats(room.id);return [room.id,{total:list.filter(s=>s.resourceStatus!=='ARCHIVED').length,enabled:list.filter(s=>s.resourceStatus==='ENABLED').length}] as const}))
+    if(current===generation) { rows.value=result.items; total.value=result.total;seatCounts.value=Object.fromEntries(counts) }
   } catch(failure) { if(current===generation) error.value=feedback(failure) }
   finally { if(current===generation) loading.value=false }
 }
@@ -89,14 +93,7 @@ onMounted(load)
       </form>
       <p v-if="error" class="form-error" role="alert">{{ error }} <button class="text-button" @click="load">重新加载</button></p>
       <p v-if="message" class="form-success" role="status">{{ message }}</p>
-      <ElTable :data="rows" row-key="id" :empty-text="loading?'正在加载…':error?'加载失败':'暂无空间，请登记空间'">
-        <ElTableColumn prop="name" label="空间名称" min-width="230" />
-        <ElTableColumn label="归属" min-width="140"><template #default="scope">{{ scope.row.roomType==='PUBLIC'?'公共空间':scope.row.departmentName }}</template></ElTableColumn>
-        <ElTableColumn label="位置" min-width="250"><template #default="scope">{{ scope.row.roomType==='PUBLIC'?[scope.row.campusName,scope.row.buildingName,scope.row.floorLabel].join(' · '):scope.row.locationDescription }}</template></ElTableColumn>
-        <ElTableColumn label="每日开放时间" min-width="150"><template #default="scope">{{ hourLabel(scope.row.openHour) }}—{{ hourLabel(scope.row.closeHour) }}</template></ElTableColumn>
-        <ElTableColumn label="状态" width="100"><template #default="scope">{{ statusLabel(scope.row.resourceStatus) }}</template></ElTableColumn>
-        <ElTableColumn label="操作" min-width="190"><template #default="scope"><RouterLink :to="`/admin/rooms/${scope.row.id}`" class="text-button">详情与座位</RouterLink><ElButton link type="primary" :disabled="scope.row.resourceStatus==='ARCHIVED'" @click="openPolicy(scope.row.id)">开放时间</ElButton><ElButton v-if="scope.row.resourceStatus!=='ARCHIVED'" link :type="scope.row.resourceStatus==='ENABLED'?'danger':'primary'" @click="openState(scope.row.id,scope.row.resourceStatus==='ENABLED'?'DISABLED':'ENABLED')">{{ scope.row.resourceStatus==='ENABLED'?'停用':'恢复' }}</ElButton><ElButton v-if="scope.row.resourceStatus!=='ARCHIVED'" link type="danger" @click="openState(scope.row.id,'ARCHIVED')">注销</ElButton></template></ElTableColumn>
-      </ElTable>
+      <div class="admin-room-grid"><article v-for="room in rows" :key="room.id" class="admin-room-card"><div class="admin-room-art" :class="roomTheme(room)"><LibraryArtwork/><span class="badge" :class="room.resourceStatus==='ENABLED'?'green':'muted'">{{statusLabel(room.resourceStatus)}}</span></div><div class="admin-room-body"><div class="room-location">{{room.roomType==='PUBLIC'?'公共自习室':'院系专属空间（含实验室）'}}</div><h3>{{room.name}}</h3><p>{{roomLocation(room)}}</p><div class="admin-room-numbers"><span><strong>{{seatCounts[room.id]?.total??'—'}}</strong>登记座位</span><span><strong>{{seatCounts[room.id]?.enabled??'—'}}</strong>启用座位</span><span><strong>{{hourLabel(room.openHour)}}—{{hourLabel(room.closeHour)}}</strong>每日开放</span></div><div class="row-actions"><RouterLink :to="`/admin/rooms/${room.id}`" class="btn text">查看资料 / 座位管理</RouterLink><button class="btn text" :disabled="room.resourceStatus==='ARCHIVED'" @click="openPolicy(room.id)">开放设置</button><template v-if="room.resourceStatus!=='ARCHIVED'"><button class="btn text danger-text" @click="openState(room.id,room.resourceStatus==='ENABLED'?'DISABLED':'ENABLED')">{{room.resourceStatus==='ENABLED'?'临时关闭':'恢复开放'}}</button><button class="btn text subtle" @click="openState(room.id,'ARCHIVED')">注销</button></template></div></div></article></div>
       <ElPagination v-model:current-page="page" :page-size="20" :total="total" :disabled="loading" layout="prev, pager, next, total" @current-change="load" />
     </section>
     <ManagementStateDialog v-model="stateOpen" :target="stateTarget" @saved="stateSaved" />

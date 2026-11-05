@@ -4,6 +4,7 @@ import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import { watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useSessionStore } from '@/stores/session'
+import ApplicationShell from '@/components/ApplicationShell.vue'
 
 const session=useSessionStore(), route=useRoute(), router=useRouter()
 watch(()=>session.isAuthenticated,(authenticated)=>{
@@ -13,6 +14,6 @@ watch(()=>session.isAuthenticated,(authenticated)=>{
 
 <template>
   <ElConfigProvider :locale="zhCn">
-    <RouterView />
+    <div class="prototype-ui"><ApplicationShell v-if="route.meta.requiresAuth && session.isAuthenticated"><RouterView/></ApplicationShell><RouterView v-else/></div>
   </ElConfigProvider>
 </template>
