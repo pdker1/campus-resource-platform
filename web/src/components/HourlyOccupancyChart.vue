@@ -14,9 +14,9 @@ function render() {
   chart?.setOption({
     animation: false,
     grid: { top: 24, bottom: 36, left: 48, right: 20 },
-    tooltip: { trigger: 'axis', valueFormatter: (value: unknown) => `${Number(value).toLocaleString('zh-CN', { maximumFractionDigits: 4 })} 座位·小时` },
-    xAxis: { type: 'category', data: props.items.map(item => `${String(item.hour).padStart(2, '0')}:00`), axisTick: { show: false }, axisLabel: { color: '#8290a4', fontSize: 10 } },
-    yAxis: { type: 'value', min: 0, axisLabel: { color: '#8290a4', fontSize: 10 }, splitLine: { lineStyle: { color: '#edf0f4' } } },
+    tooltip: { trigger: 'axis', textStyle: { fontSize: 14, color: '#334155' }, valueFormatter: (value: unknown) => `${Number(value).toLocaleString('zh-CN', { maximumFractionDigits: 4 })} 座位·小时` },
+    xAxis: { type: 'category', data: props.items.map(item => `${String(item.hour).padStart(2, '0')}:00`), axisTick: { show: false }, axisLabel: { color: '#64748b', fontSize: 12, hideOverlap: true } },
+    yAxis: { type: 'value', min: 0, axisLabel: { color: '#64748b', fontSize: 12 }, splitLine: { lineStyle: { color: '#edf0f4' } } },
     series: [{ type: 'bar', data: props.items.map(item => item.occupiedSeatHours), barMaxWidth: 20, itemStyle: { color: '#214b81', borderRadius: [3, 3, 0, 0] } }],
   })
 }
