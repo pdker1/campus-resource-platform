@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { onMounted, onUnmounted, reactive, ref } from 'vue'
 import { ElButton, ElDialog, ElPagination, ElTable, ElTableColumn } from 'element-plus'
 import 'element-plus/es/components/button/style/css'
 import 'element-plus/es/components/dialog/style/css'
@@ -25,6 +25,9 @@ const form=reactive<StudentCreateInput>({loginName:'',name:'',departmentId:'',em
 const resetForm=reactive({identityVerified:false,reason:'',temporaryPassword:''})
 const file=ref<File | null>(null), fileInput=ref<HTMLInputElement | null>(null)
 const stateOpen=ref(false),stateTarget=ref<StateTarget|null>(null)
+const wideTable=ref(false)
+let tableMedia:MediaQueryList|undefined
+function syncTableLayout() {wideTable.value=tableMedia?.matches ?? false}
 function openDisable(id:string) {const value=rows.value.find(row=>row.id===id);if(value){stateTarget.value={kind:'student',id,label:`${value.name}（${value.loginName}）`,desired:'DISABLED'};stateOpen.value=true}}
 function stateSaved(){message.value='学生资格已停用，相关预约及登录已同步处理。';void load()}
 let generation=0, detailGeneration=0
@@ -86,7 +89,13 @@ async function save() {
 }
 function date(value: string) {return new Date(value).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})}
 function fieldLabel(field: string) {const labels:Record<string,string>={loginName:'学号',name:'姓名',departmentId:'所属院系',email:'邮箱',file:'文件',initialPassword:'初始密码'};return labels[field] || field}
-onMounted(load)
+onMounted(()=>{
+  tableMedia=window.matchMedia('(min-width: 1100px)')
+  syncTableLayout()
+  tableMedia.addEventListener('change',syncTableLayout)
+  void load()
+})
+onUnmounted(()=>tableMedia?.removeEventListener('change',syncTableLayout))
 </script>
 
 <template>
@@ -102,19 +111,21 @@ onMounted(load)
         <div class="filter-actions"><ElButton native-type="submit" type="primary" :loading="loading">查询</ElButton><ElButton :disabled="loading" @click="clearFilters">重置筛选</ElButton></div>
       </form>
       <p v-if="error" class="form-error" role="alert">{{ error }} <ElButton @click="load">重新加载</ElButton></p><p v-if="message" class="form-success" role="status">{{ message }}</p>
-      <ElTable :data="rows" row-key="id" :empty-text="loading?'正在加载…':error?'加载失败':'当前条件下暂无学生'">
+      <ElTable class="student-directory-table" :data="rows" row-key="id" :max-height="560" scrollbar-always-on :empty-text="loading?'正在加载…':error?'加载失败':'当前条件下暂无学生'">
         <ElTableColumn prop="loginName" label="学号" min-width="150" /><ElTableColumn prop="name" label="姓名" min-width="120" /><ElTableColumn prop="departmentName" label="所属院系" min-width="180" /><ElTableColumn prop="email" label="邮箱" min-width="210" />
         <ElTableColumn label="资格" width="100"><template #default="scope">{{ scope.row.qualificationStatus==='ENABLED'?'正常':'已停用' }}</template></ElTableColumn>
         <ElTableColumn label="密码状态" min-width="130"><template #default="scope">{{ scope.row.mustChangePassword?'需主动改密':'已设置' }}</template></ElTableColumn>
-        <ElTableColumn label="操作" min-width="170"><template #default="scope"><ElButton link type="primary" @click="showDetail(scope.row.id)">查看</ElButton><ElButton link type="primary" @click="open('reset',scope.row.id)">重置密码</ElButton><ElButton v-if="scope.row.qualificationStatus==='ENABLED'" link type="danger" @click="openDisable(scope.row.id)">停用资格</ElButton><RouterLink :to="{path:'/admin/violations',query:{studentId:scope.row.id}}" class="text-button">违约与停约</RouterLink></template></ElTableColumn>
+        <ElTableColumn label="操作" width="230" :fixed="wideTable?'right':false"><template #default="scope"><div class="student-row-actions"><ElButton link type="primary" @click="showDetail(scope.row.id)">查看</ElButton><ElButton link type="primary" @click="open('reset',scope.row.id)">重置密码</ElButton><ElButton v-if="scope.row.qualificationStatus==='ENABLED'" link type="danger" @click="openDisable(scope.row.id)">停用资格</ElButton><RouterLink :to="{path:'/admin/violations',query:{studentId:scope.row.id}}" class="text-button">违约与停约</RouterLink></div></template></ElTableColumn>
       </ElTable>
       <ElPagination v-model:current-page="page" :page-size="20" :total="total" :disabled="loading" layout="prev, pager, next, total" @current-change="load" />
     </section>
-    <ElDialog v-model="dialog" :title="kind==='create'?'新增学生':kind==='import'?'CSV整批导入学生':'人工重置学生密码'" width="min(720px,94vw)" :show-close="!saving" :close-on-click-modal="false" :close-on-press-escape="!saving" @closed="clearSecretFields">
-      <form class="auth-form" @submit.prevent="save">
+    <ElDialog v-model="dialog" class="student-editor-dialog" :title="kind==='create'?'新增学生':kind==='import'?'CSV整批导入学生':'人工重置学生密码'" width="min(720px,94vw)" :show-close="!saving" :close-on-click-modal="false" :close-on-press-escape="!saving" @closed="clearSecretFields">
+      <form class="auth-form student-editor-form" @submit.prevent="save">
         <template v-if="kind==='create'">
+          <div class="student-create-fields">
           <label>学号<input v-model="form.loginName" :disabled="saving" required /><small>最多32字符，精确区分大小写</small></label><label>姓名<input v-model="form.name" :disabled="saving" required /></label>
           <label>所属院系<select v-model="form.departmentId" :disabled="saving" required><option value="">请选择院系</option><option v-for="dept in depts" :key="dept.id" :value="dept.id">{{ dept.name }}</option></select></label><label>邮箱<input v-model="form.email" :disabled="saving" type="email" required /></label>
+          </div>
         </template>
         <template v-else-if="kind==='import'">
           <p class="notice">仅新增学生，不覆盖已有账号。任意一条错误则整批不导入。</p><p class="muted">UTF-8 CSV，可带BOM；列头及顺序：学号,姓名,所属院系,邮箱。每文件最多1 MiB、1000条数据记录（不计表头）。</p>
@@ -129,7 +140,7 @@ onMounted(load)
         <p v-if="saving && kind==='import'" class="muted" role="status">正在校验并导入，请等待完整结果，不要重复提交。</p>
         <p v-if="saveError" class="form-error" role="alert">{{ saveError }}</p>
         <ElTable v-if="rowErrors.length" :data="rowErrors" max-height="280"><ElTableColumn label="文件行号" width="100"><template #default="scope">{{ scope.row.rowNo || '—' }}</template></ElTableColumn><ElTableColumn label="字段" width="110"><template #default="scope">{{ fieldLabel(scope.row.field) }}</template></ElTableColumn><ElTableColumn prop="message" label="原因" min-width="240" /></ElTable>
-        <div><ElButton native-type="submit" type="primary" :loading="saving" :disabled="uncertain">{{ kind==='import'?'确认整批导入':kind==='reset'?'确认重置':'确认新增' }}</ElButton><ElButton :disabled="saving" @click="dialog=false">取消</ElButton></div>
+        <div class="student-editor-actions"><ElButton native-type="submit" type="primary" :loading="saving" :disabled="uncertain">{{ kind==='import'?'确认整批导入':kind==='reset'?'确认重置':'确认新增' }}</ElButton><ElButton :disabled="saving" @click="dialog=false">取消</ElButton></div>
       </form>
     </ElDialog>
     <ManagementStateDialog v-model="stateOpen" :target="stateTarget" @saved="stateSaved" />
@@ -139,3 +150,48 @@ onMounted(load)
     </ElDialog>
   </main>
 </template>
+
+<style scoped>
+.student-row-actions {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  justify-content: start;
+  align-items: center;
+  gap: 4px 18px;
+}
+.student-row-actions :deep(.el-button),
+.student-row-actions .text-button {
+  justify-content: flex-start;
+  margin: 0;
+  padding: 4px 0;
+  min-height: 30px;
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.student-directory-table :deep(.el-table__cell .cell) { overflow-wrap: anywhere; }
+.student-editor-form { margin-top: 4px; gap: 22px; }
+.student-create-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 20px 24px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid #d8e1ee;
+}
+.student-create-fields label { min-width: 0; }
+.student-editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 18px;
+  border-top: 1px solid #d8e1ee;
+}
+.student-editor-actions :deep(.el-button) { margin: 0; min-height: 44px; padding: 10px 20px; }
+@media (max-width: 600px) {
+  .student-create-fields { grid-template-columns: 1fr; gap: 18px; padding-bottom: 18px; }
+  .student-editor-form { gap: 18px; }
+  .student-editor-actions > :deep(.el-button) { flex: 1 1 auto; }
+}
+</style>

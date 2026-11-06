@@ -6,8 +6,8 @@
 .prototype-ui .statistics-filter{display:flex;gap:12px;align-items:center;flex-wrap:wrap;}
 .prototype-ui .statistics-filter label{display:flex;gap:10px;align-items:center;white-space:nowrap;}
 .prototype-ui .statistics-filter select{max-width:300px;padding:8px;background:white;border:1px solid var(--line);border-radius:6px;}
-.prototype-ui .occupancy-total{margin:0 24px;color:var(--blue);font-size:12px;}
-.prototype-ui .occupancy-data{margin:0 20px 18px;font-size:12px;color:var(--muted);}
+.prototype-ui .occupancy-total{margin:0 24px;color:var(--blue);}
+.prototype-ui .occupancy-data{margin:0 20px 18px;color:var(--muted);}
 .prototype-ui .occupancy-data summary{cursor:pointer;}
 @media(max-width:760px){.prototype-ui .stats-scope{flex-wrap:wrap;gap:12px;}.prototype-ui .statistics-filter select{max-width:200px;}}
 .prototype-ui {min-height:100vh;}
@@ -15,8 +15,8 @@
 .prototype-ui .profile-menu{position:relative;flex-shrink:0;}
 .prototype-ui .profile-menu summary{list-style:none;cursor:pointer;}
 .prototype-ui .profile-menu summary::-webkit-details-marker{display:none;}
-.prototype-ui .profile-dropdown{position:absolute;right:0;top:55px;width:165px;background:white;border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);z-index:30;padding:8px;display:grid;gap:4px;}
-.prototype-ui .profile-dropdown a,.prototype-ui .profile-dropdown button{padding:10px;text-align:left;font-size:12px;background:white;border:0;color:var(--ink);}
+.prototype-ui .profile-dropdown{position:absolute;right:0;top:55px;background:white;border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);z-index:30;padding:8px;display:grid;gap:4px;}
+.prototype-ui .profile-dropdown a,.prototype-ui .profile-dropdown button{padding:10px;text-align:left;background:white;border:0;color:var(--ink);}
 .prototype-ui .profile-dropdown a:hover,.prototype-ui .profile-dropdown button:hover{background:var(--blue-soft);}
 .prototype-ui .student-header .brand{--brand-width:180px;}
 .prototype-ui .student-header+.page-container{width:min(1240px,calc(100% - 64px));}
@@ -24,39 +24,32 @@
 .prototype-ui .admin-content>.page-container>.card-link:first-child{display:none;}
 .prototype-ui .admin-content .auth-page{padding-top:0;padding-bottom:0;}
 .prototype-ui .admin-content .account-heading{margin-bottom:25px;}
-.prototype-ui .admin-content .account-heading h1{font:500 28px/1.4 var(--serif);margin:8px 0 0;}
-.prototype-ui .admin-content .account-heading .eyebrow{font-size:9px;}
+.prototype-ui .admin-content .account-heading h1{margin:8px 0 0;}
 .prototype-ui .resource-tabs:not(:has(a[href='/admin/resources/dictionaries'])){display:none;}
 .prototype-ui .admin-content .account-panel{padding:22px;background:white;border-radius:9px;border:1px solid var(--line);}
 .prototype-ui .account-panel:has(>.admin-room-grid){padding:0;background:none;border:0;}
 .prototype-ui .account-panel:has(>.admin-room-grid)>.resource-filters{padding:16px;border:1px solid var(--line);border-radius:8px;background:white;margin-bottom:24px;}
 .prototype-ui .admin-room-art .library-art{width:80%;margin:auto;}
 .prototype-ui .admin-room-numbers{flex-wrap:wrap;}
-.prototype-ui .el-table{--el-table-header-bg-color:#f7f8fb;--el-table-border-color:#edf0f3;--el-table-header-text-color:#8b98aa;--el-table-text-color:#35465b;font-size:12px;}
-.prototype-ui .el-table th.el-table__cell{font-weight:400;font-size:11px;}
-.prototype-ui .el-table td.el-table__cell{padding:17px 0;}
 .prototype-ui .resource-filters{margin-bottom:22px;gap:14px;}
-.prototype-ui .resource-filters label{font-size:11px;font-weight:400;}
-.prototype-ui .resource-filters input,.prototype-ui .resource-filters select{min-height:38px;font-size:12px;}
-.prototype-ui .page-description{color:var(--muted);font-size:12px;margin:10px 0 26px;}
-.prototype-ui .loading-line{padding:12px 0;font-size:11px;}
+.prototype-ui .page-description{margin:10px 0 26px;}
+.prototype-ui .loading-line{padding:12px 0;}
 .prototype-ui .filter-panel{gap:0;}
 .prototype-ui .room-detail-page>.filter-panel{margin-bottom:24px;}
 .prototype-ui .room-detail-page>.seat-workbench{margin-top:24px;}
 .prototype-ui .seat-map-scroll{padding:25px;}
 .prototype-ui .seat:nth-child(6){margin-left:0;}
-.prototype-ui .sparse-column-gap{font-size:8px;color:var(--muted);text-align:center;}
+.prototype-ui .sparse-column-gap{color:var(--muted);text-align:center;}
 .prototype-ui .booking-confirm-overlay{position:fixed;inset:0;background:#112b4866;display:grid;place-items:center;z-index:100;padding:24px;}
 .prototype-ui .booking-confirm-box{width:min(470px,100%);border-radius:10px;padding:30px;background:white;box-shadow:var(--shadow);display:grid;gap:18px;}
 .prototype-ui .page-container:has(.booking-list)>.account-panel{background:none;border:0;padding:0;}
 .prototype-ui .booking-list{display:grid;gap:18px;}
-.prototype-ui .student-record-filter-label{font-size:11px;color:var(--muted);}
-.prototype-ui .chart-pending{height:240px;display:grid;place-content:center;text-align:center;gap:10px;color:#a3afbd;font-size:12px;}
+.prototype-ui .student-record-filter-label{color:var(--muted);}
+.prototype-ui .chart-pending{height:240px;display:grid;place-content:center;text-align:center;gap:10px;}
 .prototype-ui .chart-pending .icon{margin:auto;width:35px;height:35px;}
 .prototype-ui .dashboard-view>.panel{margin-top:22px;}
 .prototype-ui .credit-rule-summary{margin:20px 0;}
 .prototype-ui .login-form-inner .login-roles{margin:22px 0 0;gap:24px;}
-.prototype-ui .login-form-inner .login-roles a{font-size:12px;}
 .prototype-ui .auth-form{margin-top:22px;}
 .prototype-ui .login-story .brand{--brand-width:210px;}
 @media(min-width:1350px){.prototype-ui .page-container{width:calc(100% - 64px);}}
@@ -78,7 +71,13 @@
 
 /* Production readability scale: keep the approved composition, make content legible. */
 .prototype-ui {
-  --muted: #52647b;
+  --blue: var(--app-brand);
+  --blue-dark: var(--app-nav);
+  --blue-soft: var(--app-brand-soft);
+  --ink: var(--app-text);
+  --muted: var(--app-muted);
+  --line: var(--app-border);
+  --paper: var(--app-workspace);
   --readable-helper: 14px;
   --readable-label: 15px;
   font-size: 16px;
@@ -95,10 +94,17 @@
   font-size: 15px;
 }
 .prototype-ui :is(button, a, input, select, textarea, summary):focus-visible {
-  outline: 3px solid #a9c5e8;
+  outline: 3px solid var(--app-focus);
   outline-offset: 3px;
 }
 .prototype-ui :is(.btn, .primary-button, .secondary-button) { font-size: 15px; min-height: 44px; }
+.prototype-ui :is(.btn, .primary-button, .secondary-button, .el-button) {
+  transition: background-color .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.prototype-ui .btn:hover:not(:disabled) { transform: none; }
+.prototype-ui :is(.btn.primary, .primary-button):hover:not(:disabled) { background: #143966; border-color: #143966; }
+.prototype-ui .btn.soft:hover:not(:disabled) { background: #e1eaf6; }
+.prototype-ui :is(.btn.ghost, .secondary-button):hover:not(:disabled) { background: var(--blue-soft); border-color: #9db4ce; }
 .prototype-ui :is(.text-btn, .text-button, .text-link) { font-size: 15px; }
 .prototype-ui .icon-btn { width: 40px; height: 40px; }
 .prototype-ui :is(.badge, .resource-status, .pill-label) { font-size: 13px; }
@@ -137,6 +143,7 @@
 .prototype-ui .date-tabs button > span, .prototype-ui .date-tabs button strong,
 .prototype-ui .vertical .date-tabs strong { font-size: 15px; }
 .prototype-ui .date-tabs button small { font-size: 13px; }
+.prototype-ui .filter-fields > label { display: grid; gap: 8px; }
 .prototype-ui .filter-fields > label > span { font-size: 14px; color: #435870; }
 .prototype-ui .filter-fields input, .prototype-ui .filter-fields select { height: 46px; font-size: 15px; }
 .prototype-ui .check { font-size: 15px; }
@@ -144,13 +151,18 @@
 .prototype-ui .filter-note { font-size: 13px; color: #52647b; }
 .prototype-ui .time-range-note { font-size: 14px; color: #52647b; line-height: 1.8; }
 .prototype-ui .location-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.6fr); gap: 14px; margin-bottom: 18px; }
-.prototype-ui .location-filters label { display: grid; min-width: 0; gap: 6px; }
+.prototype-ui .location-filters label { display: grid; min-width: 0; gap: 8px; }
 .prototype-ui .location-filters label > span { font-size: 14px; color: #435870; }
 .prototype-ui .location-filters select { min-height: 46px; width: 100%; }
 .prototype-ui .location-filters select:disabled { background: #f4f6f8; color: #52647b; cursor: not-allowed; }
 .prototype-ui .location-filters.admin-location-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .prototype-ui .account-panel:has(>.admin-room-grid)>.resource-query-form { padding: 20px; border: 1px solid var(--line); border-radius: 8px; background: white; margin-bottom: 24px; }
+.prototype-ui .resource-query-form > .admin-location-filters { margin-bottom: 18px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
 .prototype-ui .resource-query-form > .resource-filters { margin-bottom: 0; }
+.prototype-ui .resource-filters label { gap: 8px; }
+.prototype-ui .resource-filters .filter-actions { min-height: 44px; flex-wrap: wrap; }
+.prototype-ui .resource-filters .filter-actions .el-button { min-height: 44px; padding: 10px 18px; }
+.prototype-ui .resource-filters .filter-actions .el-button + .el-button { margin-left: 0; }
 .prototype-ui .query-pending { padding: 14px 18px; margin: 0 0 24px; border: 1px solid #cbdcee; border-radius: 8px; background: #edf4fc; color: #315a87; font-size: 15px; }
 .prototype-ui .room-search-results > span { font-size: 14px; color: #52647b; }
 .prototype-ui .room-result-choice { font-size: 15px; min-height: 40px; }
@@ -220,13 +232,16 @@
 
 /* Administrative tables and metrics use the same content scale as the student side. */
 .prototype-ui .el-table {
+  --el-table-header-bg-color: #f1f5fa;
+  --el-table-border-color: var(--line);
   --el-table-header-text-color: #354c68;
   --el-table-text-color: #35465b;
+  --el-table-row-hover-bg-color: #f3f6fb;
   font-size: 15px;
 }
 .prototype-ui .el-table th.el-table__cell { font-size: 14px; font-weight: 600; padding: 14px 0; }
-.prototype-ui .el-table td.el-table__cell { padding: 17px 0; }
-.prototype-ui .el-table .cell { line-height: 1.75; }
+.prototype-ui .el-table td.el-table__cell { padding: 17px 0; font-weight: 400; }
+.prototype-ui .el-table .cell { line-height: 1.8; }
 .prototype-ui .el-table .el-button { font-size: 15px; }
 .prototype-ui .data-table th { font-size: 14px; font-weight: 600; color: #354c68; }
 .prototype-ui .data-table td { font-size: 15px; }
@@ -242,7 +257,7 @@
 .prototype-ui .segmented > button { font-size: 15px; min-height: 38px; }
 .prototype-ui .stats-scope, .prototype-ui .stats-scope select { font-size: 14px; color: #52647b; }
 .prototype-ui .metric-card > div { font-size: 15px; color: #5a6f88; }
-.prototype-ui .metric-card > strong { font-size: 36px; line-height: 1.25; }
+.prototype-ui .metric-card > strong { font-size: 38px; line-height: 1.25; letter-spacing: -.03em; }
 .prototype-ui .metric-card strong small { font-size: 13px; color: #52647b; }
 .prototype-ui .metric-card > p { font-size: 14px; color: #52647b; line-height: 1.7; }
 .prototype-ui .panel-heading h3 { font-size: 17px; }
@@ -310,15 +325,16 @@
 .prototype-ui .metric-card > strong,
 .prototype-ui .admin-room-numbers strong,
 .prototype-ui .booking-overview strong { font-family: var(--sans); font-weight: 600; font-variant-numeric: tabular-nums; }
-.prototype-ui .metric-card > strong { font-size: 38px; letter-spacing: -.03em; }
-.prototype-ui .el-table { --el-table-border-color: #e2e8f0; }
-.prototype-ui .el-table th.el-table__cell { background: #f1f5fa; color: #354c68; font-weight: 600; }
-.prototype-ui .el-table td.el-table__cell { font-weight: 400; }
-.prototype-ui .el-table .cell { line-height: 1.8; }
 .prototype-ui .el-pagination { font-size: 14px; color: #435870; }
 .prototype-ui .el-pagination :is(button, .el-pager li) { min-width: 36px; height: 36px; font-size: 14px; font-weight: 500; }
 .prototype-ui .seat strong { line-height: 1.25; overflow-wrap: anywhere; }
-.prototype-ui .room-card, .prototype-ui .admin-room-card { border-color: #dce4ee; box-shadow: 0 3px 14px #1c35530a; }
+.prototype-ui .room-card, .prototype-ui .admin-room-card {
+  border-color: var(--line); box-shadow: 0 3px 14px #1c35530a;
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+.prototype-ui .room-card:hover, .prototype-ui .admin-room-card:hover {
+  transform: none; border-color: #b2c5db; box-shadow: 0 4px 16px #1c355310;
+}
 
 @media (max-width: 1000px) {
   .prototype-ui .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
