@@ -14,20 +14,22 @@ public interface RoomMapper extends BaseMapper<StudyRoom> {
             + "CAST(f.building_id AS CHAR) building_id,b.name building_name,f.floor_label,d.name department_name";
     String JOINS=" FROM study_room r LEFT JOIN building_floor f ON f.id=r.building_floor_id "
             + "LEFT JOIN building b ON b.id=f.building_id LEFT JOIN campus c ON c.id=b.campus_id LEFT JOIN department d ON d.id=r.department_id ";
-    String FILTER="<where><if test='keyword != null'>r.name LIKE #{keyword} ESCAPE '!'</if>"
-            + "<if test='type != null'>AND r.room_type=#{type}</if><if test='floor != null'>AND r.building_floor_id=#{floor}</if>"
-            + "<if test='department != null'>AND r.department_id=#{department}</if><if test='status != null'>AND r.resource_status=#{status}</if></where>";
+    String FILTER="<where><if test='keyword != null'> r.name LIKE #{keyword} ESCAPE '!' </if>"
+            + "<if test='type != null'> AND r.room_type=#{type} </if>"
+            + "<if test='campus != null'> AND b.campus_id=#{campus} </if><if test='building != null'> AND f.building_id=#{building} </if>"
+            + "<if test='floor != null'> AND r.building_floor_id=#{floor} </if>"
+            + "<if test='department != null'> AND r.department_id=#{department} </if><if test='status != null'> AND r.resource_status=#{status} </if></where>";
     @Select("<script>SELECT "+COLUMNS+JOINS+FILTER+" ORDER BY r.id LIMIT #{limit} OFFSET #{offset}</script>")
-    List<RoomView> list(@Param("keyword") String keyword,@Param("type") String type,@Param("floor") Long floor,
+    List<RoomView> list(@Param("keyword") String keyword,@Param("type") String type,@Param("campus") Long campus,@Param("building") Long building,@Param("floor") Long floor,
                         @Param("department") Long department,@Param("status") String status,@Param("limit") int limit,@Param("offset") long offset);
-    @Select("<script>SELECT COUNT(*) FROM study_room r "+FILTER+"</script>")
-    long count(@Param("keyword") String keyword,@Param("type") String type,@Param("floor") Long floor,@Param("department") Long department,@Param("status") String status);
+    @Select("<script>SELECT COUNT(*) "+JOINS+FILTER+"</script>")
+    long count(@Param("keyword") String keyword,@Param("type") String type,@Param("campus") Long campus,@Param("building") Long building,@Param("floor") Long floor,@Param("department") Long department,@Param("status") String status);
     @Select("SELECT "+COLUMNS+JOINS+"WHERE r.id=#{id}") RoomView view(long id);
     @Select("SELECT * FROM study_room WHERE id=#{id} FOR SHARE") StudyRoom share(long id);
     @Select("SELECT * FROM study_room WHERE id=#{id} FOR UPDATE") StudyRoom lock(long id);
     @Select("<script>SELECT "+COLUMNS+JOINS+"WHERE r.resource_status != 'ARCHIVED' AND (r.room_type='PUBLIC' OR r.department_id=#{department}) "
-            + "<if test='campus != null'>AND b.campus_id=#{campus}</if><if test='building != null'>AND f.building_id=#{building}</if>"
-            + "<if test='floor != null'>AND r.building_floor_id=#{floor}</if><if test='room != null'>AND r.id=#{room}</if> ORDER BY r.id</script>")
+            + "<if test='campus != null'> AND b.campus_id=#{campus} </if><if test='building != null'> AND f.building_id=#{building} </if>"
+            + "<if test='floor != null'> AND r.building_floor_id=#{floor} </if><if test='room != null'> AND r.id=#{room} </if> ORDER BY r.id</script>")
     List<RoomView> candidates(@Param("department") long department,@Param("campus") Long campus,@Param("building") Long building,@Param("floor") Long floor,@Param("room") Long room);
     @Select("SELECT COUNT(*) FROM reservation WHERE study_room_id=#{id} AND status IN ('RESERVED','SIGNED') "
             + "AND (HOUR(DATE_ADD(start_at, INTERVAL 8 HOUR)) < #{open} "

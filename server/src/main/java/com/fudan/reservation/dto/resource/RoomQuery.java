@@ -11,6 +11,10 @@ public class RoomQuery extends com.fudan.reservation.dto.common.PageQuery {
     @Pattern(regexp = "PUBLIC|DEPARTMENT")
     private String roomType;
     @Pattern(regexp = "[1-9][0-9]{0,18}")
+    private String campusId;
+    @Pattern(regexp = "[1-9][0-9]{0,18}")
+    private String buildingId;
+    @Pattern(regexp = "[1-9][0-9]{0,18}")
     private String buildingFloorId;
     @Pattern(regexp = "[1-9][0-9]{0,18}")
     private String departmentId;
@@ -20,6 +24,10 @@ public class RoomQuery extends com.fudan.reservation.dto.common.PageQuery {
     public void setKeyword(String value) { this.keyword = value; }
     public String getRoomType() { return roomType; }
     public void setRoomType(String value) { this.roomType = value; }
+    public String getCampusId() { return campusId; }
+    public void setCampusId(String value) { this.campusId = value; }
+    public String getBuildingId() { return buildingId; }
+    public void setBuildingId(String value) { this.buildingId = value; }
     public String getBuildingFloorId() { return buildingFloorId; }
     public void setBuildingFloorId(String value) { this.buildingFloorId = value; }
     public String getDepartmentId() { return departmentId; }

@@ -19,6 +19,6 @@ export interface Seat {
 export interface RoomCreateInput {
   name: string; roomType: Room['roomType']; locationDescription: string; buildingFloorId: Id; departmentId?: Id; openHour: number; closeHour: number
 }
-export interface RoomQuery { pageNo?: number; pageSize?: number; keyword?: string; roomType?: Room['roomType']; buildingFloorId?: Id; departmentId?: Id; resourceStatus?: ResourceStatus }
+export interface RoomQuery { pageNo?: number; pageSize?: number; keyword?: string; roomType?: Room['roomType']; campusId?: Id; buildingId?: Id; buildingFloorId?: Id; departmentId?: Id; resourceStatus?: ResourceStatus }
 export interface StudentRoomQuery { campusId?: Id; buildingId?: Id; buildingFloorId?: Id; studyRoomId?: Id }
 export interface SeatCreateInput { rowNo: number; columnNo: number; hasPower: boolean; seatCode?: string }

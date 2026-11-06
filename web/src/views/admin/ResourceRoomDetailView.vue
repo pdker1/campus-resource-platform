@@ -69,7 +69,7 @@ onMounted(load)
       <section class="account-panel">
         <dl class="identity-grid">
           <div><dt>类型与归属</dt><dd>{{ room.roomType==='PUBLIC'?'公共空间':room.departmentName+' · 院系专属' }}</dd></div>
-          <div v-if="room.roomType==='PUBLIC'"><dt>位置</dt><dd>{{ room.campusName }} · {{ room.buildingName }} · {{ room.floorLabel }}</dd></div>
+          <div><dt>位置</dt><dd>{{ room.campusName }} · {{ room.buildingName }} · {{ room.floorLabel }}</dd></div>
           <div><dt>位置说明</dt><dd>{{ room.locationDescription }}</dd></div>
           <div><dt>每日开放时间</dt><dd>{{ hourLabel(room.openHour) }}—{{ hourLabel(room.closeHour) }}</dd></div>
           <div><dt>资源状态</dt><dd>{{ statusLabel(room.resourceStatus) }}</dd></div>

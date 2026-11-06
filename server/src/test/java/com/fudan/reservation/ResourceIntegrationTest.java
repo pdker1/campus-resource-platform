@@ -84,6 +84,13 @@ class ResourceIntegrationTest {
     MvcResult postTo(String url,String data,String token) throws Exception {return request(post("/api/v1"+url).contentType(MediaType.APPLICATION_JSON).content(data),token);}
     MvcResult getAs(String url,String token) throws Exception {return request(get("/api/v1"+url),token);}
     MvcResult patchPolicy(String id,String data) throws Exception {return request(patch("/api/v1/admin/rooms/"+id+"/reservation-policy").contentType(MediaType.APPLICATION_JSON).content(data),admin);}
+    JsonNode roomPage(Object... parameters) throws Exception {
+        MockHttpServletRequestBuilder query=get("/api/v1/admin/rooms").param("keyword",marker);
+        for(int i=0;i<parameters.length;i+=2)query.param(parameters[i].toString(),parameters[i+1].toString());
+        MvcResult result=request(query,admin);
+        assertEquals(200,result.getResponse().getStatus(),result.getResolvedException()==null?"Unexpected room query response":result.getResolvedException().getMessage());
+        return body(result).path("data");
+    }
     String login(String type,String name) throws Exception {
         MvcResult result=postTo("/auth/sessions",input("accountType",type,"loginName",name,"password","fudan123"),null);
         assertEquals(200,result.getResponse().getStatus());String token=body(result).path("data").path("token").asText();tokens.add(token);return token;
@@ -201,6 +208,54 @@ class ResourceIntegrationTest {
         assertEquals(0,body(request(get("/api/v1/admin/rooms").param("keyword",marker).param("pageNo","99999"),admin)).path("data").path("items").size());
         assertEquals(400,getAs("/admin/rooms?pageSize=101",admin).getResponse().getStatus());
         assertEquals(400,getAs("/admin/rooms?resourceStatus=UNKNOWN",admin).getResponse().getStatus());
+    }
+    @Test void adminCampusAndBuildingFiltersApplyBeforePaginationAndCount() throws Exception {
+        long anotherBuildingFloor=db.queryForObject("SELECT f.id FROM building_floor f JOIN building b ON b.id=f.building_id WHERE b.campus_id=? AND b.id<>? AND f.floor_label REGEXP '^[0-9]+F$' ORDER BY f.id LIMIT 1",Long.class,campus,building);
+        long otherCampusFloor=db.queryForObject("SELECT f.id FROM building_floor f JOIN building b ON b.id=f.building_id WHERE b.campus_id=? AND f.floor_label REGEXP '^[0-9]+F$' ORDER BY f.id LIMIT 1",Long.class,otherCampus);
+        String first=room(true,floor1,"campus-first"),second=room(true,floor2,"campus-second");
+        room(true,anotherBuildingFloor,"same-campus-other-building");String outside=room(true,otherCampusFloor,"other-campus");
+        assertEquals(4,roomPage().path("total").asInt());
+
+        // Omitting building and floor means all descendants of the selected campus.
+        JsonNode allCampus=roomPage("campusId",campus);
+        assertEquals(3,allCampus.path("total").asInt());assertEquals(3,allCampus.path("items").size());
+        for(JsonNode item:allCampus.path("items"))assertEquals(Long.toString(campus),item.path("campusId").asText());
+        JsonNode buildingOnly=roomPage("buildingId",building);
+        assertEquals(2,buildingOnly.path("total").asInt());
+        for(JsonNode item:buildingOnly.path("items"))assertEquals(Long.toString(building),item.path("buildingId").asText());
+        assertEquals(2,roomPage("campusId",campus,"buildingId",building).path("total").asInt());
+        JsonNode oneFloor=roomPage("campusId",campus,"buildingId",building,"buildingFloorId",floor1);
+        assertEquals(1,oneFloor.path("total").asInt());assertEquals(first,oneFloor.path("items").get(0).path("id").asText());
+
+        JsonNode secondPage=roomPage("campusId",campus,"pageSize",1,"pageNo",2);
+        assertEquals(3,secondPage.path("total").asInt());assertEquals(1,secondPage.path("items").size());
+        assertEquals(second,secondPage.path("items").get(0).path("id").asText());
+        JsonNode beyond=roomPage("campusId",campus,"pageSize",1,"pageNo",4);
+        assertEquals(3,beyond.path("total").asInt());assertEquals(0,beyond.path("items").size());
+        JsonNode other=roomPage("campusId",otherCampus);
+        assertEquals(1,other.path("total").asInt());assertEquals(outside,other.path("items").get(0).path("id").asText());
+    }
+    @Test void adminLocationOwnershipAndStatusFiltersFormOneIntersection() throws Exception {
+        room(true,floor1,"public");String own=room(false,department,"own-lab");room(false,otherDepartment,"other-lab");
+        db.update("UPDATE study_room SET resource_status='DISABLED' WHERE id=?",Long.parseLong(own));
+        assertEquals(1,roomPage("campusId",campus,"roomType","PUBLIC").path("total").asInt());
+        assertEquals(2,roomPage("campusId",campus,"roomType","DEPARTMENT").path("total").asInt());
+        JsonNode ownLab=roomPage("campusId",campus,"buildingId",building,"roomType","DEPARTMENT","departmentId",department,"resourceStatus","DISABLED");
+        assertEquals(1,ownLab.path("total").asInt());assertEquals(own,ownLab.path("items").get(0).path("id").asText());
+        assertEquals(0,roomPage("campusId",campus,"roomType","DEPARTMENT","departmentId",department,"resourceStatus","ENABLED").path("total").asInt());
+        assertEquals(0,roomPage("campusId",otherCampus,"roomType","DEPARTMENT","departmentId",department).path("total").asInt());
+        // Existing filter intersection semantics are retained for contradictory API inputs.
+        assertEquals(0,roomPage("campusId",campus,"roomType","PUBLIC","departmentId",department).path("total").asInt());
+    }
+    @Test void adminLocationFiltersRejectInvalidIdsAndCrossHierarchyCombinations() throws Exception {
+        long otherBuilding=db.queryForObject("SELECT id FROM building WHERE campus_id=? ORDER BY id LIMIT 1",Long.class,otherCampus);
+        assertEquals(400,getAs("/admin/rooms?campusId="+otherCampus+"&buildingId="+building,admin).getResponse().getStatus());
+        assertEquals(400,getAs("/admin/rooms?campusId="+otherCampus+"&buildingFloorId="+floor1,admin).getResponse().getStatus());
+        assertEquals(400,getAs("/admin/rooms?buildingId="+otherBuilding+"&buildingFloorId="+floor1,admin).getResponse().getStatus());
+        assertEquals(400,getAs("/admin/rooms?campusId=invalid",admin).getResponse().getStatus());
+        assertEquals(400,getAs("/admin/rooms?buildingId=0",admin).getResponse().getStatus());
+        assertEquals(404,getAs("/admin/rooms?campusId=9223372036854775807",admin).getResponse().getStatus());
+        assertEquals(404,getAs("/admin/rooms?buildingId=9223372036854775807",admin).getResponse().getStatus());
     }
     @Test void policyAuditFailureRollsBackHours() throws Exception {
         String id=room(true,floor1,"rollback");

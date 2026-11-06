@@ -51,12 +51,13 @@ public class ResourceServiceImpl implements ResourceService {
 
     public PageResult<RoomView> rooms(RoomQuery query) {
         requireAdmin();
+        Long campus=Identifiers.optional(query.getCampusId()),building=Identifiers.optional(query.getBuildingId());
         Long floor=Identifiers.optional(query.getBuildingFloorId()), department=Identifiers.optional(query.getDepartmentId());
-        if(floor!=null) requireFloor(floor);
+        validateLocation(campus,building,floor);
         if(department!=null) requireDepartment(department);
         String keyword=literalPattern(query.getKeyword());
-        long total=rooms.count(keyword,query.getRoomType(),floor,department,query.getResourceStatus());
-        return new PageResult<>(rooms.list(keyword,query.getRoomType(),floor,department,query.getResourceStatus(),query.getPageSize(),
+        long total=rooms.count(keyword,query.getRoomType(),campus,building,floor,department,query.getResourceStatus());
+        return new PageResult<>(rooms.list(keyword,query.getRoomType(),campus,building,floor,department,query.getResourceStatus(),query.getPageSize(),
                 ((long)query.getPageNo()-1)*query.getPageSize()),total,query.getPageNo(),query.getPageSize());
     }
     private static String literalPattern(String keyword) {
