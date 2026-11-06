@@ -1,0 +1,57 @@
+-- 由 update-department-dictionary.py 预检后应用，仅增量DML，不重置账号或资源。
+-- 来源：https://www.fudan.edu.cn/489/list.htm （2026-11-06核对，47项+1项既有归属）
+SET NAMES utf8mb4;
+SET time_zone = '+00:00';
+START TRANSACTION;
+UPDATE building b JOIN campus c ON c.id=b.campus_id
+SET b.name='数学学院教学楼'
+WHERE c.name='江湾校区' AND b.name='数学学院教学楼（模拟）';
+INSERT INTO department(name) SELECT '计算机科学技术学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='计算机科学技术学院');
+INSERT INTO department(name) SELECT '数学科学学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='数学科学学院');
+INSERT INTO department(name) SELECT '新闻学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='新闻学院');
+INSERT INTO department(name) SELECT '中国语言文学系' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='中国语言文学系');
+INSERT INTO department(name) SELECT '外国语言文学学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='外国语言文学学院');
+INSERT INTO department(name) SELECT '历史学系' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='历史学系');
+INSERT INTO department(name) SELECT '旅游学系' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='旅游学系');
+INSERT INTO department(name) SELECT '文物与博物馆学系' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='文物与博物馆学系');
+INSERT INTO department(name) SELECT '哲学学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='哲学学院');
+INSERT INTO department(name) SELECT '法学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='法学院');
+INSERT INTO department(name) SELECT '国际关系与公共事务学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='国际关系与公共事务学院');
+INSERT INTO department(name) SELECT '社会发展与公共政策学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='社会发展与公共政策学院');
+INSERT INTO department(name) SELECT '经济学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='经济学院');
+INSERT INTO department(name) SELECT '国际金融学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='国际金融学院');
+INSERT INTO department(name) SELECT '管理学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='管理学院');
+INSERT INTO department(name) SELECT '马克思主义学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='马克思主义学院');
+INSERT INTO department(name) SELECT '国际文化交流学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='国际文化交流学院');
+INSERT INTO department(name) SELECT '物理学系' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='物理学系');
+INSERT INTO department(name) SELECT '现代物理研究所/核科学与技术系' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='现代物理研究所/核科学与技术系');
+INSERT INTO department(name) SELECT '化学系' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='化学系');
+INSERT INTO department(name) SELECT '高分子科学系' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='高分子科学系');
+INSERT INTO department(name) SELECT '环境科学与工程系' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='环境科学与工程系');
+INSERT INTO department(name) SELECT '大气与海洋科学系' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='大气与海洋科学系');
+INSERT INTO department(name) SELECT '微电子学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='微电子学院');
+INSERT INTO department(name) SELECT '航空航天系' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='航空航天系');
+INSERT INTO department(name) SELECT '生命科学学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='生命科学学院');
+INSERT INTO department(name) SELECT '大数据学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='大数据学院');
+INSERT INTO department(name) SELECT '集成电路与微纳电子创新学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='集成电路与微纳电子创新学院');
+INSERT INTO department(name) SELECT '计算与智能创新学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='计算与智能创新学院');
+INSERT INTO department(name) SELECT '生物医学工程与技术创新学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='生物医学工程与技术创新学院');
+INSERT INTO department(name) SELECT '智能机器人与先进制造创新学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='智能机器人与先进制造创新学院');
+INSERT INTO department(name) SELECT '智能材料与未来能源创新学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='智能材料与未来能源创新学院');
+INSERT INTO department(name) SELECT '未来信息创新学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='未来信息创新学院');
+INSERT INTO department(name) SELECT '基础医学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='基础医学院');
+INSERT INTO department(name) SELECT '中山临床医学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='中山临床医学院');
+INSERT INTO department(name) SELECT '华山临床医学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='华山临床医学院');
+INSERT INTO department(name) SELECT '公共卫生学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='公共卫生学院');
+INSERT INTO department(name) SELECT '药学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='药学院');
+INSERT INTO department(name) SELECT '护理学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='护理学院');
+INSERT INTO department(name) SELECT '口腔医学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='口腔医学院');
+INSERT INTO department(name) SELECT '法医学与法庭科学学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='法医学与法庭科学学院');
+INSERT INTO department(name) SELECT '卓越工程师学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='卓越工程师学院');
+INSERT INTO department(name) SELECT '国际传播与全球领导力学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='国际传播与全球领导力学院');
+INSERT INTO department(name) SELECT '生物技术学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='生物技术学院');
+INSERT INTO department(name) SELECT '上海全球南方学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='上海全球南方学院');
+INSERT INTO department(name) SELECT '艺术教育中心' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='艺术教育中心');
+INSERT INTO department(name) SELECT '体育教学部' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='体育教学部');
+INSERT INTO department(name) SELECT '终身教育集团(终身教育学院)' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='终身教育集团(终身教育学院)');
+COMMIT;

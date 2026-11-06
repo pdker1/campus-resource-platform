@@ -36,7 +36,11 @@ def main():
         found = [row for row in state if row['name'] == name and row['type'] == 'DEPARTMENT' and row['department'] == expected[0]]
         if len(found) != 1:
             raise RuntimeError('Expected one confirmed sample room: ' + name)
-        if found[0]['floorId'] is not None and tuple(found[0][key] for key in ('campus','building','floor')) != expected[1:]:
+        actual_location = tuple(found[0][key] for key in ('campus','building','floor'))
+        # The later display-only rename keeps the same math building and floor IDs.
+        if name == '数学学院 · 致远自习室' and actual_location[1] == '数学学院教学楼':
+            actual_location = (actual_location[0], '数学学院教学楼（模拟）', actual_location[2])
+        if found[0]['floorId'] is not None and actual_location != expected[1:]:
             raise RuntimeError('Existing room has another explicit location; no overwrite: ' + name)
     if any(row['floorId'] is None and row['name'] not in known for row in state):
         raise RuntimeError('Another room has no location; confirm its location before migrating.')
