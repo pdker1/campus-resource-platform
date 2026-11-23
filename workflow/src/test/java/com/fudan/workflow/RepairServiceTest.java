@@ -31,6 +31,8 @@ class RepairServiceTest {
         order.createdBy = "2";
         order.status = "CREATED";
         when(repository.find(eq(order.id), anyBoolean())).thenAnswer(call -> order);
+        when(repository.findNowait(order.id)).thenAnswer(call -> order);
+        when(m1.identity("Bearer example")).thenReturn(admin);
         doAnswer(call -> { order.pendingTarget = call.getArgument(1); order.syncStatus = "PENDING"; return null; })
                 .when(repository).pending(eq(order.id), anyString(), anyLong());
         doAnswer(call -> { order.status = "AWAITING_ACCEPTANCE"; return null; })
@@ -54,7 +56,7 @@ class RepairServiceTest {
 
     @Test void anAdminAccountTypeWithoutGrantsCannotProcessDirectWorkflowRequests() {
         M1Client.UserIdentity unassigned=new M1Client.UserIdentity("8","ADMIN","unassigned");
-        WorkflowException denied=assertThrows(WorkflowException.class,()->service.start(order.id,unassigned));
+        WorkflowException denied=assertThrows(WorkflowException.class,()->service.start(order.id, unassigned, "Bearer example"));
         assertEquals(403,denied.status);verify(repository,never()).pending(anyString(),anyString(),anyLong());verifyNoInteractions(m1);
     }
 
@@ -64,15 +66,16 @@ class RepairServiceTest {
         grants.put("repair.process",new M1Client.RoomScope(false,java.util.Collections.singleton("20")));
         M1Client.UserIdentity operator=new M1Client.UserIdentity("8","ADMIN","manager",grants);
         assertEquals(order.id,service.detail(order.id,operator).id);
-        assertThrows(WorkflowException.class,()->service.start(order.id,operator));
-        assertThrows(WorkflowException.class,()->service.completion(order.id,operator));
-        assertThrows(WorkflowException.class,()->service.acceptance(order.id,operator));
-        assertThrows(WorkflowException.class,()->service.sync(order.id,operator));
+        assertThrows(WorkflowException.class,()->service.start(order.id, operator, "Bearer example"));
+        assertThrows(WorkflowException.class,()->service.completion(order.id, operator, "Bearer example"));
+        assertThrows(WorkflowException.class,()->service.acceptance(order.id, operator, "Bearer example"));
+        assertThrows(WorkflowException.class,()->service.sync(order.id, operator, "Bearer example"));
         verify(repository,never()).pending(anyString(),anyString(),anyLong());verifyNoInteractions(m1);
     }
 
     @Test void scopedWorkflowListsPassRoomLimitsToThePersistentQuery() {
         M1Client.UserIdentity scoped=new M1Client.UserIdentity("8","ADMIN","reader",java.util.Collections.singletonMap("repair.read",new M1Client.RoomScope(false,java.util.Collections.singleton("10"))));
+        when(repository.list(any(),any(),anyInt(),anyInt())).thenReturn(new RepairPage(java.util.Collections.emptyList(),0,1,20));
         service.list(scoped,1,20);verify(repository).list(isNull(),eq(java.util.Collections.singletonList("10")),eq(1),eq(20));
         assertThrows(WorkflowException.class,()->service.detail(order.id,new M1Client.UserIdentity("9","ADMIN","none")));
     }
@@ -86,7 +89,7 @@ class RepairServiceTest {
     @Test
     void pendingIntentIsStoredBeforeFailedHttpAndCanBeRetriedAfterRead() {
         when(m1.read("10", order.id)).thenThrow(new M1Client.RemoteFailure("connection uncertain"));
-        RepairOrder pending = service.start(order.id, admin);
+        RepairOrder pending = service.start(order.id, admin, "Bearer example");
         assertEquals("CREATED", pending.status);
         assertEquals("IN_REPAIR", pending.pendingTarget);
         assertEquals("PENDING", pending.getSyncStatus());
@@ -94,7 +97,7 @@ class RepairServiceTest {
         sequence.verify(repository).pending(eq(order.id), eq("IN_REPAIR"), anyLong());
         sequence.verify(m1).read("10", order.id);
         doReturn(new M1Client.RemoteState("IN_REPAIR", true, "DISABLED")).when(m1).read("10", order.id);
-        assertEquals("IN_REPAIR", service.sync(order.id, admin).status);
+        assertEquals("IN_REPAIR", service.sync(order.id, admin, "Bearer example").status);
         assertNull(order.pendingTarget);
         verify(m1, never()).write(anyString(), anyString(), anyString());
     }
@@ -102,11 +105,11 @@ class RepairServiceTest {
     @Test
     void archivedRoomRejectionIsDurableAndDoesNotKeepResendingTheCommand() {
         when(m1.write("10", order.id, "IN_REPAIR")).thenThrow(new M1Client.RemoteRejected("空间已注销，不能进入维修"));
-        RepairOrder rejected = service.start(order.id, admin);
+        RepairOrder rejected = service.start(order.id, admin, "Bearer example");
         assertEquals("CREATED", rejected.status);
         assertEquals("REJECTED", rejected.getSyncStatus());
         assertTrue(rejected.lastSyncError.contains("已注销"));
-        service.sync(order.id, admin);
+        service.sync(order.id, admin, "Bearer example");
         verify(m1, times(1)).write("10", order.id, "IN_REPAIR");
     }
 
@@ -116,7 +119,7 @@ class RepairServiceTest {
         order.syncStatus = "REJECTED";
         order.lastSyncError = "previous rejection";
         when(m1.read("10", order.id)).thenReturn(new M1Client.RemoteState("ACCEPTED", false, "ARCHIVED"));
-        RepairOrder accepted = service.sync(order.id, admin);
+        RepairOrder accepted = service.sync(order.id, admin, "Bearer example");
         assertEquals("ACCEPTED", accepted.status);
         assertEquals("CONFIRMED", accepted.getSyncStatus());
         assertNull(accepted.pendingTarget);
@@ -127,9 +130,10 @@ class RepairServiceTest {
     @Test
     void completionKeepsMaintenanceAndNeverCallsM1() {
         order.status = "IN_REPAIR";
-        assertEquals("AWAITING_ACCEPTANCE", service.completion(order.id, admin).status);
-        service.completion(order.id, admin);
-        verifyNoInteractions(m1);
+        assertEquals("AWAITING_ACCEPTANCE", service.completion(order.id, admin, "Bearer example").status);
+        service.completion(order.id, admin, "Bearer example");
+        verify(m1, never()).read(anyString(),anyString());
+        verify(m1, never()).write(anyString(),anyString(),anyString());
     }
 
     @Test
@@ -137,24 +141,24 @@ class RepairServiceTest {
         order.status = "AWAITING_ACCEPTANCE";
         when(m1.read("10", order.id)).thenReturn(new M1Client.RemoteState("IN_REPAIR", true, "DISABLED"));
         when(m1.write("10", order.id, "ACCEPTED")).thenThrow(new M1Client.RemoteFailure("response lost"));
-        assertEquals("ACCEPTED", service.acceptance(order.id, admin).pendingTarget);
+        assertEquals("ACCEPTED", service.acceptance(order.id, admin, "Bearer example").pendingTarget);
         assertEquals("AWAITING_ACCEPTANCE", order.status);
         when(m1.read("10", order.id)).thenReturn(new M1Client.RemoteState("ACCEPTED", false, "ENABLED"));
-        assertEquals("ACCEPTED", service.sync(order.id, admin).status);
+        assertEquals("ACCEPTED", service.sync(order.id, admin, "Bearer example").status);
         verify(m1, times(1)).write("10", order.id, "ACCEPTED");
     }
 
     @Test
     void acceptedRemoteStateDoesNotReopenOnLateStart() {
         when(m1.read("10", order.id)).thenReturn(new M1Client.RemoteState("ACCEPTED", false, "ENABLED"));
-        assertEquals("ACCEPTED", service.start(order.id, admin).status);
+        assertEquals("ACCEPTED", service.start(order.id, admin, "Bearer example").status);
         verify(m1, never()).write(anyString(), anyString(), anyString());
     }
 
     @Test
     void studentsCannotProcessOrReadOtherReportersOrders() {
         M1Client.UserIdentity other = new M1Client.UserIdentity("3", "STUDENT", "other");
-        assertEquals(403, assertThrows(WorkflowException.class, () -> service.start(order.id, other)).status);
+        assertEquals(403, assertThrows(WorkflowException.class, () -> service.start(order.id, other, "Bearer example")).status);
         assertEquals(404, assertThrows(WorkflowException.class, () -> service.detail(order.id, other)).status);
     }
 

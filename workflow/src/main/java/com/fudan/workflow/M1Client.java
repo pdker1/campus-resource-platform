@@ -70,6 +70,20 @@ public class M1Client {
         }
     }
 
+    public Assignee repairAssignee(String roomId, String accountId, String authorization) {
+        JsonNode data;
+        try{data=userGet("/api/v1/admin/rooms/"+roomId+"/repair-assignees/"+accountId,authorization);}
+        catch(WorkflowException rejected){if(rejected.status==404)throw new WorkflowException(404,10004,"该教室当前无此可派维修员");throw rejected;}
+        if(!data.path("accountId").isTextual() || !accountId.equals(data.path("accountId").asText()) || !data.path("name").isTextual())
+            throw new WorkflowException(503,10007,"当前维修员资格未确认，请重新核对");
+        return new Assignee(accountId,data.path("name").asText());
+    }
+    public static class Assignee {
+        public final String accountId;
+        public final String name;
+        public Assignee(String accountId,String name){this.accountId=accountId;this.name=name;}
+    }
+
     private JsonNode userGet(String path, String authorization) {
         HttpHeaders headers = new HttpHeaders();
         headers.set(HttpHeaders.AUTHORIZATION, authorization);

@@ -21,6 +21,7 @@ spring:
     resources:
       add-mappings: false
 workflow:
+  repair-scheduling-enabled: ${WORKFLOW_REPAIR_SCHEDULING_ENABLED:true}
   classroom-scheduling-enabled: ${WORKFLOW_CLASSROOM_SCHEDULING_ENABLED:true}
   database-host: ${WORKFLOW_DB_HOST:127.0.0.1}
   database-port: ${WORKFLOW_DB_PORT:3306}

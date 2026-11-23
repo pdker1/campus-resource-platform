@@ -112,6 +112,7 @@ async function main() {
     const readRole = await role(`只读运营 ${fixture.marker}`, 'ALL_ROOMS', ['resource.read', 'repair.read', 'statistics.read'])
     const roomRole = await role(`分配教室管理 ${fixture.marker}`, 'ASSIGNED_ROOMS',
       ['resource.read', 'resource.manage', 'reservation.read', 'repair.read', 'repair.process'])
+    const workerRole = await role(`分配维修人员 ${fixture.marker}`, 'ASSIGNED_ROOMS', ['resource.read', 'repair.work'])
     const account = async (suffix, roleIds, roomIds) => {
       const value = { accountType: 'ADMIN', loginName: `${fixture.marker}-${suffix}`, password: secret() }
       const created = (await request(`${accessPath}/accounts`, { token: system, method: 'POST', status: 201,
@@ -120,10 +121,12 @@ async function main() {
     }
     manual.accounts.readOnly = await account('read', [id(readRole.id)], [])
     manual.accounts.roomManager = await account('room', [id(readRole.id), id(roomRole.id)], [id(fixture.roomA)])
+    manual.accounts.worker = await account('worker', [id(workerRole.id)], [id(fixture.roomA)])
     manual.roles = { readOnly: readRole.id, assignedRoomManager: roomRole.id }
     saveManual()
     const reader = await login(manual.accounts.readOnly)
     const manager = await login(manual.accounts.roomManager)
+    const worker = await login(manual.accounts.worker)
     const student = await login(fixture.student)
     const secondStudent = await login(fixture.secondStudent)
     const identity = (await request('/api/v1/auth/me', { token: manager })).data
@@ -223,8 +226,10 @@ async function main() {
     await directAction(repairA, 'start', reader, 403)
     await directAction(repairA, 'start', student, 403)
     assert.equal(sql(state, `SELECT COUNT(*) FROM room_maintenance_source WHERE work_order_id=${quote(repairB.id)};`, state.databases.m1), '0')
-    assert.equal((await directAction(repairA, 'start', manager)).data.status, 'IN_REPAIR')
-    assert.equal((await directAction(repairA, 'completion', manager)).data.status, 'AWAITING_ACCEPTANCE')
+    await request(`${repairPath}/${repairA.id}/assignment`, { token: manager, method: 'POST', directWorkflow: true,
+      body: { assigneeAccountId: manual.accounts.worker.id } })
+    assert.equal((await directAction(repairA, 'start', worker)).data.status, 'IN_REPAIR')
+    assert.equal((await directAction(repairA, 'completion', worker)).data.status, 'AWAITING_ACCEPTANCE')
     assert.equal((await directAction(repairA, 'acceptance', manager)).data.status, 'ACCEPTED')
     for (const room of [fixture.roomA, fixture.roomB]) {
       const view = (await request(`/api/v1/admin/rooms/${room}`, { token: system })).data

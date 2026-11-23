@@ -23,7 +23,7 @@ async function request(route, { token, method = 'GET', body, headers = {}, statu
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   const payload = await response.json()
-  assert.equal(response.status, status, `${method} ${route}: ${JSON.stringify(payload)}`)
+  assert.equal(response.status, status, `${method} ${route}: HTTP ${response.status}, code ${payload.code}`)
   if (status < 400) assert.equal(payload.code, 0)
   return payload
 }
@@ -35,6 +35,22 @@ function passed(description) {
 
 async function login(accountType, loginName, password) {
   return (await request('/api/v1/auth/sessions', { method: 'POST', body: { accountType, loginName, password } })).data.token
+}
+
+async function provisionWorker(fixture, admin) {
+  const role = (await request('/api/v1/admin/access/roles', { token: admin, method: 'POST', status: 201,
+    body: { name: `维修人员 ${fixture.marker}`, scopeType: 'ASSIGNED_ROOMS', permissions: ['resource.read','repair.work'] } })).data
+  const loginName = fixture.marker + '-worker', password = 'Wrk3-' + crypto.randomBytes(15).toString('hex')
+  const account = (await request('/api/v1/admin/access/accounts', { token: admin, method: 'POST', status: 201,
+    body: { loginName, email: loginName + '@example.invalid', initialPassword: password, roleIds: [role.id], roomIds: [fixture.roomId] } })).data
+  return { id: account.id, loginName, password, token: await login('ADMIN', loginName, password) }
+}
+
+async function assignWorker(orderId, worker, admin) {
+  const assigned = (await request(`/api/v1/workflow/repairs/${orderId}/assignment`, { token: admin, method: 'POST',
+    body: { assigneeAccountId: worker.id } })).data
+  assert.equal(assigned.status, 'ASSIGNED')
+  assert.equal(assigned.assigneeAccountId, worker.id)
 }
 
 async function waitForFixtureWindow() {
@@ -87,6 +103,7 @@ async function main() {
   await waitForFixtureWindow()
   const fixture = createFixture(new Date())
   const admin = await login('ADMIN', fixture.adminLogin, fixture.password)
+  const worker = await provisionWorker(fixture, admin)
   const student = await login('STUDENT', fixture.studentLogin, fixture.password)
   const tomorrow = day(new Date(Date.now() + 24 * 3600000))
   const booking = { seatId: fixture.futureSeat, usageDate: tomorrow,
@@ -106,7 +123,8 @@ async function main() {
     body: createBody, headers: { 'Idempotency-Key': createKey }, status: 201 })
   const first = (await create()).data
   assert.equal((await create()).data.id, first.id)
-  const action = (id, name) => request(`/api/v1/workflow/repairs/${id}/${name}`, { method: 'POST', token: admin })
+  const action = (id, name) => request(`/api/v1/workflow/repairs/${id}/${name}`, { method: 'POST',
+    token: ['start', 'completion'].includes(name) ? worker.token : admin })
   await request(`/api/v1/workflow/repairs/${first.id}/start`, { method: 'POST', token: student, status: 403 })
   const internal = `/internal/v1/rooms/${fixture.roomId}/maintenance-orders/${first.id}`
   for (const headers of [{}, { 'X-Service-Token': 'incorrect' }, { Authorization: `Bearer ${admin}` }]) {
@@ -115,6 +133,7 @@ async function main() {
   assert.equal(query(`SELECT COUNT(*) FROM room_maintenance_source WHERE study_room_id=${fixture.roomId};`), '0')
   passed('Anonymous, student-management, and missing or incorrect service credentials are rejected without writeback')
 
+  await assignWorker(first.id, worker, admin)
   const active = (await action(first.id, 'start')).data
   assert.equal(active.status, 'IN_REPAIR')
   assert.equal(active.syncStatus, 'CONFIRMED')
@@ -147,6 +166,7 @@ async function main() {
 
   const second = (await request('/api/v1/workflow/repairs', { method: 'POST', token: admin,
     body: createBody, headers: { 'Idempotency-Key': crypto.randomUUID() }, status: 201 })).data
+  await assignWorker(second.id, worker, admin)
   await action(second.id, 'start')
   await action(first.id, 'completion')
   assert.equal((await request(internal, { internal: true, headers: { 'X-Service-Token': state.serviceToken } })).data.maintenanceBlocked, true)
@@ -162,6 +182,7 @@ async function main() {
 
   const third = (await request('/api/v1/workflow/repairs', { method: 'POST', token: admin,
     body: createBody, headers: { 'Idempotency-Key': crypto.randomUUID() }, status: 201 })).data
+  await assignWorker(third.id, worker, admin)
   await action(third.id, 'start')
   await request(`/api/v1/admin/rooms/${fixture.roomId}/status`, { method: 'PATCH', token: admin, body: { resourceStatus: 'DISABLED' } })
   await action(third.id, 'completion')
@@ -178,11 +199,13 @@ async function main() {
   const archivedBody = { ...createBody, roomId: archivedFixture.roomId, title: '归档冲突验收' }
   const rejectedOrder = (await request('/api/v1/workflow/repairs', { method: 'POST', token: admin,
     body: archivedBody, headers: { 'Idempotency-Key': crypto.randomUUID() }, status: 201 })).data
+  const archiveWorker = await provisionWorker(archivedFixture, admin)
+  await assignWorker(rejectedOrder.id, archiveWorker, admin)
   await request(`/api/v1/admin/rooms/${archivedFixture.roomId}/status`, { method: 'PATCH', token: admin, body: { resourceStatus: 'ARCHIVED' } })
   await request('/api/v1/workflow/repairs', { method: 'POST', token: admin,
     body: archivedBody, headers: { 'Idempotency-Key': crypto.randomUUID() }, status: 409 })
   for (const name of ['start', 'sync']) {
-    const denied = await request(`/api/v1/workflow/repairs/${rejectedOrder.id}/${name}`, { method: 'POST', token: admin, status: 409 })
+    const denied = await request(`/api/v1/workflow/repairs/${rejectedOrder.id}/${name}`, { method: 'POST', token: name === 'start' ? archiveWorker.token : admin, status: 409 })
     assert.equal(denied.data.syncStatus, 'REJECTED')
   }
   assert.equal(query(`SELECT COUNT(*) FROM room_maintenance_source WHERE work_order_id=${quote(rejectedOrder.id)};`), '0')
@@ -197,12 +220,13 @@ async function main() {
   fs.writeFileSync(path.join(runtime, 'network-verification.json'), JSON.stringify(report, null, 2))
   fs.writeFileSync(path.join(runtime, 'manual-test-accounts.json'), JSON.stringify({ origin,
     admin: { loginName: fixture.adminLogin, password: fixture.password },
+    worker: { loginName: worker.loginName, password: worker.password },
     student: { loginName: fixture.studentLogin, password: fixture.password },
     roomId: fixture.roomId, note: 'Only for this isolated test database. The verified room remains manually disabled.' }, null, 2), { mode: 0o600 })
   console.log(`Network verification passed. Report ${path.join(runtime, 'network-verification.json')}`)
   console.log(`Manual test credentials ${path.join(runtime, 'manual-test-accounts.json')}`)
 }
 
-module.exports = { createFixture, waitForFixtureWindow }
+module.exports = { createFixture, waitForFixtureWindow, provisionWorker, assignWorker }
 
 if (require.main === module) main().catch(error => { console.error(error.stack); process.exitCode = 1 })

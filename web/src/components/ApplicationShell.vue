@@ -8,7 +8,7 @@ import UniversityBrand from './UniversityBrand.vue'
 import UiIcon from './UiIcon.vue'
 import {useSessionStore} from '@/stores/session'
 import {logout} from '@/api/account'
-import {managementPages} from '@/utils/permissions'
+import {canOpenPage,managementPages} from '@/utils/permissions'
 import {canReview} from '@/utils/classroom'
 import {adminRooms} from '@/api/resource'
 import {roomDisplayName} from '@/utils/presentation'
@@ -18,7 +18,8 @@ const route=useRoute(),router=useRouter(),session=useSessionStore()
 const admin=computed(()=>session.identity?.accountType==='ADMIN'),now=ref(Date.now()),busy=ref(false),error=ref('')
 const clock=computed(()=>new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now.value).replaceAll('/','-'))
 const menu=computed(()=>{
-  const items=managementPages.filter(item=>session.has(item.permission))
+  const items=managementPages.filter(item=>canOpenPage(session.identity,item.permission,item.alternative))
+  if(!items.some(item=>item.to==='/admin/repairs'))items.push({to:'/admin/my-repairs',icon:'settings',label:'我的报修',permission:''})
   items.push({to:'/admin/classroom-applications',icon:'calendar',label:'我的整教室申请',permission:''})
   if(canReview(session.identity))items.push({to:'/admin/classroom-reviews',icon:'check',label:'整教室审批',permission:''})
   return items

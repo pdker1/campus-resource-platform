@@ -1,18 +1,21 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { nextRepairAction, repairCreationUncertain } from '../src/utils/repair.ts'
+import { repairActionLabel, repairCreationUncertain, repairEvaluationError, repairScopes } from '../src/utils/repair.ts'
 
-test('pending maintenance commands offer reconciliation before advancing the work order', () => {
-  for (const status of ['CREATED', 'IN_REPAIR', 'AWAITING_ACCEPTANCE', 'ACCEPTED']) {
-    assert.equal(nextRepairAction({ status, syncStatus: 'PENDING' }), 'sync')
-  }
+test('own reports, assigned work, managed rooms and the escalation queue have independent navigation', () => {
+  const admin = permissions => ({ accountType: 'ADMIN', permissions })
+  assert.deepEqual(repairScopes({ accountType: 'STUDENT' }), ['mine'])
+  assert.deepEqual(repairScopes(admin([])), ['mine'])
+  assert.deepEqual(repairScopes(admin(['repair.work'])), ['assigned', 'mine'])
+  assert.deepEqual(repairScopes(admin(['repair.read', 'repair.process'])), ['managed', 'mine'])
+  assert.deepEqual(repairScopes(admin(['repair.work', 'repair.read', 'repair.escalation.read'])), ['managed','assigned','escalated','mine'])
 })
 
-test('completion keeps the work order awaiting acceptance and terminal orders have no reopening action', () => {
-  assert.equal(nextRepairAction({ status: 'CREATED', syncStatus: 'CONFIRMED' }), 'start')
-  assert.equal(nextRepairAction({ status: 'IN_REPAIR', syncStatus: 'CONFIRMED' }), 'completion')
-  assert.equal(nextRepairAction({ status: 'AWAITING_ACCEPTANCE', syncStatus: 'CONFIRMED' }), 'acceptance')
-  assert.equal(nextRepairAction({ status: 'ACCEPTED', syncStatus: 'CONFIRMED' }), undefined)
+test('the evaluation accepts one through five stars and at most 500 Unicode characters', () => {
+  for (const rating of ['', '0', '6', '1.5']) assert.ok(repairEvaluationError(rating, ''))
+  for (const rating of ['1', '2', '3', '4', '5']) assert.equal(repairEvaluationError(rating, ''), '')
+  assert.equal(repairEvaluationError('4', '🌻'.repeat(500)), '')
+  assert.ok(repairEvaluationError('4', '🌻'.repeat(501)))
 })
 
 test('gateway response loss keeps the same creation key while business rejection allows editing', () => {
@@ -21,6 +24,9 @@ test('gateway response loss keeps the same creation key while business rejection
   assert.equal(repairCreationUncertain({ status: 500, resultUncertain: true }), true)
 })
 
-test('a rejected command offers result inspection without advancing the order', () => {
-  assert.equal(nextRepairAction({ status: 'CREATED', syncStatus: 'REJECTED' }), 'sync')
+test('permitted actions distinguish selecting another assignee from reconciling an uncertain result', () => {
+  assert.equal(repairActionLabel({status:'CREATED'}, 'assignment'), '派单')
+  assert.equal(repairActionLabel({status:'ASSIGNED'}, 'assignment'), '重新派单')
+  assert.equal(repairActionLabel({syncStatus:'REJECTED'}, 'sync'), '核对处理结果')
+  assert.equal(repairActionLabel({syncStatus:'PENDING'}, 'sync'), '核对并重试同步')
 })

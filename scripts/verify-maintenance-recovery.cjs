@@ -4,7 +4,7 @@ const crypto = require('node:crypto')
 const fs = require('node:fs')
 const path = require('node:path')
 const { ports, runtime, readState, sql, restartWorkflow, requireTestEnvironment } = require('./maintenance-test-env.cjs')
-const { createFixture, waitForFixtureWindow } = require('./verify-maintenance-network.cjs')
+const { createFixture, waitForFixtureWindow, provisionWorker, assignWorker } = require('./verify-maintenance-network.cjs')
 
 const state = readState()
 const proxyPort = 18083
@@ -18,7 +18,7 @@ async function request(route, token, method = 'GET', body, status = 200, headers
     body: body ? JSON.stringify(body) : undefined,
   })
   const payload = await response.json()
-  assert.equal(response.status, status, `${method} ${route}: ${JSON.stringify(payload)}`)
+  assert.equal(response.status, status, `${method} ${route}: HTTP ${response.status}, code ${payload.code}`)
   return payload.data
 }
 
@@ -48,6 +48,7 @@ async function main() {
       accountType: type, loginName: type === 'ADMIN' ? fixture.adminLogin : fixture.studentLogin, password: fixture.password,
     })).token
     const admin = await login('ADMIN')
+    const worker = await provisionWorker(fixture, admin)
     const student = await login('STUDENT')
     const tomorrow = new Date(Date.now() + 32 * 3600000).toISOString().slice(0, 10)
     await request('/api/v1/student/reservations', student, 'POST', {
@@ -57,7 +58,8 @@ async function main() {
     const order = await request('/api/v1/workflow/repairs', student, 'POST', {
       roomId: fixture.roomId, title: '网络响应丢失验收', description: '只丢弃真实M1事务提交后的首次HTTP响应',
     }, 201, { 'Idempotency-Key': crypto.randomUUID() })
-    const pending = await request(`/api/v1/workflow/repairs/${order.id}/start`, admin, 'POST', undefined, 202)
+    await assignWorker(order.id, worker, admin)
+    const pending = await request(`/api/v1/workflow/repairs/${order.id}/start`, worker.token, 'POST', undefined, 202)
     assert.ok(droppedResponses >= 1)
     discardWriteResponses = false
     assert.equal(pending.syncStatus, 'PENDING')
@@ -75,7 +77,7 @@ async function main() {
     assert.equal(synced.status, 'IN_REPAIR')
     assert.equal(count(`SELECT COUNT(*) FROM room_maintenance_source WHERE work_order_id='${order.id}';`), '1')
     assert.equal(count(`SELECT COUNT(*) FROM mock_email WHERE recipient_account_id=${fixture.accountId} AND template_code='RESOURCE_CANCELLED';`), '2')
-    await request(`/api/v1/workflow/repairs/${order.id}/completion`, admin, 'POST')
+    await request(`/api/v1/workflow/repairs/${order.id}/completion`, worker.token, 'POST')
     await request(`/api/v1/workflow/repairs/${order.id}/acceptance`, admin, 'POST')
     fs.writeFileSync(path.join(runtime, 'recovery-verification.json'), JSON.stringify({ executedAt: new Date().toISOString(),
       failure: 'M1 committed its real transaction, a test-only proxy discarded its first PUT response',

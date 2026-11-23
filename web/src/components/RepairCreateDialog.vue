@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { ElButton, ElDialog } from 'element-plus'
 import 'element-plus/es/components/button/style/css'
 import 'element-plus/es/components/dialog/style/css'
@@ -7,9 +7,12 @@ import { createRepair } from '@/api/workflow'
 import { characterLength, feedback } from '@/utils/auth-feedback'
 import { ApiError } from '@/api/errors'
 import { repairCreationUncertain } from '@/utils/repair'
+import { useSessionStore } from '@/stores/session'
 import type { CreateRepair, RepairOrder } from '@/types/workflow'
 
 const props = defineProps<{ roomId: string; roomName: string }>()
+const session = useSessionStore()
+const recordsLink = computed(() => session.identity?.accountType === 'ADMIN' ? '/admin/repairs' : '/student/repairs')
 const open = ref(false), saving = ref(false), uncertain = ref(false), error = ref('')
 const result = ref<RepairOrder | null>(null)
 const form = reactive({ title: '', description: '' })
@@ -66,8 +69,8 @@ async function submit() {
     <p>{{ roomName }}</p>
     <template v-if="result">
       <p class="form-success" role="status">报修已登记，编号 {{ result.id }}</p>
-      <p>管理员进入维修后会处理该空间的未结束预约。</p>
-      <RouterLink to="/student/repairs" class="primary-button" @click="open = false">查看我的报修</RouterLink>
+      <p>进入维修后，预约系统会处理该空间的未结束个人预约。</p>
+      <RouterLink :to="recordsLink" class="primary-button" @click="open = false">查看报修记录</RouterLink>
       <ElButton @click="anotherReport">提交另一项报修</ElButton>
     </template>
     <form v-else class="auth-form" @submit.prevent="submit">
@@ -75,7 +78,7 @@ async function submit() {
       <label>问题说明<textarea v-model="form.description" rows="4" :disabled="saving || uncertain" required /></label>
       <p v-if="error" class="form-error" role="alert">{{ error }}</p>
       <ElButton type="primary" native-type="submit" :loading="saving">{{ uncertain ? '核对本次提交' : '提交报修' }}</ElButton>
-      <RouterLink to="/student/repairs">查看我的报修记录</RouterLink>
+      <RouterLink :to="recordsLink">查看报修记录</RouterLink>
     </form>
   </ElDialog>
 </template>

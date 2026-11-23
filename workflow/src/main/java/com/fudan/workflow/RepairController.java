@@ -21,8 +21,9 @@ public class RepairController {
 
     @GetMapping
     public ApiResponse<RepairPage> list(@RequestHeader(value = "Authorization", required = false) String authorization,
+            @RequestParam(required=false) String scope,
             @RequestParam(defaultValue = "1") int pageNo, @RequestParam(defaultValue = "20") int pageSize) {
-        return ApiResponse.success(repairs.list(m1.identity(authorization), pageNo, pageSize));
+        return ApiResponse.success(repairs.list(m1.identity(authorization), scope, pageNo, pageSize));
     }
 
     @GetMapping("/{id}")
@@ -34,25 +35,38 @@ public class RepairController {
     @PostMapping("/{id}/start")
     public ResponseEntity<ApiResponse<RepairOrder>> start(@PathVariable String id,
             @RequestHeader(value = "Authorization", required = false) String authorization) {
-        return result(repairs.start(id, m1.identity(authorization)));
+        return result(repairs.start(id, m1.identity(authorization), authorization));
     }
 
     @PostMapping("/{id}/completion")
     public ResponseEntity<ApiResponse<RepairOrder>> completion(@PathVariable String id,
             @RequestHeader(value = "Authorization", required = false) String authorization) {
-        return result(repairs.completion(id, m1.identity(authorization)));
+        return result(repairs.completion(id, m1.identity(authorization), authorization));
     }
 
     @PostMapping("/{id}/acceptance")
     public ResponseEntity<ApiResponse<RepairOrder>> acceptance(@PathVariable String id,
             @RequestHeader(value = "Authorization", required = false) String authorization) {
-        return result(repairs.acceptance(id, m1.identity(authorization)));
+        return result(repairs.acceptance(id, m1.identity(authorization), authorization));
     }
 
     @PostMapping("/{id}/sync")
     public ResponseEntity<ApiResponse<RepairOrder>> sync(@PathVariable String id,
             @RequestHeader(value = "Authorization", required = false) String authorization) {
-        return result(repairs.sync(id, m1.identity(authorization)));
+        return result(repairs.sync(id, m1.identity(authorization), authorization));
+    }
+
+    @PostMapping("/{id}/assignment")
+    public ResponseEntity<ApiResponse<RepairOrder>> assignment(@PathVariable String id,
+            @RequestHeader(value="Authorization",required=false) String authorization,
+            @Valid @RequestBody RepairAssignmentInput input){
+        return result(repairs.assignment(id,input,m1.identity(authorization),authorization));
+    }
+    @PostMapping("/{id}/evaluation")
+    public ResponseEntity<ApiResponse<RepairOrder>> evaluation(@PathVariable String id,
+            @RequestHeader(value="Authorization",required=false) String authorization,
+            @Valid @RequestBody RepairEvaluationInput input){
+        return result(repairs.evaluation(id,input,m1.identity(authorization),authorization));
     }
 
     private ResponseEntity<ApiResponse<RepairOrder>> result(RepairOrder order) {

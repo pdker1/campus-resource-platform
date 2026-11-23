@@ -20,8 +20,26 @@ public class RepairOrder {
     public Instant lastSyncedAt;
     public Instant createdAt;
     public Instant updatedAt;
+    public String flowVersion = "LEGACY";
+    public String assigneeAccountId;
+    public String assigneeName;
+    public String assignedByAccountId;
+    public String assignedByName;
+    public Instant assignedAt;
+    public Instant deadlineAt;
+    public Instant startedAt;
+    public Instant completedAt;
+    public Instant acceptedAt;
+    public Instant escalatedAt;
+    public Instant escalationRecordedAt;
+    public Integer rating;
+    public String evaluationComment;
+    public Instant evaluatedAt;
+    public java.util.List<String> allowedActions = java.util.Collections.emptyList();
+    public java.util.List<RepairEvent> events;
     @JsonIgnore public String idempotencyKey;
     @JsonIgnore public String requestHash;
+    @JsonIgnore public long assignmentVersion;
 
     public String getSyncStatus() {
         return syncStatus;

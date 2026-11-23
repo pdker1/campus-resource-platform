@@ -36,6 +36,7 @@ public class WorkflowSchemaInitializer implements InitializingBean {
                     execute(connection, "ALTER TABLE workflow_repair_order ADD COLUMN sync_status VARCHAR(16) NOT NULL DEFAULT 'CONFIRMED'");
                 }
                 execute(connection, "UPDATE workflow_repair_order SET sync_status='PENDING' WHERE pending_target IS NOT NULL AND sync_status='CONFIRMED'");
+                RepairSchemaUpgrade.apply(connection);
             } finally {
                 execute(connection, "DO RELEASE_LOCK('fudan_workflow_schema')");
             }

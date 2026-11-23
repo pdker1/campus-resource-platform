@@ -29,6 +29,7 @@ mvn.cmd -o '-Dmaven.repo.local=D:\project\big_pj\.tools\m2' -f workflow/pom.xml 
 | `M1_BASE_URL` | `http://127.0.0.1:8080` |
 | `M1_WORKFLOW_SERVICE_TOKEN` | 与M1一致的服务凭证，只供服务端使用 |
 | `WORKFLOW_CLASSROOM_SCHEDULING_ENABLED` | M2到期与待同步核对任务，默认true，每5秒扫描；受控测试可关闭 |
+| `WORKFLOW_REPAIR_SCHEDULING_ENABLED` | M3待同步核对及新单24小时未完工升级，默认true，每5秒扫描；受控测试可关闭 |
 
 容器可用`docker build -t reservation-workflow workflow`构建，运行时提供上述环境。健康入口为`GET /actuator/health`，数据库连接参与整体状态。
 
@@ -40,19 +41,23 @@ mvn.cmd -o '-Dmaven.repo.local=D:\project\big_pj\.tools\m2' -f workflow/pom.xml 
 
 ## M3报修HTTP入口
 
-浏览器请求使用原M1登录的`Authorization: Bearer ...`，每次经M1的`/api/v1/auth/me`重新核验。学生创建前调用M1的本人资源读取接口核对空间存在及院系访问范围，管理账号使用管理资源读取接口。学生只可查看本人工单；管理读取要求`repair.read`，创建及处理要求`repair.process`，并分别复核该项权限的教室范围。仅有`ADMIN`账号类型不能放行。角色/教室变更对现有Token下次请求生效，见[管理授权及两教室验收](../docs/development/10.管理角色与教室授权.md)。
+当前新单使用派单流程：CREATED→ASSIGNED→IN_REPAIR→AWAITING_ACCEPTANCE→ACCEPTED。协调管理员派单，实际指定且当前获权的维修员开工／完工，另一获权协调者验收；原报修人在确认验收后一次评价。原LEGACY工单按四态历史流程收尾，不追填经办人或升级期限。业务基线见[故障报修](../docs/Requirement/故障报修/故障报修-需求文档.md)，本轮契约、迁移和验证集中于[M3增量专题](../docs/development/13.M3派单超时与评价.md)。
+
+浏览器请求使用原M1登录的`Authorization: Bearer ...`，每次经M1的`/api/v1/auth/me`重新核验。学生创建前调用M1的本人资源读取接口核对空间存在及院系访问范围，管理账号使用管理资源读取接口。本人可查看本人工单；管理读取要求`repair.read`，创建及协调处理要求`repair.process`，按该项教室范围判断。新单执行使用`repair.work`及实际分派人；没有`repair.read`的执行者只能读自己当前获权教室中实际被分派的单。仅有`ADMIN`账号类型不能放行。角色/教室变更对现有Token下次请求生效，见[管理授权及两教室验收](../docs/development/10.管理角色与教室授权.md)。
 
 | 请求 | 输入/结果 |
 |---|---|
 | `POST /api/v1/workflow/repairs` | UUID格式`Idempotency-Key`，JSON `{roomId,title,description}`；标题1—120字符、说明1—2000字符；创建或同键同内容回放返回201及原工单 |
-| `GET /api/v1/workflow/repairs` | `pageNo / pageSize`，默认1/20，最大100；返回`items,total,pageNo,pageSize` |
+| `GET /api/v1/workflow/repairs` | `scope=mine/managed/assigned/escalated`及`pageNo / pageSize`，默认1/20，最大100；返回`items,total,pageNo,pageSize` |
 | `GET /api/v1/workflow/repairs/{id}` | 本人或管理员读取详情 |
-| `POST /api/v1/workflow/repairs/{id}/start` | 管理员进入维修，写M1的`IN_REPAIR` |
-| `POST /api/v1/workflow/repairs/{id}/completion` | 管理员提交完工待验收，M1维修限制继续保留 |
-| `POST /api/v1/workflow/repairs/{id}/acceptance` | 管理员验收，通过HTTP写M1的`ACCEPTED` |
+| `POST /api/v1/workflow/repairs/{id}/assignment` | 当前教室协调者指定`assigneeAccountId`，只允许开工前派单或改派，不写M1或重置截止 |
+| `POST /api/v1/workflow/repairs/{id}/start` | 新单由实际指定维修员进入维修，写M1的`IN_REPAIR`；旧单沿原处理权限 |
+| `POST /api/v1/workflow/repairs/{id}/completion` | 新单由指定维修员提交完工待验收，M1维修限制继续保留 |
+| `POST /api/v1/workflow/repairs/{id}/acceptance` | 当前教室协调者验收，不能是本单维修员；通过HTTP写M1的`ACCEPTED` |
 | `POST /api/v1/workflow/repairs/{id}/sync` | 管理员核对并重试持久化的待同步动作 |
+| `POST /api/v1/workflow/repairs/{id}/evaluation` | 原报修人提交`rating`1—5整数及可选`comment`，已确认验收后仅一次，同内容重放 |
 
-使用统一`{code,message,data}`响应。动作完成返回200，M1响应失败或未确认时返回202、`code=0`，工单的`syncStatus=PENDING`并给出`pendingTarget / lastSyncError`。已确认的资源/工单业务拒绝返回409和工单数据，持久化为`syncStatus=REJECTED`并保持原业务状态，核对只GET读取，防止持续重发已拒绝指令。若M1已有目标状态或`ACCEPTED`，核对会清理原意图。状态为`CREATED → IN_REPAIR → AWAITING_ACCEPTANCE → ACCEPTED`。先提交本地待同步意图，再执行网络调用；网络失败保留原工单编号及目标，重启后可继续核对。
+使用统一`{code,message,data}`响应。动作完成返回200，M1响应失败或未确认时返回202、`code=0`，工单的`syncStatus=PENDING`并给出`pendingTarget / lastSyncError`。已确认的资源/工单业务拒绝返回409和工单数据，持久化为`syncStatus=REJECTED`并保持原业务状态，核对只GET读取，防止持续重发已拒绝指令。若M1已有目标状态或`ACCEPTED`，核对会清理原意图。先提交本地待同步意图，再执行网络调用；网络失败保留原工单编号及目标，重启后可继续核对。
 
 M3使用`X-Service-Token`调用M1的`GET / PUT /internal/v1/rooms/{roomId}/maintenance-orders/{workOrderId}`，PUT内容为`{state:"IN_REPAIR"|"ACCEPTED"}`。核对已达到目标时直接确认，缺失或尚未达到时复用原编号PUT。M1的`ACCEPTED`终态优先，迟到请求不会重开工单。`lastSyncedAt / maintenanceBlocked / effectiveResourceStatus`是最近一次M1核对快照，其他工单或手动资源操作后的最新可用性继续以M1为准。
 

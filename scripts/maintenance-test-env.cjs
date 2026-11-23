@@ -443,10 +443,27 @@ async function refresh() {
   await up()
 }
 
-async function restartWorkflow(state, baseUrl = `http://127.0.0.1:${ports.m1}`) {
+async function refreshWorkflow() {
+  const state = readState()
+  await requireTestEnvironment(state)
+  const candidate = path.join(runtime, 'build/workflow/target/reservation-workflow-0.1.0-SNAPSHOT.jar')
+  // Stage the complete artifact before stopping the known listener. On Windows the running Jar may be locked.
+  const staged = path.join(runtime, `m3-${crypto.randomUUID()}.jar`)
+  fs.copyFileSync(candidate, staged)
+  try { await restartWorkflow(state, undefined, staged) }
+  finally { if (fs.existsSync(staged)) fs.unlinkSync(staged) }
+}
+
+async function restartWorkflow(state, baseUrl = `http://127.0.0.1:${ports.m1}`, stagedArtifact) {
   await ensureOwnedPort(state, 'm3')
   stopOwned(state, 'm3')
   await waitFor('M3 shutdown', async () => !await listening(ports.m3))
+  if (stagedArtifact) {
+    const snapshot = path.join(runtime, 'm3.jar')
+    fs.renameSync(stagedArtifact, snapshot)
+    state.m3JarSha256 = crypto.createHash('sha256').update(fs.readFileSync(snapshot)).digest('hex')
+    save(state)
+  }
   await launch(state, 'm3', binaries.java, ['-Dfile.encoding=UTF-8', '-jar', path.join(runtime, 'm3.jar'),
     '--server.address=127.0.0.1', `--server.port=${ports.m3}`, `--logging.file.name=${path.join(runtime, 'm3.log')}`], workflowEnvironment(state, baseUrl))
   await waitFor('M3 HTTP', async () => (await fetch(`http://127.0.0.1:${ports.m3}/actuator/health`)).ok)
@@ -467,7 +484,7 @@ module.exports = { root, runtime, statePath, ports, binaries, readState, run, sq
   startInbox, restartInbox, restartReservation }
 
 if (require.main === module) {
-  const actions = { storage, up, down, refresh, 'frontend-refresh': refreshFrontend,
+  const actions = { storage, up, down, refresh, 'frontend-refresh': refreshFrontend, 'workflow-refresh': refreshWorkflow,
     inbox: () => startInbox(readState()), 'inbox-refresh': () => restartInbox(readState()) }
   const action = actions[process.argv[2]]
   if (!action) { console.error('Usage: node scripts/maintenance-test-env.cjs ' + Object.keys(actions).join('|')); process.exitCode = 1 }

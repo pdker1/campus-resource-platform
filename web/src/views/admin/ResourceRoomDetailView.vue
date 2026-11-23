@@ -8,6 +8,7 @@ import 'element-plus/es/components/table/style/css'
 import BrandHeader from '@/components/BrandHeader.vue'
 import { useSessionStore } from '@/stores/session'
 import SeatMapCanvas from '@/components/SeatMapCanvas.vue'
+import RepairCreateDialog from '@/components/RepairCreateDialog.vue'
 import ManagementStateDialog, {type StateTarget} from '@/components/ManagementStateDialog.vue'
 import { adminRoom, adminSeats, createSeat } from '@/api/resource'
 import { setRoomBooking } from '@/api/classroom'
@@ -99,6 +100,8 @@ onMounted(load)
           <div><dt>维修状态</dt><dd>{{ room.maintenanceBlocked ? '维修中' : '无维修限制' }}</dd></div>
           <div><dt>有效资源状态</dt><dd>{{ roomAvailabilityLabel(room) }}</dd></div>
         </dl>
+        <RepairCreateDialog v-if="session.has('repair.process',room.id) && room.resourceStatus !== 'ARCHIVED'"
+          :room-id="room.id" :room-name="roomDisplayName(room)" />
         <div v-if="session.has('classroom.configure')" class="button-row">
           <span>整教室申请：{{ room.classroomBookingEnabled ? '已开启' : '已关闭' }}</span>
           <button class="btn ghost" :disabled="bookingBusy || room.resourceStatus === 'ARCHIVED'" @click="toggleRoomBooking">

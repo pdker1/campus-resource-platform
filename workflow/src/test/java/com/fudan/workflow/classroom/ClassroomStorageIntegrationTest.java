@@ -28,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.*;
 
-@SpringBootTest(properties="workflow.classroom-scheduling-enabled=false")
+@SpringBootTest(properties={"workflow.classroom-scheduling-enabled=false","workflow.repair-scheduling-enabled=false"})
 @ContextConfiguration(initializers=ClassroomStorageIntegrationTest.IsolatedTarget.class)
 @EnabledIfEnvironmentVariable(named="RUN_WORKFLOW_CLASSROOM_INTEGRATION",matches="true")
 class ClassroomStorageIntegrationTest {

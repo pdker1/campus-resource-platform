@@ -35,15 +35,15 @@ public class ManagementAccessService {
         jdbc.query("SELECT CAST(role_id AS CHAR) role_id,permission_key FROM management_role_permission ORDER BY role_id,permission_key",r->{
             Map<String,Object> role=index.get(r.getString("role_id"));if(role!=null)permissions(role).add(r.getString("permission_key"));
         });
-        for(Map<String,Object> role:roles)if("SYSTEM_ADMIN".equals(role.get("code")))role.put("permissions",new ArrayList<>(PermissionCatalog.LABELS.keySet()));return roles;
+        for(Map<String,Object> role:roles)if("SYSTEM_ADMIN".equals(role.get("code")))role.put("permissions",new ArrayList<>(PermissionCatalog.SYSTEM_IMPLICIT));return roles;
     }
     @SuppressWarnings("unchecked") private List<String> permissions(Map<String,Object> role) {return (List<String>)role.get("permissions");}
     @Transactional(isolation=Isolation.READ_COMMITTED) public Map<String,Object> saveRole(String id,RoleInput input) {
         lockAuthorization();String name=input.name.trim();if(name.isEmpty())throw invalid("角色名称不能为空");
         Set<String> keys=new LinkedHashSet<>(input.permissions);
         if(!PermissionCatalog.LABELS.keySet().containsAll(keys) || !Collections.disjoint(keys,PermissionCatalog.RESERVED))throw invalid("自定义角色不能授予系统专有权限");
-        if((keys.contains("resource.manage") || keys.contains("repair.process") || keys.contains("classroom.review")) && !"ASSIGNED_ROOMS".equals(input.scopeType))throw invalid("教室管理与维修处理角色须使用分配教室范围");
-        dependencies(keys,"classroom.review","resource.read");dependencies(keys,"resource.manage","resource.read");dependencies(keys,"repair.process","repair.read");dependencies(keys,"repair.read","resource.read");dependencies(keys,"reservation.read","resource.read");dependencies(keys,"statistics.read","resource.read");dependencies(keys,"student.manage","student.read");dependencies(keys,"violation.manage","violation.read");dependencies(keys,"violation.read","student.read");
+        if((keys.contains("resource.manage") || keys.contains("repair.process") || keys.contains("repair.work") || keys.contains("classroom.review")) && !"ASSIGNED_ROOMS".equals(input.scopeType))throw invalid("教室管理与维修处理角色须使用分配教室范围");
+        dependencies(keys,"classroom.review","resource.read");dependencies(keys,"resource.manage","resource.read");dependencies(keys,"repair.work","resource.read");dependencies(keys,"repair.process","repair.read");dependencies(keys,"repair.read","resource.read");dependencies(keys,"reservation.read","resource.read");dependencies(keys,"statistics.read","resource.read");dependencies(keys,"student.manage","student.read");dependencies(keys,"violation.manage","violation.read");dependencies(keys,"violation.read","student.read");
         Map<String,Object> before=null;long role;
         if(id==null) {
             // The catalog lock and READ_COMMITTED make this count current after a waiting creator commits.

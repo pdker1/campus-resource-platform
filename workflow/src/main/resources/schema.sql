@@ -18,12 +18,46 @@ CREATE TABLE IF NOT EXISTS workflow_repair_order (
   last_synced_at BIGINT NULL,
   created_at BIGINT NOT NULL,
   updated_at BIGINT NOT NULL,
+  flow_version VARCHAR(20) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'LEGACY',
+  assignee_account_id BIGINT NULL,
+  assignee_name VARCHAR(100) NULL,
+  assigned_by_account_id BIGINT NULL,
+  assigned_by_name VARCHAR(100) NULL,
+  assigned_at BIGINT NULL,
+  assignment_version BIGINT NOT NULL DEFAULT 0,
+  deadline_at BIGINT NULL,
+  started_at BIGINT NULL,
+  completed_at BIGINT NULL,
+  accepted_at BIGINT NULL,
+  escalated_at BIGINT NULL,
+  escalation_recorded_at BIGINT NULL,
+  rating TINYINT NULL,
+  evaluation_comment VARCHAR(500) NULL,
+  evaluated_at BIGINT NULL,
   PRIMARY KEY (id),
   UNIQUE KEY uk_workflow_repair_order (work_order_id),
   UNIQUE KEY uk_workflow_repair_request (created_by, idempotency_key),
   KEY idx_workflow_repair_creator (created_by, created_at, work_order_id),
-  CONSTRAINT ck_workflow_repair_status CHECK (status IN ('CREATED','IN_REPAIR','AWAITING_ACCEPTANCE','ACCEPTED')),
-  CONSTRAINT ck_workflow_repair_target CHECK (pending_target IS NULL OR pending_target IN ('IN_REPAIR','ACCEPTED'))
+  CONSTRAINT ck_workflow_repair_status CHECK (status IN ('CREATED','ASSIGNED','IN_REPAIR','AWAITING_ACCEPTANCE','ACCEPTED')),
+  CONSTRAINT ck_workflow_repair_target CHECK (pending_target IS NULL OR pending_target IN ('IN_REPAIR','ACCEPTED')),
+  CONSTRAINT ck_workflow_repair_flow CHECK (flow_version IN ('LEGACY','DISPATCH_V1')),
+  CONSTRAINT ck_workflow_repair_rating CHECK ((rating IS NULL AND evaluated_at IS NULL AND evaluation_comment IS NULL) OR (rating IS NOT NULL AND rating BETWEEN 1 AND 5 AND evaluated_at IS NOT NULL AND evaluation_comment IS NOT NULL AND status='ACCEPTED'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS workflow_repair_event (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  work_order_id VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  event_key VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  event_type VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  actor_account_id BIGINT NULL,
+  actor_name VARCHAR(100) NOT NULL,
+  result_code VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  comment VARCHAR(500) NOT NULL DEFAULT '',
+  occurred_at BIGINT NOT NULL,
+  recorded_at BIGINT NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_workflow_repair_event (work_order_id,event_key),
+  CONSTRAINT ck_workflow_repair_event_type CHECK (event_type IN ('CREATED','ASSIGNMENT','START_REQUESTED','COMPLETION','ACCEPTANCE_REQUESTED','M1_CONFIRMED','ESCALATION','EVALUATION'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- Additive and rerunnable. Existing M3 orders are never rewritten.

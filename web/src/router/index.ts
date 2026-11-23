@@ -2,12 +2,13 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { useSessionStore } from '@/stores/session'
 import LoginView from '@/views/LoginView.vue'
 import ModulePlaceholderView from '@/views/ModulePlaceholderView.vue'
-import { managementLanding } from '@/utils/permissions'
+import { canOpenPage, managementLanding } from '@/utils/permissions'
 import { canReview } from '@/utils/classroom'
 
 declare module 'vue-router' {
   interface RouteMeta {
     permission?: string
+    alternative?: string
     title?: string
     requiresAuth?: boolean
     accountType?: 'STUDENT' | 'ADMIN'
@@ -34,7 +35,8 @@ export const router = createRouter({
     { path: '/admin/violations', name: 'admin-violations', component: () => import('@/views/ViolationRecordsView.vue'), meta: { title: '违约与停约管理', requiresAuth: true, accountType: 'ADMIN', permission: 'violation.read' } },
     { path: '/student/reservations', name: 'student-reservations', component: () => import('@/views/ReservationRecordsView.vue'), meta: { title: '我的预约', requiresAuth: true, accountType: 'STUDENT' } },
     { path: '/student/repairs', name: 'student-repairs', component: () => import('@/views/RepairRecordsView.vue'), meta: { title: '我的报修', requiresAuth: true, accountType: 'STUDENT' } },
-    { path: '/admin/repairs', name: 'admin-repairs', component: () => import('@/views/RepairRecordsView.vue'), meta: { title: '报修与维修工单', requiresAuth: true, accountType: 'ADMIN', permission: 'repair.read' } },
+    { path: '/admin/my-repairs', name: 'admin-my-repairs', component: () => import('@/views/RepairRecordsView.vue'), meta: { title: '我的报修', requiresAuth: true, accountType: 'ADMIN' } },
+    { path: '/admin/repairs', name: 'admin-repairs', component: () => import('@/views/RepairRecordsView.vue'), meta: { title: '报修与维修工单', requiresAuth: true, accountType: 'ADMIN', permission: 'repair.read', alternative: 'repair.work' } },
     { path: '/admin/reservations', name: 'admin-reservations', component: () => import('@/views/ReservationRecordsView.vue'), meta: { title: '预约查询', requiresAuth: true, accountType: 'ADMIN', permission: 'reservation.read' } },
     { path: '/admin/students', name: 'admin-students', component: () => import('@/views/admin/StudentsView.vue'), meta: { title: '学生名单', requiresAuth: true, accountType: 'ADMIN', permission: 'student.read' } },
     { path: '/admin/rooms', name: 'admin-rooms', component: () => import('@/views/admin/ResourceRoomsView.vue'), meta: { title: '自习资源', requiresAuth: true, accountType: 'ADMIN', permission: 'resource.read' } },
@@ -62,6 +64,6 @@ router.beforeEach(async (to) => {
   }
   try { await session.refresh() } catch { return false }
   if (to.name === 'classroom-reviews' && !canReview(session.identity)) return managementLanding(session.identity)
-  if (to.meta.permission && !session.has(to.meta.permission)) return managementLanding(session.identity)
+  if (to.meta.permission && !canOpenPage(session.identity, to.meta.permission, to.meta.alternative)) return managementLanding(session.identity)
   return true
 })

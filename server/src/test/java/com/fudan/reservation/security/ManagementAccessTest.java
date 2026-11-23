@@ -13,6 +13,22 @@ import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.*;
 
 class ManagementAccessTest {
+    @Test void systemCoordinationDoesNotAppointATechnicianButExplicitAssignedRoleCan() throws Exception {
+        JdbcTemplate jdbc=mock(JdbcTemplate.class);
+        doAnswer(call->{row(call.getArgument(1),"SYSTEM_ADMIN","ALL_ROOMS",null,"101");return null;})
+                .when(jdbc).query(contains("SELECT r.code"),any(RowCallbackHandler.class),eq(7L));
+        Map<String,AccessGrantResolver.Scope> grants=new AccessGrantResolver(jdbc).grants(7);
+        assertFalse(grants.containsKey("repair.work"));assertTrue(grants.get("repair.process").allRooms);assertTrue(grants.get("repair.escalation.read").allRooms);
+        doAnswer(call->{RowCallbackHandler callback=call.getArgument(1);row(callback,"SYSTEM_ADMIN","ALL_ROOMS",null,"101");row(callback,"CUSTOM_TECH","ASSIGNED_ROOMS","repair.work","101");return null;})
+                .when(jdbc).query(contains("SELECT r.code"),any(RowCallbackHandler.class),eq(7L));
+        grants=new AccessGrantResolver(jdbc).grants(7);assertFalse(grants.get("repair.work").allRooms);assertEquals(Collections.singleton("101"),grants.get("repair.work").roomIds);assertTrue(grants.get("repair.process").allRooms);
+    }
+    @Test void anInvalidSchoolWideExecutionRowCannotGrantRepairWork() throws Exception {
+        JdbcTemplate jdbc=mock(JdbcTemplate.class);
+        doAnswer(call->{row(call.getArgument(1),"CUSTOM_INVALID","ALL_ROOMS","repair.work",null);return null;})
+                .when(jdbc).query(contains("SELECT r.code"),any(RowCallbackHandler.class),eq(7L));
+        assertFalse(new AccessGrantResolver(jdbc).grants(7).containsKey("repair.work"));
+    }
     @Test void combiningSchoolReadWithAssignedWriteNeverWidensTheWriteScope() throws Exception {
         JdbcTemplate jdbc=mock(JdbcTemplate.class);
         doAnswer(call->{
