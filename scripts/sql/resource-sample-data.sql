@@ -1,477 +1,476 @@
--- 资源样例首次装载：提取已确认原型中的位置、空间与座位，不复制浏览器内部ID、预约或旧时长上限。
--- 通过 load-resource-samples.ps1 在目标资源表均为空时执行；禁止覆盖已有资源。
+-- Explicit examples: insert missing locations; add a room and its seats only when that room is newly created.;
 SET NAMES utf8mb4;
-SET time_zone = '+00:00';
+SET time_zone='+00:00';
 START TRANSACTION;
-INSERT INTO campus(name) VALUES ('邯郸校区');
-INSERT INTO building(campus_id,name) VALUES ((SELECT id FROM campus WHERE name='邯郸校区'),'理科图书馆');
-INSERT INTO building_floor(building_id,floor_label) VALUES ((SELECT id FROM building WHERE name='理科图书馆' AND campus_id=(SELECT id FROM campus WHERE name='邯郸校区')),'3F');
-INSERT INTO building(campus_id,name) VALUES ((SELECT id FROM campus WHERE name='邯郸校区'),'文科图书馆');
-INSERT INTO building_floor(building_id,floor_label) VALUES ((SELECT id FROM building WHERE name='文科图书馆' AND campus_id=(SELECT id FROM campus WHERE name='邯郸校区')),'2F');
-INSERT INTO campus(name) VALUES ('江湾校区');
-INSERT INTO building(campus_id,name) VALUES ((SELECT id FROM campus WHERE name='江湾校区'),'江湾图书馆');
-INSERT INTO building_floor(building_id,floor_label) VALUES ((SELECT id FROM building WHERE name='江湾图书馆' AND campus_id=(SELECT id FROM campus WHERE name='江湾校区')),'4F');
-INSERT INTO building_floor(building_id,floor_label) VALUES ((SELECT id FROM building WHERE name='理科图书馆' AND campus_id=(SELECT id FROM campus WHERE name='邯郸校区')),'1F');
-INSERT INTO building_floor(building_id,floor_label) VALUES ((SELECT id FROM building WHERE name='理科图书馆' AND campus_id=(SELECT id FROM campus WHERE name='邯郸校区')),'2F');
-INSERT INTO building_floor(building_id,floor_label) VALUES ((SELECT id FROM building WHERE name='文科图书馆' AND campus_id=(SELECT id FROM campus WHERE name='邯郸校区')),'1F');
-INSERT INTO building_floor(building_id,floor_label) VALUES ((SELECT id FROM building WHERE name='文科图书馆' AND campus_id=(SELECT id FROM campus WHERE name='邯郸校区')),'3F');
-INSERT INTO building_floor(building_id,floor_label) VALUES ((SELECT id FROM building WHERE name='江湾图书馆' AND campus_id=(SELECT id FROM campus WHERE name='江湾校区')),'1F');
-INSERT INTO building_floor(building_id,floor_label) VALUES ((SELECT id FROM building WHERE name='江湾图书馆' AND campus_id=(SELECT id FROM campus WHERE name='江湾校区')),'2F');
-INSERT INTO building_floor(building_id,floor_label) VALUES ((SELECT id FROM building WHERE name='江湾图书馆' AND campus_id=(SELECT id FROM campus WHERE name='江湾校区')),'3F');
-INSERT INTO building(campus_id,name) VALUES ((SELECT id FROM campus WHERE name='邯郸校区'),'计算机学院教学楼（模拟）');
-INSERT INTO building(campus_id,name) VALUES ((SELECT id FROM campus WHERE name='江湾校区'),'数学学院教学楼');
-INSERT INTO building_floor(building_id,floor_label) VALUES ((SELECT id FROM building WHERE name='计算机学院教学楼（模拟）'),'2F');
-INSERT INTO building_floor(building_id,floor_label) VALUES ((SELECT id FROM building WHERE name='数学学院教学楼'),'3F');
-INSERT INTO study_room(name,room_type,building_floor_id,department_id,location_description,open_hour,close_hour,resource_status) VALUES ('理科图书馆 · 静思阅览室','PUBLIC',(SELECT id FROM building_floor WHERE floor_label='3F' AND building_id=(SELECT id FROM building WHERE name='理科图书馆' AND campus_id=(SELECT id FROM campus WHERE name='邯郸校区'))),NULL,'东侧临窗区',8,22,'ENABLED');
-SET @resource_room_id = LAST_INSERT_ID();
-INSERT INTO seat(study_room_id,seat_code,row_no,column_no,has_power,resource_status) VALUES
-(@resource_room_id,'A301',1,1,1,'ENABLED'),
-(@resource_room_id,'A302',1,2,1,'ENABLED'),
-(@resource_room_id,'A303',1,3,0,'ENABLED'),
-(@resource_room_id,'A304',1,4,0,'ENABLED'),
-(@resource_room_id,'A305',1,5,1,'ENABLED'),
-(@resource_room_id,'A306',1,6,1,'ENABLED'),
-(@resource_room_id,'A307',1,7,0,'ENABLED'),
-(@resource_room_id,'A308',1,8,0,'ENABLED'),
-(@resource_room_id,'B301',2,1,1,'ENABLED'),
-(@resource_room_id,'B302',2,2,1,'ENABLED'),
-(@resource_room_id,'B303',2,3,0,'ENABLED'),
-(@resource_room_id,'B304',2,4,0,'ENABLED'),
-(@resource_room_id,'B305',2,5,1,'ENABLED'),
-(@resource_room_id,'B306',2,6,1,'ENABLED'),
-(@resource_room_id,'B307',2,7,0,'ENABLED'),
-(@resource_room_id,'B308',2,8,0,'ENABLED'),
-(@resource_room_id,'C301',3,1,1,'ENABLED'),
-(@resource_room_id,'C302',3,2,1,'ENABLED'),
-(@resource_room_id,'C303',3,3,0,'ENABLED'),
-(@resource_room_id,'C304',3,4,0,'ENABLED'),
-(@resource_room_id,'C305',3,5,1,'ENABLED'),
-(@resource_room_id,'C306',3,6,1,'ENABLED'),
-(@resource_room_id,'C307',3,7,0,'ENABLED'),
-(@resource_room_id,'C308',3,8,0,'ENABLED'),
-(@resource_room_id,'D301',4,1,1,'ENABLED'),
-(@resource_room_id,'D302',4,2,1,'ENABLED'),
-(@resource_room_id,'D303',4,3,0,'ENABLED'),
-(@resource_room_id,'D304',4,4,0,'ENABLED'),
-(@resource_room_id,'D305',4,5,1,'ENABLED'),
-(@resource_room_id,'D306',4,6,1,'ENABLED'),
-(@resource_room_id,'D307',4,7,0,'ENABLED'),
-(@resource_room_id,'D308',4,8,0,'ENABLED'),
-(@resource_room_id,'E301',5,1,1,'ENABLED'),
-(@resource_room_id,'E302',5,2,1,'ENABLED'),
-(@resource_room_id,'E303',5,3,0,'ENABLED'),
-(@resource_room_id,'E304',5,4,0,'ENABLED'),
-(@resource_room_id,'E305',5,5,1,'ENABLED'),
-(@resource_room_id,'E306',5,6,1,'ENABLED'),
-(@resource_room_id,'E307',5,7,0,'DISABLED'),
-(@resource_room_id,'E308',5,8,0,'ENABLED'),
-(@resource_room_id,'F301',6,1,1,'ENABLED'),
-(@resource_room_id,'F302',6,2,1,'ENABLED'),
-(@resource_room_id,'F303',6,3,0,'ENABLED'),
-(@resource_room_id,'F304',6,4,0,'ENABLED'),
-(@resource_room_id,'F305',6,5,1,'ENABLED'),
-(@resource_room_id,'F306',6,6,1,'ENABLED'),
-(@resource_room_id,'F307',6,7,0,'ENABLED'),
-(@resource_room_id,'F308',6,8,0,'ENABLED');
-INSERT INTO study_room(name,room_type,building_floor_id,department_id,location_description,open_hour,close_hour,resource_status) VALUES ('文科图书馆 · 博雅自习室','PUBLIC',(SELECT id FROM building_floor WHERE floor_label='2F' AND building_id=(SELECT id FROM building WHERE name='文科图书馆' AND campus_id=(SELECT id FROM campus WHERE name='邯郸校区'))),NULL,'南侧阅览区',8,22,'ENABLED');
-SET @resource_room_id = LAST_INSERT_ID();
-INSERT INTO seat(study_room_id,seat_code,row_no,column_no,has_power,resource_status) VALUES
-(@resource_room_id,'A201',1,1,1,'ENABLED'),
-(@resource_room_id,'A202',1,2,1,'ENABLED'),
-(@resource_room_id,'A203',1,3,0,'ENABLED'),
-(@resource_room_id,'A204',1,4,0,'ENABLED'),
-(@resource_room_id,'A205',1,5,1,'ENABLED'),
-(@resource_room_id,'A206',1,6,1,'ENABLED'),
-(@resource_room_id,'A207',1,7,0,'ENABLED'),
-(@resource_room_id,'A208',1,8,0,'ENABLED'),
-(@resource_room_id,'B201',2,1,1,'ENABLED'),
-(@resource_room_id,'B202',2,2,1,'ENABLED'),
-(@resource_room_id,'B203',2,3,0,'ENABLED'),
-(@resource_room_id,'B204',2,4,0,'ENABLED'),
-(@resource_room_id,'B205',2,5,1,'ENABLED'),
-(@resource_room_id,'B206',2,6,1,'ENABLED'),
-(@resource_room_id,'B207',2,7,0,'ENABLED'),
-(@resource_room_id,'B208',2,8,0,'ENABLED'),
-(@resource_room_id,'C201',3,1,1,'ENABLED'),
-(@resource_room_id,'C202',3,2,1,'ENABLED'),
-(@resource_room_id,'C203',3,3,0,'ENABLED'),
-(@resource_room_id,'C204',3,4,0,'ENABLED'),
-(@resource_room_id,'C205',3,5,1,'ENABLED'),
-(@resource_room_id,'C206',3,6,1,'ENABLED'),
-(@resource_room_id,'C207',3,7,0,'ENABLED'),
-(@resource_room_id,'C208',3,8,0,'ENABLED'),
-(@resource_room_id,'D201',4,1,1,'ENABLED'),
-(@resource_room_id,'D202',4,2,1,'ENABLED'),
-(@resource_room_id,'D203',4,3,0,'ENABLED'),
-(@resource_room_id,'D204',4,4,0,'ENABLED'),
-(@resource_room_id,'D205',4,5,1,'ENABLED'),
-(@resource_room_id,'D206',4,6,1,'ENABLED'),
-(@resource_room_id,'D207',4,7,0,'ENABLED'),
-(@resource_room_id,'D208',4,8,0,'ENABLED'),
-(@resource_room_id,'E201',5,1,1,'ENABLED'),
-(@resource_room_id,'E202',5,2,1,'ENABLED'),
-(@resource_room_id,'E203',5,3,0,'ENABLED'),
-(@resource_room_id,'E204',5,4,0,'ENABLED'),
-(@resource_room_id,'E205',5,5,1,'ENABLED'),
-(@resource_room_id,'E206',5,6,1,'ENABLED'),
-(@resource_room_id,'E207',5,7,0,'DISABLED'),
-(@resource_room_id,'E208',5,8,0,'ENABLED');
-INSERT INTO study_room(name,room_type,building_floor_id,department_id,location_description,open_hour,close_hour,resource_status) VALUES ('江湾图书馆 · 知行自习室','PUBLIC',(SELECT id FROM building_floor WHERE floor_label='4F' AND building_id=(SELECT id FROM building WHERE name='江湾图书馆' AND campus_id=(SELECT id FROM campus WHERE name='江湾校区'))),NULL,'中庭北侧',9,21,'ENABLED');
-SET @resource_room_id = LAST_INSERT_ID();
-INSERT INTO seat(study_room_id,seat_code,row_no,column_no,has_power,resource_status) VALUES
-(@resource_room_id,'A401',1,1,1,'ENABLED'),
-(@resource_room_id,'A402',1,2,1,'ENABLED'),
-(@resource_room_id,'A403',1,3,0,'ENABLED'),
-(@resource_room_id,'A404',1,4,0,'ENABLED'),
-(@resource_room_id,'A405',1,5,1,'ENABLED'),
-(@resource_room_id,'A406',1,6,1,'ENABLED'),
-(@resource_room_id,'A407',1,7,0,'ENABLED'),
-(@resource_room_id,'A408',1,8,0,'ENABLED'),
-(@resource_room_id,'B401',2,1,1,'ENABLED'),
-(@resource_room_id,'B402',2,2,1,'ENABLED'),
-(@resource_room_id,'B403',2,3,0,'ENABLED'),
-(@resource_room_id,'B404',2,4,0,'ENABLED'),
-(@resource_room_id,'B405',2,5,1,'ENABLED'),
-(@resource_room_id,'B406',2,6,1,'ENABLED'),
-(@resource_room_id,'B407',2,7,0,'ENABLED'),
-(@resource_room_id,'B408',2,8,0,'ENABLED'),
-(@resource_room_id,'C401',3,1,1,'ENABLED'),
-(@resource_room_id,'C402',3,2,1,'ENABLED'),
-(@resource_room_id,'C403',3,3,0,'ENABLED'),
-(@resource_room_id,'C404',3,4,0,'ENABLED'),
-(@resource_room_id,'C405',3,5,1,'ENABLED'),
-(@resource_room_id,'C406',3,6,1,'ENABLED'),
-(@resource_room_id,'C407',3,7,0,'ENABLED'),
-(@resource_room_id,'C408',3,8,0,'ENABLED'),
-(@resource_room_id,'D401',4,1,1,'ENABLED'),
-(@resource_room_id,'D402',4,2,1,'ENABLED'),
-(@resource_room_id,'D403',4,3,0,'ENABLED'),
-(@resource_room_id,'D404',4,4,0,'ENABLED'),
-(@resource_room_id,'D405',4,5,1,'ENABLED'),
-(@resource_room_id,'D406',4,6,1,'ENABLED'),
-(@resource_room_id,'D407',4,7,0,'ENABLED'),
-(@resource_room_id,'D408',4,8,0,'ENABLED');
-INSERT INTO study_room(name,room_type,building_floor_id,department_id,location_description,open_hour,close_hour,resource_status) VALUES ('计算机学院 · 求索实验室','DEPARTMENT',(SELECT id FROM building_floor WHERE floor_label='2F' AND building_id=(SELECT id FROM building WHERE name='计算机学院教学楼（模拟）')),(SELECT id FROM department WHERE name='计算机科学技术学院'),'学院教学楼 201 室（模拟位置）',8,22,'ENABLED');
-SET @resource_room_id = LAST_INSERT_ID();
-INSERT INTO seat(study_room_id,seat_code,row_no,column_no,has_power,resource_status) VALUES
-(@resource_room_id,'A01',1,1,1,'ENABLED'),
-(@resource_room_id,'A02',1,2,1,'ENABLED'),
-(@resource_room_id,'A03',1,3,0,'ENABLED'),
-(@resource_room_id,'A04',1,4,0,'ENABLED'),
-(@resource_room_id,'A05',1,5,1,'ENABLED'),
-(@resource_room_id,'A06',1,6,1,'ENABLED'),
-(@resource_room_id,'A07',1,7,0,'ENABLED'),
-(@resource_room_id,'A08',1,8,0,'ENABLED'),
-(@resource_room_id,'B01',2,1,1,'ENABLED'),
-(@resource_room_id,'B02',2,2,1,'ENABLED'),
-(@resource_room_id,'B03',2,3,0,'ENABLED'),
-(@resource_room_id,'B04',2,4,0,'ENABLED'),
-(@resource_room_id,'B05',2,5,1,'ENABLED'),
-(@resource_room_id,'B06',2,6,1,'ENABLED'),
-(@resource_room_id,'B07',2,7,0,'ENABLED'),
-(@resource_room_id,'B08',2,8,0,'ENABLED'),
-(@resource_room_id,'C01',3,1,1,'ENABLED'),
-(@resource_room_id,'C02',3,2,1,'ENABLED'),
-(@resource_room_id,'C03',3,3,0,'ENABLED'),
-(@resource_room_id,'C04',3,4,0,'ENABLED'),
-(@resource_room_id,'C05',3,5,1,'ENABLED'),
-(@resource_room_id,'C06',3,6,1,'ENABLED'),
-(@resource_room_id,'C07',3,7,0,'ENABLED'),
-(@resource_room_id,'C08',3,8,0,'ENABLED');
-INSERT INTO study_room(name,room_type,building_floor_id,department_id,location_description,open_hour,close_hour,resource_status) VALUES ('数学学院 · 致远自习室','DEPARTMENT',(SELECT id FROM building_floor WHERE floor_label='3F' AND building_id=(SELECT id FROM building WHERE name='数学学院教学楼')),(SELECT id FROM department WHERE name='数学科学学院'),'学院教学楼 302 室（模拟位置）',8,22,'ENABLED');
-SET @resource_room_id = LAST_INSERT_ID();
-INSERT INTO seat(study_room_id,seat_code,row_no,column_no,has_power,resource_status) VALUES
-(@resource_room_id,'A01',1,1,1,'ENABLED'),
-(@resource_room_id,'A02',1,2,1,'ENABLED'),
-(@resource_room_id,'A03',1,3,0,'ENABLED'),
-(@resource_room_id,'A04',1,4,0,'ENABLED'),
-(@resource_room_id,'A05',1,5,1,'ENABLED'),
-(@resource_room_id,'A06',1,6,1,'ENABLED'),
-(@resource_room_id,'A07',1,7,0,'ENABLED'),
-(@resource_room_id,'A08',1,8,0,'ENABLED'),
-(@resource_room_id,'B01',2,1,1,'ENABLED'),
-(@resource_room_id,'B02',2,2,1,'ENABLED'),
-(@resource_room_id,'B03',2,3,0,'ENABLED'),
-(@resource_room_id,'B04',2,4,0,'ENABLED'),
-(@resource_room_id,'B05',2,5,1,'ENABLED'),
-(@resource_room_id,'B06',2,6,1,'ENABLED'),
-(@resource_room_id,'B07',2,7,0,'ENABLED'),
-(@resource_room_id,'B08',2,8,0,'ENABLED'),
-(@resource_room_id,'C01',3,1,1,'ENABLED'),
-(@resource_room_id,'C02',3,2,1,'ENABLED'),
-(@resource_room_id,'C03',3,3,0,'ENABLED'),
-(@resource_room_id,'C04',3,4,0,'ENABLED'),
-(@resource_room_id,'C05',3,5,1,'ENABLED'),
-(@resource_room_id,'C06',3,6,1,'ENABLED'),
-(@resource_room_id,'C07',3,7,0,'ENABLED'),
-(@resource_room_id,'C08',3,8,0,'ENABLED');
-INSERT INTO study_room(name,room_type,building_floor_id,department_id,location_description,open_hour,close_hour,resource_status) VALUES ('理科图书馆 · 静思阅览室 · 1F','PUBLIC',(SELECT id FROM building_floor WHERE floor_label='1F' AND building_id=(SELECT id FROM building WHERE name='理科图书馆' AND campus_id=(SELECT id FROM campus WHERE name='邯郸校区'))),NULL,'1F 自习区（模拟位置）',8,22,'ENABLED');
-SET @resource_room_id = LAST_INSERT_ID();
-INSERT INTO seat(study_room_id,seat_code,row_no,column_no,has_power,resource_status) VALUES
-(@resource_room_id,'A101',1,1,1,'ENABLED'),
-(@resource_room_id,'A102',1,2,1,'ENABLED'),
-(@resource_room_id,'A103',1,3,0,'ENABLED'),
-(@resource_room_id,'A104',1,4,0,'ENABLED'),
-(@resource_room_id,'A105',1,5,1,'ENABLED'),
-(@resource_room_id,'A106',1,6,1,'ENABLED'),
-(@resource_room_id,'A107',1,7,0,'ENABLED'),
-(@resource_room_id,'A108',1,8,0,'ENABLED'),
-(@resource_room_id,'B101',2,1,1,'ENABLED'),
-(@resource_room_id,'B102',2,2,1,'ENABLED'),
-(@resource_room_id,'B103',2,3,0,'ENABLED'),
-(@resource_room_id,'B104',2,4,0,'ENABLED'),
-(@resource_room_id,'B105',2,5,1,'ENABLED'),
-(@resource_room_id,'B106',2,6,1,'ENABLED'),
-(@resource_room_id,'B107',2,7,0,'ENABLED'),
-(@resource_room_id,'B108',2,8,0,'ENABLED'),
-(@resource_room_id,'C101',3,1,1,'ENABLED'),
-(@resource_room_id,'C102',3,2,1,'ENABLED'),
-(@resource_room_id,'C103',3,3,0,'ENABLED'),
-(@resource_room_id,'C104',3,4,0,'ENABLED'),
-(@resource_room_id,'C105',3,5,1,'ENABLED'),
-(@resource_room_id,'C106',3,6,1,'ENABLED'),
-(@resource_room_id,'C107',3,7,0,'ENABLED'),
-(@resource_room_id,'C108',3,8,0,'ENABLED');
-INSERT INTO study_room(name,room_type,building_floor_id,department_id,location_description,open_hour,close_hour,resource_status) VALUES ('理科图书馆 · 静思阅览室 · 2F','PUBLIC',(SELECT id FROM building_floor WHERE floor_label='2F' AND building_id=(SELECT id FROM building WHERE name='理科图书馆' AND campus_id=(SELECT id FROM campus WHERE name='邯郸校区'))),NULL,'2F 自习区（模拟位置）',8,22,'ENABLED');
-SET @resource_room_id = LAST_INSERT_ID();
-INSERT INTO seat(study_room_id,seat_code,row_no,column_no,has_power,resource_status) VALUES
-(@resource_room_id,'A201',1,1,1,'ENABLED'),
-(@resource_room_id,'A202',1,2,1,'ENABLED'),
-(@resource_room_id,'A203',1,3,0,'ENABLED'),
-(@resource_room_id,'A204',1,4,0,'ENABLED'),
-(@resource_room_id,'A205',1,5,1,'ENABLED'),
-(@resource_room_id,'A206',1,6,1,'ENABLED'),
-(@resource_room_id,'A207',1,7,0,'ENABLED'),
-(@resource_room_id,'A208',1,8,0,'ENABLED'),
-(@resource_room_id,'B201',2,1,1,'ENABLED'),
-(@resource_room_id,'B202',2,2,1,'ENABLED'),
-(@resource_room_id,'B203',2,3,0,'ENABLED'),
-(@resource_room_id,'B204',2,4,0,'ENABLED'),
-(@resource_room_id,'B205',2,5,1,'ENABLED'),
-(@resource_room_id,'B206',2,6,1,'ENABLED'),
-(@resource_room_id,'B207',2,7,0,'ENABLED'),
-(@resource_room_id,'B208',2,8,0,'ENABLED'),
-(@resource_room_id,'C201',3,1,1,'ENABLED'),
-(@resource_room_id,'C202',3,2,1,'ENABLED'),
-(@resource_room_id,'C203',3,3,0,'ENABLED'),
-(@resource_room_id,'C204',3,4,0,'ENABLED'),
-(@resource_room_id,'C205',3,5,1,'ENABLED'),
-(@resource_room_id,'C206',3,6,1,'ENABLED'),
-(@resource_room_id,'C207',3,7,0,'ENABLED'),
-(@resource_room_id,'C208',3,8,0,'ENABLED'),
-(@resource_room_id,'D201',4,1,1,'ENABLED'),
-(@resource_room_id,'D202',4,2,1,'ENABLED'),
-(@resource_room_id,'D203',4,3,0,'ENABLED'),
-(@resource_room_id,'D204',4,4,0,'ENABLED'),
-(@resource_room_id,'D205',4,5,1,'ENABLED'),
-(@resource_room_id,'D206',4,6,1,'ENABLED'),
-(@resource_room_id,'D207',4,7,0,'ENABLED'),
-(@resource_room_id,'D208',4,8,0,'ENABLED'),
-(@resource_room_id,'E201',5,1,1,'ENABLED'),
-(@resource_room_id,'E202',5,2,1,'ENABLED'),
-(@resource_room_id,'E203',5,3,0,'ENABLED'),
-(@resource_room_id,'E204',5,4,0,'ENABLED'),
-(@resource_room_id,'E205',5,5,1,'ENABLED'),
-(@resource_room_id,'E206',5,6,1,'ENABLED'),
-(@resource_room_id,'E207',5,7,0,'DISABLED'),
-(@resource_room_id,'E208',5,8,0,'ENABLED');
-INSERT INTO study_room(name,room_type,building_floor_id,department_id,location_description,open_hour,close_hour,resource_status) VALUES ('文科图书馆 · 博雅自习室 · 1F','PUBLIC',(SELECT id FROM building_floor WHERE floor_label='1F' AND building_id=(SELECT id FROM building WHERE name='文科图书馆' AND campus_id=(SELECT id FROM campus WHERE name='邯郸校区'))),NULL,'1F 自习区（模拟位置）',8,22,'ENABLED');
-SET @resource_room_id = LAST_INSERT_ID();
-INSERT INTO seat(study_room_id,seat_code,row_no,column_no,has_power,resource_status) VALUES
-(@resource_room_id,'A101',1,1,1,'ENABLED'),
-(@resource_room_id,'A102',1,2,1,'ENABLED'),
-(@resource_room_id,'A103',1,3,0,'ENABLED'),
-(@resource_room_id,'A104',1,4,0,'ENABLED'),
-(@resource_room_id,'A105',1,5,1,'ENABLED'),
-(@resource_room_id,'A106',1,6,1,'ENABLED'),
-(@resource_room_id,'A107',1,7,0,'ENABLED'),
-(@resource_room_id,'A108',1,8,0,'ENABLED'),
-(@resource_room_id,'B101',2,1,1,'ENABLED'),
-(@resource_room_id,'B102',2,2,1,'ENABLED'),
-(@resource_room_id,'B103',2,3,0,'ENABLED'),
-(@resource_room_id,'B104',2,4,0,'ENABLED'),
-(@resource_room_id,'B105',2,5,1,'ENABLED'),
-(@resource_room_id,'B106',2,6,1,'ENABLED'),
-(@resource_room_id,'B107',2,7,0,'ENABLED'),
-(@resource_room_id,'B108',2,8,0,'ENABLED'),
-(@resource_room_id,'C101',3,1,1,'ENABLED'),
-(@resource_room_id,'C102',3,2,1,'ENABLED'),
-(@resource_room_id,'C103',3,3,0,'ENABLED'),
-(@resource_room_id,'C104',3,4,0,'ENABLED'),
-(@resource_room_id,'C105',3,5,1,'ENABLED'),
-(@resource_room_id,'C106',3,6,1,'ENABLED'),
-(@resource_room_id,'C107',3,7,0,'ENABLED'),
-(@resource_room_id,'C108',3,8,0,'ENABLED');
-INSERT INTO study_room(name,room_type,building_floor_id,department_id,location_description,open_hour,close_hour,resource_status) VALUES ('文科图书馆 · 博雅自习室 · 3F','PUBLIC',(SELECT id FROM building_floor WHERE floor_label='3F' AND building_id=(SELECT id FROM building WHERE name='文科图书馆' AND campus_id=(SELECT id FROM campus WHERE name='邯郸校区'))),NULL,'3F 自习区（模拟位置）',8,22,'ENABLED');
-SET @resource_room_id = LAST_INSERT_ID();
-INSERT INTO seat(study_room_id,seat_code,row_no,column_no,has_power,resource_status) VALUES
-(@resource_room_id,'A301',1,1,1,'ENABLED'),
-(@resource_room_id,'A302',1,2,1,'ENABLED'),
-(@resource_room_id,'A303',1,3,0,'ENABLED'),
-(@resource_room_id,'A304',1,4,0,'ENABLED'),
-(@resource_room_id,'A305',1,5,1,'ENABLED'),
-(@resource_room_id,'A306',1,6,1,'ENABLED'),
-(@resource_room_id,'A307',1,7,0,'ENABLED'),
-(@resource_room_id,'A308',1,8,0,'ENABLED'),
-(@resource_room_id,'B301',2,1,1,'ENABLED'),
-(@resource_room_id,'B302',2,2,1,'ENABLED'),
-(@resource_room_id,'B303',2,3,0,'ENABLED'),
-(@resource_room_id,'B304',2,4,0,'ENABLED'),
-(@resource_room_id,'B305',2,5,1,'ENABLED'),
-(@resource_room_id,'B306',2,6,1,'ENABLED'),
-(@resource_room_id,'B307',2,7,0,'ENABLED'),
-(@resource_room_id,'B308',2,8,0,'ENABLED'),
-(@resource_room_id,'C301',3,1,1,'ENABLED'),
-(@resource_room_id,'C302',3,2,1,'ENABLED'),
-(@resource_room_id,'C303',3,3,0,'ENABLED'),
-(@resource_room_id,'C304',3,4,0,'ENABLED'),
-(@resource_room_id,'C305',3,5,1,'ENABLED'),
-(@resource_room_id,'C306',3,6,1,'ENABLED'),
-(@resource_room_id,'C307',3,7,0,'ENABLED'),
-(@resource_room_id,'C308',3,8,0,'ENABLED'),
-(@resource_room_id,'D301',4,1,1,'ENABLED'),
-(@resource_room_id,'D302',4,2,1,'ENABLED'),
-(@resource_room_id,'D303',4,3,0,'ENABLED'),
-(@resource_room_id,'D304',4,4,0,'ENABLED'),
-(@resource_room_id,'D305',4,5,1,'ENABLED'),
-(@resource_room_id,'D306',4,6,1,'ENABLED'),
-(@resource_room_id,'D307',4,7,0,'ENABLED'),
-(@resource_room_id,'D308',4,8,0,'ENABLED'),
-(@resource_room_id,'E301',5,1,1,'ENABLED'),
-(@resource_room_id,'E302',5,2,1,'ENABLED'),
-(@resource_room_id,'E303',5,3,0,'ENABLED'),
-(@resource_room_id,'E304',5,4,0,'ENABLED'),
-(@resource_room_id,'E305',5,5,1,'ENABLED'),
-(@resource_room_id,'E306',5,6,1,'ENABLED'),
-(@resource_room_id,'E307',5,7,0,'DISABLED'),
-(@resource_room_id,'E308',5,8,0,'ENABLED'),
-(@resource_room_id,'F301',6,1,1,'ENABLED'),
-(@resource_room_id,'F302',6,2,1,'ENABLED'),
-(@resource_room_id,'F303',6,3,0,'ENABLED'),
-(@resource_room_id,'F304',6,4,0,'ENABLED'),
-(@resource_room_id,'F305',6,5,1,'ENABLED'),
-(@resource_room_id,'F306',6,6,1,'ENABLED'),
-(@resource_room_id,'F307',6,7,0,'ENABLED'),
-(@resource_room_id,'F308',6,8,0,'ENABLED');
-INSERT INTO study_room(name,room_type,building_floor_id,department_id,location_description,open_hour,close_hour,resource_status) VALUES ('江湾图书馆 · 知行自习室 · 1F','PUBLIC',(SELECT id FROM building_floor WHERE floor_label='1F' AND building_id=(SELECT id FROM building WHERE name='江湾图书馆' AND campus_id=(SELECT id FROM campus WHERE name='江湾校区'))),NULL,'1F 自习区（模拟位置）',9,21,'ENABLED');
-SET @resource_room_id = LAST_INSERT_ID();
-INSERT INTO seat(study_room_id,seat_code,row_no,column_no,has_power,resource_status) VALUES
-(@resource_room_id,'A101',1,1,1,'ENABLED'),
-(@resource_room_id,'A102',1,2,1,'ENABLED'),
-(@resource_room_id,'A103',1,3,0,'ENABLED'),
-(@resource_room_id,'A104',1,4,0,'ENABLED'),
-(@resource_room_id,'A105',1,5,1,'ENABLED'),
-(@resource_room_id,'A106',1,6,1,'ENABLED'),
-(@resource_room_id,'A107',1,7,0,'ENABLED'),
-(@resource_room_id,'A108',1,8,0,'ENABLED'),
-(@resource_room_id,'B101',2,1,1,'ENABLED'),
-(@resource_room_id,'B102',2,2,1,'ENABLED'),
-(@resource_room_id,'B103',2,3,0,'ENABLED'),
-(@resource_room_id,'B104',2,4,0,'ENABLED'),
-(@resource_room_id,'B105',2,5,1,'ENABLED'),
-(@resource_room_id,'B106',2,6,1,'ENABLED'),
-(@resource_room_id,'B107',2,7,0,'ENABLED'),
-(@resource_room_id,'B108',2,8,0,'ENABLED'),
-(@resource_room_id,'C101',3,1,1,'ENABLED'),
-(@resource_room_id,'C102',3,2,1,'ENABLED'),
-(@resource_room_id,'C103',3,3,0,'ENABLED'),
-(@resource_room_id,'C104',3,4,0,'ENABLED'),
-(@resource_room_id,'C105',3,5,1,'ENABLED'),
-(@resource_room_id,'C106',3,6,1,'ENABLED'),
-(@resource_room_id,'C107',3,7,0,'ENABLED'),
-(@resource_room_id,'C108',3,8,0,'ENABLED');
-INSERT INTO study_room(name,room_type,building_floor_id,department_id,location_description,open_hour,close_hour,resource_status) VALUES ('江湾图书馆 · 知行自习室 · 2F','PUBLIC',(SELECT id FROM building_floor WHERE floor_label='2F' AND building_id=(SELECT id FROM building WHERE name='江湾图书馆' AND campus_id=(SELECT id FROM campus WHERE name='江湾校区'))),NULL,'2F 自习区（模拟位置）',9,21,'ENABLED');
-SET @resource_room_id = LAST_INSERT_ID();
-INSERT INTO seat(study_room_id,seat_code,row_no,column_no,has_power,resource_status) VALUES
-(@resource_room_id,'A201',1,1,1,'ENABLED'),
-(@resource_room_id,'A202',1,2,1,'ENABLED'),
-(@resource_room_id,'A203',1,3,0,'ENABLED'),
-(@resource_room_id,'A204',1,4,0,'ENABLED'),
-(@resource_room_id,'A205',1,5,1,'ENABLED'),
-(@resource_room_id,'A206',1,6,1,'ENABLED'),
-(@resource_room_id,'A207',1,7,0,'ENABLED'),
-(@resource_room_id,'A208',1,8,0,'ENABLED'),
-(@resource_room_id,'B201',2,1,1,'ENABLED'),
-(@resource_room_id,'B202',2,2,1,'ENABLED'),
-(@resource_room_id,'B203',2,3,0,'ENABLED'),
-(@resource_room_id,'B204',2,4,0,'ENABLED'),
-(@resource_room_id,'B205',2,5,1,'ENABLED'),
-(@resource_room_id,'B206',2,6,1,'ENABLED'),
-(@resource_room_id,'B207',2,7,0,'ENABLED'),
-(@resource_room_id,'B208',2,8,0,'ENABLED'),
-(@resource_room_id,'C201',3,1,1,'ENABLED'),
-(@resource_room_id,'C202',3,2,1,'ENABLED'),
-(@resource_room_id,'C203',3,3,0,'ENABLED'),
-(@resource_room_id,'C204',3,4,0,'ENABLED'),
-(@resource_room_id,'C205',3,5,1,'ENABLED'),
-(@resource_room_id,'C206',3,6,1,'ENABLED'),
-(@resource_room_id,'C207',3,7,0,'ENABLED'),
-(@resource_room_id,'C208',3,8,0,'ENABLED'),
-(@resource_room_id,'D201',4,1,1,'ENABLED'),
-(@resource_room_id,'D202',4,2,1,'ENABLED'),
-(@resource_room_id,'D203',4,3,0,'ENABLED'),
-(@resource_room_id,'D204',4,4,0,'ENABLED'),
-(@resource_room_id,'D205',4,5,1,'ENABLED'),
-(@resource_room_id,'D206',4,6,1,'ENABLED'),
-(@resource_room_id,'D207',4,7,0,'ENABLED'),
-(@resource_room_id,'D208',4,8,0,'ENABLED'),
-(@resource_room_id,'E201',5,1,1,'ENABLED'),
-(@resource_room_id,'E202',5,2,1,'ENABLED'),
-(@resource_room_id,'E203',5,3,0,'ENABLED'),
-(@resource_room_id,'E204',5,4,0,'ENABLED'),
-(@resource_room_id,'E205',5,5,1,'ENABLED'),
-(@resource_room_id,'E206',5,6,1,'ENABLED'),
-(@resource_room_id,'E207',5,7,0,'DISABLED'),
-(@resource_room_id,'E208',5,8,0,'ENABLED');
-INSERT INTO study_room(name,room_type,building_floor_id,department_id,location_description,open_hour,close_hour,resource_status) VALUES ('江湾图书馆 · 知行自习室 · 3F','PUBLIC',(SELECT id FROM building_floor WHERE floor_label='3F' AND building_id=(SELECT id FROM building WHERE name='江湾图书馆' AND campus_id=(SELECT id FROM campus WHERE name='江湾校区'))),NULL,'3F 自习区（模拟位置）',9,21,'ENABLED');
-SET @resource_room_id = LAST_INSERT_ID();
-INSERT INTO seat(study_room_id,seat_code,row_no,column_no,has_power,resource_status) VALUES
-(@resource_room_id,'A301',1,1,1,'ENABLED'),
-(@resource_room_id,'A302',1,2,1,'ENABLED'),
-(@resource_room_id,'A303',1,3,0,'ENABLED'),
-(@resource_room_id,'A304',1,4,0,'ENABLED'),
-(@resource_room_id,'A305',1,5,1,'ENABLED'),
-(@resource_room_id,'A306',1,6,1,'ENABLED'),
-(@resource_room_id,'A307',1,7,0,'ENABLED'),
-(@resource_room_id,'A308',1,8,0,'ENABLED'),
-(@resource_room_id,'B301',2,1,1,'ENABLED'),
-(@resource_room_id,'B302',2,2,1,'ENABLED'),
-(@resource_room_id,'B303',2,3,0,'ENABLED'),
-(@resource_room_id,'B304',2,4,0,'ENABLED'),
-(@resource_room_id,'B305',2,5,1,'ENABLED'),
-(@resource_room_id,'B306',2,6,1,'ENABLED'),
-(@resource_room_id,'B307',2,7,0,'ENABLED'),
-(@resource_room_id,'B308',2,8,0,'ENABLED'),
-(@resource_room_id,'C301',3,1,1,'ENABLED'),
-(@resource_room_id,'C302',3,2,1,'ENABLED'),
-(@resource_room_id,'C303',3,3,0,'ENABLED'),
-(@resource_room_id,'C304',3,4,0,'ENABLED'),
-(@resource_room_id,'C305',3,5,1,'ENABLED'),
-(@resource_room_id,'C306',3,6,1,'ENABLED'),
-(@resource_room_id,'C307',3,7,0,'ENABLED'),
-(@resource_room_id,'C308',3,8,0,'ENABLED'),
-(@resource_room_id,'D301',4,1,1,'ENABLED'),
-(@resource_room_id,'D302',4,2,1,'ENABLED'),
-(@resource_room_id,'D303',4,3,0,'ENABLED'),
-(@resource_room_id,'D304',4,4,0,'ENABLED'),
-(@resource_room_id,'D305',4,5,1,'ENABLED'),
-(@resource_room_id,'D306',4,6,1,'ENABLED'),
-(@resource_room_id,'D307',4,7,0,'ENABLED'),
-(@resource_room_id,'D308',4,8,0,'ENABLED'),
-(@resource_room_id,'E301',5,1,1,'ENABLED'),
-(@resource_room_id,'E302',5,2,1,'ENABLED'),
-(@resource_room_id,'E303',5,3,0,'ENABLED'),
-(@resource_room_id,'E304',5,4,0,'ENABLED'),
-(@resource_room_id,'E305',5,5,1,'ENABLED'),
-(@resource_room_id,'E306',5,6,1,'ENABLED'),
-(@resource_room_id,'E307',5,7,0,'DISABLED'),
-(@resource_room_id,'E308',5,8,0,'ENABLED'),
-(@resource_room_id,'F301',6,1,1,'ENABLED'),
-(@resource_room_id,'F302',6,2,1,'ENABLED'),
-(@resource_room_id,'F303',6,3,0,'ENABLED'),
-(@resource_room_id,'F304',6,4,0,'ENABLED'),
-(@resource_room_id,'F305',6,5,1,'ENABLED'),
-(@resource_room_id,'F306',6,6,1,'ENABLED'),
-(@resource_room_id,'F307',6,7,0,'ENABLED'),
-(@resource_room_id,'F308',6,8,0,'ENABLED');
+INSERT INTO campus(name) SELECT '邯郸校区' WHERE NOT EXISTS (SELECT 1 FROM campus WHERE name='邯郸校区');
+INSERT INTO building(campus_id,name) SELECT (SELECT id FROM campus WHERE name='邯郸校区'),'理科图书馆' WHERE NOT EXISTS (SELECT 1 FROM building WHERE campus_id=(SELECT id FROM campus WHERE name='邯郸校区') AND name='理科图书馆');
+INSERT INTO building_floor(building_id,floor_label) SELECT (SELECT id FROM building WHERE name='理科图书馆' AND campus_id=(SELECT id FROM campus WHERE name='邯郸校区')),'3F' WHERE NOT EXISTS (SELECT 1 FROM building_floor WHERE building_id=(SELECT id FROM building WHERE name='理科图书馆' AND campus_id=(SELECT id FROM campus WHERE name='邯郸校区')) AND floor_label='3F');
+INSERT INTO building(campus_id,name) SELECT (SELECT id FROM campus WHERE name='邯郸校区'),'文科图书馆' WHERE NOT EXISTS (SELECT 1 FROM building WHERE campus_id=(SELECT id FROM campus WHERE name='邯郸校区') AND name='文科图书馆');
+INSERT INTO building_floor(building_id,floor_label) SELECT (SELECT id FROM building WHERE name='文科图书馆' AND campus_id=(SELECT id FROM campus WHERE name='邯郸校区')),'2F' WHERE NOT EXISTS (SELECT 1 FROM building_floor WHERE building_id=(SELECT id FROM building WHERE name='文科图书馆' AND campus_id=(SELECT id FROM campus WHERE name='邯郸校区')) AND floor_label='2F');
+INSERT INTO campus(name) SELECT '江湾校区' WHERE NOT EXISTS (SELECT 1 FROM campus WHERE name='江湾校区');
+INSERT INTO building(campus_id,name) SELECT (SELECT id FROM campus WHERE name='江湾校区'),'江湾图书馆' WHERE NOT EXISTS (SELECT 1 FROM building WHERE campus_id=(SELECT id FROM campus WHERE name='江湾校区') AND name='江湾图书馆');
+INSERT INTO building_floor(building_id,floor_label) SELECT (SELECT id FROM building WHERE name='江湾图书馆' AND campus_id=(SELECT id FROM campus WHERE name='江湾校区')),'4F' WHERE NOT EXISTS (SELECT 1 FROM building_floor WHERE building_id=(SELECT id FROM building WHERE name='江湾图书馆' AND campus_id=(SELECT id FROM campus WHERE name='江湾校区')) AND floor_label='4F');
+INSERT INTO building_floor(building_id,floor_label) SELECT (SELECT id FROM building WHERE name='理科图书馆' AND campus_id=(SELECT id FROM campus WHERE name='邯郸校区')),'1F' WHERE NOT EXISTS (SELECT 1 FROM building_floor WHERE building_id=(SELECT id FROM building WHERE name='理科图书馆' AND campus_id=(SELECT id FROM campus WHERE name='邯郸校区')) AND floor_label='1F');
+INSERT INTO building_floor(building_id,floor_label) SELECT (SELECT id FROM building WHERE name='理科图书馆' AND campus_id=(SELECT id FROM campus WHERE name='邯郸校区')),'2F' WHERE NOT EXISTS (SELECT 1 FROM building_floor WHERE building_id=(SELECT id FROM building WHERE name='理科图书馆' AND campus_id=(SELECT id FROM campus WHERE name='邯郸校区')) AND floor_label='2F');
+INSERT INTO building_floor(building_id,floor_label) SELECT (SELECT id FROM building WHERE name='文科图书馆' AND campus_id=(SELECT id FROM campus WHERE name='邯郸校区')),'1F' WHERE NOT EXISTS (SELECT 1 FROM building_floor WHERE building_id=(SELECT id FROM building WHERE name='文科图书馆' AND campus_id=(SELECT id FROM campus WHERE name='邯郸校区')) AND floor_label='1F');
+INSERT INTO building_floor(building_id,floor_label) SELECT (SELECT id FROM building WHERE name='文科图书馆' AND campus_id=(SELECT id FROM campus WHERE name='邯郸校区')),'3F' WHERE NOT EXISTS (SELECT 1 FROM building_floor WHERE building_id=(SELECT id FROM building WHERE name='文科图书馆' AND campus_id=(SELECT id FROM campus WHERE name='邯郸校区')) AND floor_label='3F');
+INSERT INTO building_floor(building_id,floor_label) SELECT (SELECT id FROM building WHERE name='江湾图书馆' AND campus_id=(SELECT id FROM campus WHERE name='江湾校区')),'1F' WHERE NOT EXISTS (SELECT 1 FROM building_floor WHERE building_id=(SELECT id FROM building WHERE name='江湾图书馆' AND campus_id=(SELECT id FROM campus WHERE name='江湾校区')) AND floor_label='1F');
+INSERT INTO building_floor(building_id,floor_label) SELECT (SELECT id FROM building WHERE name='江湾图书馆' AND campus_id=(SELECT id FROM campus WHERE name='江湾校区')),'2F' WHERE NOT EXISTS (SELECT 1 FROM building_floor WHERE building_id=(SELECT id FROM building WHERE name='江湾图书馆' AND campus_id=(SELECT id FROM campus WHERE name='江湾校区')) AND floor_label='2F');
+INSERT INTO building_floor(building_id,floor_label) SELECT (SELECT id FROM building WHERE name='江湾图书馆' AND campus_id=(SELECT id FROM campus WHERE name='江湾校区')),'3F' WHERE NOT EXISTS (SELECT 1 FROM building_floor WHERE building_id=(SELECT id FROM building WHERE name='江湾图书馆' AND campus_id=(SELECT id FROM campus WHERE name='江湾校区')) AND floor_label='3F');
+INSERT INTO building(campus_id,name) SELECT (SELECT id FROM campus WHERE name='邯郸校区'),'计算机学院教学楼（模拟）' WHERE NOT EXISTS (SELECT 1 FROM building WHERE campus_id=(SELECT id FROM campus WHERE name='邯郸校区') AND name='计算机学院教学楼（模拟）');
+INSERT INTO building(campus_id,name) SELECT (SELECT id FROM campus WHERE name='江湾校区'),'数学学院教学楼' WHERE NOT EXISTS (SELECT 1 FROM building WHERE campus_id=(SELECT id FROM campus WHERE name='江湾校区') AND name='数学学院教学楼');
+INSERT INTO building_floor(building_id,floor_label) SELECT (SELECT id FROM building WHERE name='计算机学院教学楼（模拟）' AND campus_id=(SELECT id FROM campus WHERE name='邯郸校区')),'2F' WHERE NOT EXISTS (SELECT 1 FROM building_floor WHERE building_id=(SELECT id FROM building WHERE name='计算机学院教学楼（模拟）' AND campus_id=(SELECT id FROM campus WHERE name='邯郸校区')) AND floor_label='2F');
+INSERT INTO building_floor(building_id,floor_label) SELECT (SELECT id FROM building WHERE name='数学学院教学楼' AND campus_id=(SELECT id FROM campus WHERE name='江湾校区')),'3F' WHERE NOT EXISTS (SELECT 1 FROM building_floor WHERE building_id=(SELECT id FROM building WHERE name='数学学院教学楼' AND campus_id=(SELECT id FROM campus WHERE name='江湾校区')) AND floor_label='3F');
+INSERT INTO study_room(name,room_type,building_floor_id,department_id,location_description,open_hour,close_hour,resource_status) SELECT '理科图书馆 · 静思阅览室','PUBLIC',(SELECT id FROM building_floor WHERE floor_label='3F' AND building_id=(SELECT id FROM building WHERE name='理科图书馆' AND campus_id=(SELECT id FROM campus WHERE name='邯郸校区'))),NULL,'东侧临窗区',8,22,'ENABLED' WHERE NOT EXISTS (SELECT 1 FROM study_room WHERE name='理科图书馆 · 静思阅览室');
+SET @resource_room_created=ROW_COUNT();
+SET @resource_room_id=(SELECT MIN(id) FROM study_room WHERE name='理科图书馆 · 静思阅览室');
+INSERT INTO seat(study_room_id,seat_code,row_no,column_no,has_power,resource_status) SELECT @resource_room_id,'A301',1,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A302',1,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A303',1,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A304',1,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A305',1,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A306',1,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A307',1,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A308',1,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B301',2,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B302',2,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B303',2,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B304',2,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B305',2,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B306',2,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B307',2,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B308',2,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C301',3,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C302',3,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C303',3,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C304',3,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C305',3,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C306',3,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C307',3,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C308',3,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D301',4,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D302',4,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D303',4,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D304',4,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D305',4,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D306',4,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D307',4,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D308',4,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E301',5,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E302',5,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E303',5,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E304',5,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E305',5,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E306',5,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E307',5,7,0,'DISABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E308',5,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'F301',6,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'F302',6,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'F303',6,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'F304',6,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'F305',6,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'F306',6,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'F307',6,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'F308',6,8,0,'ENABLED' WHERE @resource_room_created=1;
+INSERT INTO study_room(name,room_type,building_floor_id,department_id,location_description,open_hour,close_hour,resource_status) SELECT '文科图书馆 · 博雅自习室','PUBLIC',(SELECT id FROM building_floor WHERE floor_label='2F' AND building_id=(SELECT id FROM building WHERE name='文科图书馆' AND campus_id=(SELECT id FROM campus WHERE name='邯郸校区'))),NULL,'南侧阅览区',8,22,'ENABLED' WHERE NOT EXISTS (SELECT 1 FROM study_room WHERE name='文科图书馆 · 博雅自习室');
+SET @resource_room_created=ROW_COUNT();
+SET @resource_room_id=(SELECT MIN(id) FROM study_room WHERE name='文科图书馆 · 博雅自习室');
+INSERT INTO seat(study_room_id,seat_code,row_no,column_no,has_power,resource_status) SELECT @resource_room_id,'A201',1,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A202',1,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A203',1,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A204',1,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A205',1,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A206',1,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A207',1,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A208',1,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B201',2,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B202',2,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B203',2,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B204',2,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B205',2,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B206',2,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B207',2,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B208',2,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C201',3,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C202',3,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C203',3,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C204',3,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C205',3,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C206',3,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C207',3,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C208',3,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D201',4,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D202',4,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D203',4,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D204',4,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D205',4,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D206',4,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D207',4,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D208',4,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E201',5,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E202',5,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E203',5,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E204',5,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E205',5,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E206',5,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E207',5,7,0,'DISABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E208',5,8,0,'ENABLED' WHERE @resource_room_created=1;
+INSERT INTO study_room(name,room_type,building_floor_id,department_id,location_description,open_hour,close_hour,resource_status) SELECT '江湾图书馆 · 知行自习室','PUBLIC',(SELECT id FROM building_floor WHERE floor_label='4F' AND building_id=(SELECT id FROM building WHERE name='江湾图书馆' AND campus_id=(SELECT id FROM campus WHERE name='江湾校区'))),NULL,'中庭北侧',9,21,'ENABLED' WHERE NOT EXISTS (SELECT 1 FROM study_room WHERE name='江湾图书馆 · 知行自习室');
+SET @resource_room_created=ROW_COUNT();
+SET @resource_room_id=(SELECT MIN(id) FROM study_room WHERE name='江湾图书馆 · 知行自习室');
+INSERT INTO seat(study_room_id,seat_code,row_no,column_no,has_power,resource_status) SELECT @resource_room_id,'A401',1,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A402',1,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A403',1,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A404',1,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A405',1,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A406',1,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A407',1,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A408',1,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B401',2,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B402',2,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B403',2,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B404',2,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B405',2,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B406',2,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B407',2,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B408',2,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C401',3,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C402',3,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C403',3,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C404',3,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C405',3,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C406',3,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C407',3,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C408',3,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D401',4,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D402',4,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D403',4,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D404',4,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D405',4,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D406',4,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D407',4,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D408',4,8,0,'ENABLED' WHERE @resource_room_created=1;
+INSERT INTO study_room(name,room_type,building_floor_id,department_id,location_description,open_hour,close_hour,resource_status) SELECT '计算机学院 · 求索实验室','DEPARTMENT',(SELECT id FROM building_floor WHERE floor_label='2F' AND building_id=(SELECT id FROM building WHERE name='计算机学院教学楼（模拟）' AND campus_id=(SELECT id FROM campus WHERE name='邯郸校区'))),(SELECT id FROM department WHERE name='计算机科学技术学院'),'学院教学楼 201 室（模拟位置）',8,22,'ENABLED' WHERE NOT EXISTS (SELECT 1 FROM study_room WHERE name='计算机学院 · 求索实验室');
+SET @resource_room_created=ROW_COUNT();
+SET @resource_room_id=(SELECT MIN(id) FROM study_room WHERE name='计算机学院 · 求索实验室');
+INSERT INTO seat(study_room_id,seat_code,row_no,column_no,has_power,resource_status) SELECT @resource_room_id,'A01',1,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A02',1,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A03',1,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A04',1,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A05',1,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A06',1,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A07',1,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A08',1,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B01',2,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B02',2,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B03',2,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B04',2,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B05',2,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B06',2,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B07',2,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B08',2,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C01',3,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C02',3,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C03',3,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C04',3,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C05',3,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C06',3,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C07',3,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C08',3,8,0,'ENABLED' WHERE @resource_room_created=1;
+INSERT INTO study_room(name,room_type,building_floor_id,department_id,location_description,open_hour,close_hour,resource_status) SELECT '数学学院 · 致远自习室','DEPARTMENT',(SELECT id FROM building_floor WHERE floor_label='3F' AND building_id=(SELECT id FROM building WHERE name='数学学院教学楼' AND campus_id=(SELECT id FROM campus WHERE name='江湾校区'))),(SELECT id FROM department WHERE name='数学科学学院'),'学院教学楼 302 室（模拟位置）',8,22,'ENABLED' WHERE NOT EXISTS (SELECT 1 FROM study_room WHERE name='数学学院 · 致远自习室');
+SET @resource_room_created=ROW_COUNT();
+SET @resource_room_id=(SELECT MIN(id) FROM study_room WHERE name='数学学院 · 致远自习室');
+INSERT INTO seat(study_room_id,seat_code,row_no,column_no,has_power,resource_status) SELECT @resource_room_id,'A01',1,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A02',1,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A03',1,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A04',1,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A05',1,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A06',1,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A07',1,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A08',1,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B01',2,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B02',2,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B03',2,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B04',2,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B05',2,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B06',2,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B07',2,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B08',2,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C01',3,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C02',3,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C03',3,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C04',3,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C05',3,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C06',3,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C07',3,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C08',3,8,0,'ENABLED' WHERE @resource_room_created=1;
+INSERT INTO study_room(name,room_type,building_floor_id,department_id,location_description,open_hour,close_hour,resource_status) SELECT '理科图书馆 · 静思阅览室 · 1F','PUBLIC',(SELECT id FROM building_floor WHERE floor_label='1F' AND building_id=(SELECT id FROM building WHERE name='理科图书馆' AND campus_id=(SELECT id FROM campus WHERE name='邯郸校区'))),NULL,'1F 自习区（模拟位置）',8,22,'ENABLED' WHERE NOT EXISTS (SELECT 1 FROM study_room WHERE name='理科图书馆 · 静思阅览室 · 1F');
+SET @resource_room_created=ROW_COUNT();
+SET @resource_room_id=(SELECT MIN(id) FROM study_room WHERE name='理科图书馆 · 静思阅览室 · 1F');
+INSERT INTO seat(study_room_id,seat_code,row_no,column_no,has_power,resource_status) SELECT @resource_room_id,'A101',1,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A102',1,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A103',1,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A104',1,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A105',1,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A106',1,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A107',1,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A108',1,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B101',2,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B102',2,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B103',2,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B104',2,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B105',2,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B106',2,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B107',2,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B108',2,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C101',3,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C102',3,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C103',3,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C104',3,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C105',3,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C106',3,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C107',3,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C108',3,8,0,'ENABLED' WHERE @resource_room_created=1;
+INSERT INTO study_room(name,room_type,building_floor_id,department_id,location_description,open_hour,close_hour,resource_status) SELECT '理科图书馆 · 静思阅览室 · 2F','PUBLIC',(SELECT id FROM building_floor WHERE floor_label='2F' AND building_id=(SELECT id FROM building WHERE name='理科图书馆' AND campus_id=(SELECT id FROM campus WHERE name='邯郸校区'))),NULL,'2F 自习区（模拟位置）',8,22,'ENABLED' WHERE NOT EXISTS (SELECT 1 FROM study_room WHERE name='理科图书馆 · 静思阅览室 · 2F');
+SET @resource_room_created=ROW_COUNT();
+SET @resource_room_id=(SELECT MIN(id) FROM study_room WHERE name='理科图书馆 · 静思阅览室 · 2F');
+INSERT INTO seat(study_room_id,seat_code,row_no,column_no,has_power,resource_status) SELECT @resource_room_id,'A201',1,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A202',1,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A203',1,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A204',1,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A205',1,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A206',1,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A207',1,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A208',1,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B201',2,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B202',2,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B203',2,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B204',2,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B205',2,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B206',2,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B207',2,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B208',2,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C201',3,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C202',3,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C203',3,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C204',3,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C205',3,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C206',3,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C207',3,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C208',3,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D201',4,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D202',4,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D203',4,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D204',4,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D205',4,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D206',4,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D207',4,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D208',4,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E201',5,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E202',5,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E203',5,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E204',5,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E205',5,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E206',5,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E207',5,7,0,'DISABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E208',5,8,0,'ENABLED' WHERE @resource_room_created=1;
+INSERT INTO study_room(name,room_type,building_floor_id,department_id,location_description,open_hour,close_hour,resource_status) SELECT '文科图书馆 · 博雅自习室 · 1F','PUBLIC',(SELECT id FROM building_floor WHERE floor_label='1F' AND building_id=(SELECT id FROM building WHERE name='文科图书馆' AND campus_id=(SELECT id FROM campus WHERE name='邯郸校区'))),NULL,'1F 自习区（模拟位置）',8,22,'ENABLED' WHERE NOT EXISTS (SELECT 1 FROM study_room WHERE name='文科图书馆 · 博雅自习室 · 1F');
+SET @resource_room_created=ROW_COUNT();
+SET @resource_room_id=(SELECT MIN(id) FROM study_room WHERE name='文科图书馆 · 博雅自习室 · 1F');
+INSERT INTO seat(study_room_id,seat_code,row_no,column_no,has_power,resource_status) SELECT @resource_room_id,'A101',1,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A102',1,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A103',1,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A104',1,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A105',1,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A106',1,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A107',1,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A108',1,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B101',2,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B102',2,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B103',2,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B104',2,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B105',2,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B106',2,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B107',2,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B108',2,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C101',3,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C102',3,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C103',3,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C104',3,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C105',3,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C106',3,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C107',3,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C108',3,8,0,'ENABLED' WHERE @resource_room_created=1;
+INSERT INTO study_room(name,room_type,building_floor_id,department_id,location_description,open_hour,close_hour,resource_status) SELECT '文科图书馆 · 博雅自习室 · 3F','PUBLIC',(SELECT id FROM building_floor WHERE floor_label='3F' AND building_id=(SELECT id FROM building WHERE name='文科图书馆' AND campus_id=(SELECT id FROM campus WHERE name='邯郸校区'))),NULL,'3F 自习区（模拟位置）',8,22,'ENABLED' WHERE NOT EXISTS (SELECT 1 FROM study_room WHERE name='文科图书馆 · 博雅自习室 · 3F');
+SET @resource_room_created=ROW_COUNT();
+SET @resource_room_id=(SELECT MIN(id) FROM study_room WHERE name='文科图书馆 · 博雅自习室 · 3F');
+INSERT INTO seat(study_room_id,seat_code,row_no,column_no,has_power,resource_status) SELECT @resource_room_id,'A301',1,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A302',1,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A303',1,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A304',1,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A305',1,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A306',1,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A307',1,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A308',1,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B301',2,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B302',2,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B303',2,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B304',2,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B305',2,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B306',2,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B307',2,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B308',2,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C301',3,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C302',3,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C303',3,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C304',3,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C305',3,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C306',3,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C307',3,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C308',3,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D301',4,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D302',4,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D303',4,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D304',4,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D305',4,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D306',4,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D307',4,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D308',4,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E301',5,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E302',5,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E303',5,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E304',5,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E305',5,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E306',5,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E307',5,7,0,'DISABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E308',5,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'F301',6,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'F302',6,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'F303',6,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'F304',6,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'F305',6,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'F306',6,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'F307',6,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'F308',6,8,0,'ENABLED' WHERE @resource_room_created=1;
+INSERT INTO study_room(name,room_type,building_floor_id,department_id,location_description,open_hour,close_hour,resource_status) SELECT '江湾图书馆 · 知行自习室 · 1F','PUBLIC',(SELECT id FROM building_floor WHERE floor_label='1F' AND building_id=(SELECT id FROM building WHERE name='江湾图书馆' AND campus_id=(SELECT id FROM campus WHERE name='江湾校区'))),NULL,'1F 自习区（模拟位置）',9,21,'ENABLED' WHERE NOT EXISTS (SELECT 1 FROM study_room WHERE name='江湾图书馆 · 知行自习室 · 1F');
+SET @resource_room_created=ROW_COUNT();
+SET @resource_room_id=(SELECT MIN(id) FROM study_room WHERE name='江湾图书馆 · 知行自习室 · 1F');
+INSERT INTO seat(study_room_id,seat_code,row_no,column_no,has_power,resource_status) SELECT @resource_room_id,'A101',1,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A102',1,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A103',1,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A104',1,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A105',1,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A106',1,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A107',1,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A108',1,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B101',2,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B102',2,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B103',2,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B104',2,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B105',2,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B106',2,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B107',2,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B108',2,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C101',3,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C102',3,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C103',3,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C104',3,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C105',3,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C106',3,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C107',3,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C108',3,8,0,'ENABLED' WHERE @resource_room_created=1;
+INSERT INTO study_room(name,room_type,building_floor_id,department_id,location_description,open_hour,close_hour,resource_status) SELECT '江湾图书馆 · 知行自习室 · 2F','PUBLIC',(SELECT id FROM building_floor WHERE floor_label='2F' AND building_id=(SELECT id FROM building WHERE name='江湾图书馆' AND campus_id=(SELECT id FROM campus WHERE name='江湾校区'))),NULL,'2F 自习区（模拟位置）',9,21,'ENABLED' WHERE NOT EXISTS (SELECT 1 FROM study_room WHERE name='江湾图书馆 · 知行自习室 · 2F');
+SET @resource_room_created=ROW_COUNT();
+SET @resource_room_id=(SELECT MIN(id) FROM study_room WHERE name='江湾图书馆 · 知行自习室 · 2F');
+INSERT INTO seat(study_room_id,seat_code,row_no,column_no,has_power,resource_status) SELECT @resource_room_id,'A201',1,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A202',1,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A203',1,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A204',1,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A205',1,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A206',1,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A207',1,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A208',1,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B201',2,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B202',2,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B203',2,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B204',2,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B205',2,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B206',2,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B207',2,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B208',2,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C201',3,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C202',3,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C203',3,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C204',3,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C205',3,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C206',3,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C207',3,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C208',3,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D201',4,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D202',4,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D203',4,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D204',4,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D205',4,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D206',4,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D207',4,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D208',4,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E201',5,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E202',5,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E203',5,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E204',5,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E205',5,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E206',5,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E207',5,7,0,'DISABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E208',5,8,0,'ENABLED' WHERE @resource_room_created=1;
+INSERT INTO study_room(name,room_type,building_floor_id,department_id,location_description,open_hour,close_hour,resource_status) SELECT '江湾图书馆 · 知行自习室 · 3F','PUBLIC',(SELECT id FROM building_floor WHERE floor_label='3F' AND building_id=(SELECT id FROM building WHERE name='江湾图书馆' AND campus_id=(SELECT id FROM campus WHERE name='江湾校区'))),NULL,'3F 自习区（模拟位置）',9,21,'ENABLED' WHERE NOT EXISTS (SELECT 1 FROM study_room WHERE name='江湾图书馆 · 知行自习室 · 3F');
+SET @resource_room_created=ROW_COUNT();
+SET @resource_room_id=(SELECT MIN(id) FROM study_room WHERE name='江湾图书馆 · 知行自习室 · 3F');
+INSERT INTO seat(study_room_id,seat_code,row_no,column_no,has_power,resource_status) SELECT @resource_room_id,'A301',1,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A302',1,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A303',1,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A304',1,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A305',1,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A306',1,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A307',1,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'A308',1,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B301',2,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B302',2,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B303',2,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B304',2,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B305',2,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B306',2,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B307',2,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'B308',2,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C301',3,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C302',3,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C303',3,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C304',3,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C305',3,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C306',3,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C307',3,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'C308',3,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D301',4,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D302',4,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D303',4,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D304',4,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D305',4,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D306',4,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D307',4,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'D308',4,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E301',5,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E302',5,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E303',5,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E304',5,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E305',5,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E306',5,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E307',5,7,0,'DISABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'E308',5,8,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'F301',6,1,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'F302',6,2,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'F303',6,3,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'F304',6,4,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'F305',6,5,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'F306',6,6,1,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'F307',6,7,0,'ENABLED' WHERE @resource_room_created=1
+UNION ALL SELECT @resource_room_id,'F308',6,8,0,'ENABLED' WHERE @resource_room_created=1;
 COMMIT;

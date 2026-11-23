@@ -1,0 +1,175 @@
+{
+  "format": 1,
+  "description": "Owned data-control structures captured from their reviewed CREATE DDL on isolated MySQL 8; no rows or credentials.",
+  "tables": {
+    "delivery_bootstrap": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "account_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "created_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "login_name": {
+          "type": "varchar(32)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        },
+        "uk_delivery_bootstrap_account": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "account_id"
+        },
+        "uk_delivery_bootstrap_login": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "login_name"
+        }
+      },
+      "checks": {},
+      "foreignKeys": []
+    },
+    "delivery_legacy_admin": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "account_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "migrated_at": {
+          "type": "datetime(3)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        },
+        "uk_delivery_legacy_admin": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "account_id"
+        }
+      },
+      "checks": {},
+      "foreignKeys": []
+    },
+    "delivery_schema_history": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "checksum": {
+          "type": "char(64)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "ascii_bin",
+          "generation": ""
+        },
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "recorded_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "state": {
+          "type": "varchar(12)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "ascii_bin",
+          "generation": ""
+        },
+        "version_key": {
+          "type": "varchar(160)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "ascii_bin",
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        },
+        "uk_delivery_schema_version": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "version_key"
+        }
+      },
+      "checks": {
+        "ck_delivery_schema_state": {
+          "clause": "(`state` in (_utf8mb4\\'RUNNING\\',_utf8mb4\\'APPLIED\\'))",
+          "enforced": "YES"
+        }
+      },
+      "foreignKeys": []
+    }
+  }
+}

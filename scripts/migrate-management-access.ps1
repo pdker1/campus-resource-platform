@@ -51,6 +51,9 @@ function Normalize-AccessCheck([string]$Clause) {
 }
 $migration = Join-Path $PSScriptRoot 'sql/migrations/20261123-management-access.sql'
 $migrationSql = [System.IO.File]::ReadAllText($migration, [System.Text.Encoding]::UTF8)
+$bulkGrant = '(?s)INSERT IGNORE INTO management_account_role\(account_id,role_id\)\s*SELECT a\.id,r\.id FROM login_account a CROSS JOIN management_role r\s*WHERE a\.account_type=''ADMIN'' AND r\.code=''SYSTEM_ADMIN'' AND @bootstrap_management;'
+if (-not [regex]::IsMatch($migrationSql,$bulkGrant) -and -not $migrationSql.Contains('-- Catalog only. Existing or future ADMIN accounts are never implicitly promoted.')) { throw 'Unknown historical bootstrap shape; refusing implicit grants.' }
+$migrationSql = [regex]::Replace($migrationSql,$bulkGrant,'-- Existing ADMINs are never implicitly promoted; use the separate explicit bootstrap action.')
 foreach ($table in $tableSpecs.Keys) {
     $commentMatch = [regex]::Match($migrationSql, "(?s)CREATE TABLE IF NOT EXISTS $table \(.+?COMMENT='([^']+)';")
     if (-not $commentMatch.Success) { throw "Missing migration ownership marker for $table." }
@@ -102,7 +105,28 @@ try {
     $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
     $initialized = Invoke-AccessQuery "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA='$DatabaseName' AND TABLE_NAME IN ('login_account','operation_log','study_room');"
     if ([int]$initialized -ne 3) { throw 'Expected an initialized M1 database.' }
+    $existingTables = [int](Invoke-AccessQuery "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA='$DatabaseName' AND TABLE_NAME IN ('management_role','management_role_permission','management_account_role','management_account_room');")
+    $legacyPending = $false
+    if ([int](Invoke-AccessQuery "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA='$DatabaseName' AND TABLE_NAME='delivery_schema_history';") -eq 1) {
+        $legacyPending = [int](Invoke-AccessQuery "SELECT COUNT(*) FROM delivery_schema_history WHERE version_key='legacy-admins/m1/v1' AND state='RUNNING';") -eq 1
+    }
+    if ($existingTables -eq 0 -or $legacyPending) {
+        # The reviewed complete pre-RBAC model gets one durable ADMIN snapshot.
+        # The canonical forward migration resumes that snapshot after interrupted DDL.
+        $savedMysql = $env:MYSQL_EXE
+        $savedDatadir = $env:DELIVERY_EXPECTED_DATADIR
+        try {
+            $env:MYSQL_EXE = $MysqlExe
+            if (-not $env:DELIVERY_EXPECTED_DATADIR) { $env:DELIVERY_EXPECTED_DATADIR = [string](Invoke-AccessQuery 'SELECT @@datadir;') }
+            $canonical = @((Join-Path $PSScriptRoot 'delivery/manage-database.cjs'),'--module','m1','--database',$DatabaseName,'--action','upgrade','--source-root',(Split-Path -Parent $PSScriptRoot))
+            if ($Apply) { $canonical += '--apply' }
+            & node @canonical
+            if ($LASTEXITCODE -ne 0) { throw 'Canonical historical upgrade refused; inspect the explicit target. No administrator set is guessed.' }
+            return
+        } finally { $env:MYSQL_EXE = $savedMysql; $env:DELIVERY_EXPECTED_DATADIR = $savedDatadir }
+    }
     $existing = Assert-PresentAccessTables
+    if ($existing -lt 4 -and [long](Invoke-AccessQuery "SELECT COUNT(*) FROM login_account WHERE account_type='ADMIN';") -gt 0) { throw 'Partial legacy access catalog: historical administrator ownership must be diagnosed before upgrading.' }
     if ($existing -eq 4) {
         $roleCount = [long](Invoke-AccessQuery 'SELECT COUNT(*) FROM management_role;')
         $systemCount = [long](Invoke-AccessQuery "SELECT COUNT(*) FROM management_role WHERE code='SYSTEM_ADMIN' AND builtin=1 AND scope_type='ALL_ROOMS';")
@@ -111,7 +135,7 @@ try {
         if ($orphans -ne 0) { throw 'Existing access data contains invalid logical references; inspect before resuming.' }
     }
     if (-not $Apply) {
-        Write-Output "Preview passed for $DatabaseName at ${dbHost}:$dbPort. Use -Apply during the coordinated M1/M3 update. Existing ADMINs receive SYSTEM_ADMIN only at first bootstrap."
+        Write-Output "Preview passed for $DatabaseName at ${dbHost}:$dbPort. Use -Apply during the coordinated M1/M3 update. Existing grants are preserved; no ADMIN is implicitly promoted."
         return
     }
     Invoke-AccessQuery $migrationSql

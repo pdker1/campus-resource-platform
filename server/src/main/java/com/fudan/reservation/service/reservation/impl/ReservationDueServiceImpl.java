@@ -27,6 +27,8 @@ public class ReservationDueServiceImpl implements ReservationDueService {
             BookingNotificationService notifications,ViolationService violations,PlatformTransactionManager manager) {
         this.reservations=reservations;this.rooms=rooms;this.seats=seats;this.accounts=accounts;
         this.notifications=notifications;this.violations=violations;this.transactions=new TransactionTemplate(manager);
+        // The account lock serializes due nodes; reads after waiting must see the winner's notification facts.
+        this.transactions.setIsolationLevel(org.springframework.transaction.TransactionDefinition.ISOLATION_READ_COMMITTED);
     }
     public void catchUp(Instant now) {
         process(reservations.activeStudents(),now);

@@ -1,0 +1,1195 @@
+{
+  "schemaVersion": 1,
+  "businessBaselineCommit": "524ce61d9575b4d1ed932db1dbefde6faf3223b4",
+  "sourceInputs": [
+    ".gitea/workflows/delivery-ci.yaml",
+    "scripts/ci",
+    "scripts/delivery",
+    "deploy/ci",
+    "scripts/verify-database-delivery.cjs",
+    "scripts/verify-database-control-guards.cjs",
+    "scripts/verify-database-history-recovery.cjs",
+    "scripts/verify-delivery-bootstrap.cjs",
+    "scripts/verify-agent-m1-lifecycle.cjs",
+    "scripts/sql",
+    "scripts/initialize-database.ps1",
+    "scripts/migrate-management-access.ps1",
+    "server/src/main/java/com/fudan/reservation/service/reservation/impl/ReservationDueServiceImpl.java",
+    "server/src/test/java/com/fudan/reservation/AgentLifecycleIntegrationTest.java",
+    "server/src/test/java/com/fudan/reservation/AgentExistingRulesIntegrationTest.java",
+    "server/src/test/java/com/fudan/reservation/IsolatedIntegrationTestConfiguration.java",
+    "docs",
+    "README.md",
+    "deploy/README.md",
+    "deploy/local-integration/README.md",
+    "workflow/README.md",
+    "web/src/api/README.md",
+    "web/src/utils/README.md",
+    "web/src/views/admin/README.md",
+    "web/src/views/display/README.md",
+    "web/src/views/student/README.md",
+    "scripts/check-api-coverage.py",
+    "scripts/check-doc-links.py",
+    "plugins/campus-agent"
+  ],
+  "digestScope": "workspaceSha256 binds copied workspace bytes before Git clean conversion; gitBlobSha1 binds exact staged/committed content available for review. CI separately records actual checkout SHA256 for each input.",
+  "entries": [
+    {
+      "path": ".gitea/workflows/delivery-ci.yaml",
+      "workspaceSha256": "d984586314753bb822e633ddb41b9b5f1a8e82e98cffaf0e42f2007c22b9f635",
+      "gitBlobSha1": "806a9d6722767c492175f1ef51995ca506064678"
+    },
+    {
+      "path": "README.md",
+      "workspaceSha256": "1d4e6e6d69ca6037ddaef686ffc21441a9c17633328b86c6e275af6f6d97ba4d",
+      "gitBlobSha1": "2ca367e07ff7c7f9d22e05dcfc8951a0ee2034e5"
+    },
+    {
+      "path": "deploy/README.md",
+      "workspaceSha256": "eac78c48073b61e1c590d913f8b1783bf9393f01ece454c00cf7a0aa98882a21",
+      "gitBlobSha1": "6d3a0da3473cc4d098b147fdb2bb9abfebce4ad5"
+    },
+    {
+      "path": "deploy/ci/candidate-inputs.json",
+      "workspaceSha256": "075ec4203f8f3f4fdd240c725c73bb108ec433c9e0ff6d41e8fccd01f0cf9ff5",
+      "gitBlobSha1": "7eeac4cc0f13e0c89636cf76dfd2363d5da4c9ac"
+    },
+    {
+      "path": "deploy/ci/maven-settings.xml",
+      "workspaceSha256": "d62080b4220c15eebb7718ce577b388962a1a32b9f7bec48e8a6fbe73e230cc4",
+      "gitBlobSha1": "7560aabed68c857dc48f96460cdf78dfc2658970"
+    },
+    {
+      "path": "deploy/ci/platform-tools.lock.json",
+      "workspaceSha256": "3e5989270bbe9b1c78c8ff3a613db8dd6c1ab6c8c0296468541b7bc08db6663e",
+      "gitBlobSha1": "77e67f87d420995b883f43082a3f112c6f401236"
+    },
+    {
+      "path": "deploy/local-integration/README.md",
+      "workspaceSha256": "e15aa6d40cd19e763a03e0a84807018fbda84408273399d0253f7c227d0d9b21",
+      "gitBlobSha1": "51f3a26c805fbada2a84d050669de432c4479327"
+    },
+    {
+      "path": "docs/README.md",
+      "workspaceSha256": "18fe56aa35ddd93276472953b210966de2271a1163eb4ac15ea9a5f49c92a279",
+      "gitBlobSha1": "b3c5827c376a508538558f90a708d4696aad45e6"
+    },
+    {
+      "path": "docs/Requirement/会话业务代理/会话业务代理-需求文档.md",
+      "workspaceSha256": "d3cdccb1c142c9258bdc2b323957756c01c734c53ced00dae06ed374183dfe54",
+      "gitBlobSha1": "257512ff3e4caa051dcf799c99e829cf5d717004"
+    },
+    {
+      "path": "docs/Requirement/公共规则/公共规则-需求文档.md",
+      "workspaceSha256": "a98adc075797d98288a1673032cf28a95f9799807c393717da8f614029162bfb",
+      "gitBlobSha1": "2953ec2aad6e38478981dbff4fd4b4ecd29cc505"
+    },
+    {
+      "path": "docs/Requirement/复旦大学预约系统-需求文档.md",
+      "workspaceSha256": "fb37ec9b06cec82b55d2cf0fc5337e43356c02e7708ace39b172c6da03645b9c",
+      "gitBlobSha1": "7e1a89af2f6e223e22be8d078ebb36e053a177f6"
+    },
+    {
+      "path": "docs/Requirement/故障报修/故障报修-需求文档.md",
+      "workspaceSha256": "22c365eab94122718ca948709b22975483a1cc22444eb59a745609b58f5a5a7b",
+      "gitBlobSha1": "e499ede43cfc3b282104f82ddf257670534e5f32"
+    },
+    {
+      "path": "docs/Requirement/整教室预约/整教室预约-需求文档.md",
+      "workspaceSha256": "731885a58da8d907ff045b6631e2e8d7f91d48c05154120b0d9f28e84630d133",
+      "gitBlobSha1": "2ddc3a8fbbda61b4454c84a9f4dd9fe132e81485"
+    },
+    {
+      "path": "docs/Requirement/模拟邮件通知/模拟邮件通知-需求文档.md",
+      "workspaceSha256": "f5a8d04bfe38af4daf8c7e10bada7fe328ac67e1fdad004ff82be7cc4a6e4b25",
+      "gitBlobSha1": "ffe922acf930a8135c2bb56f69493afeede73fde"
+    },
+    {
+      "path": "docs/Requirement/管理操作记录/管理操作记录-需求文档.md",
+      "workspaceSha256": "a5b276ee8426e316722102d4d9fceff52fc40e3a0ca821087c9b90953b5f9223",
+      "gitBlobSha1": "ab8bdb8b7d3bfff49643ea7acd10aaecf742ad6e"
+    },
+    {
+      "path": "docs/Requirement/自习资源/自习资源-需求文档.md",
+      "workspaceSha256": "0d45b8ad129c1ec72d5ed1160e2092a6b4e939ae15f7fb901655cc35730cbc72",
+      "gitBlobSha1": "dffcb5dca7b87090c0b57b5220b9f6eddf34191f"
+    },
+    {
+      "path": "docs/Requirement/账号与学生资格/账号与学生资格-需求文档.md",
+      "workspaceSha256": "a01f394a8353142f97bc392634d1610d956cd74bd3d158b6e9a6216f9916afb2",
+      "gitBlobSha1": "5b31a3687ddbc8228c139aefb27fd2135d836f67"
+    },
+    {
+      "path": "docs/Requirement/运营统计/运营统计-需求文档.md",
+      "workspaceSha256": "4c38d8f9b49c256215cae010cd125b9812b5b10930c4c1fb227cfea75cdbf559",
+      "gitBlobSha1": "acddddcd73212ebdcebf87785d36bf8eb763ddaf"
+    },
+    {
+      "path": "docs/Requirement/违约与停约/违约与停约-需求文档.md",
+      "workspaceSha256": "c9c0adc7640401dbe904bd8536d8e55e8ce263f2743f126dd7713b5b35664ba6",
+      "gitBlobSha1": "e22420787df0640de4bfb980fc7af23a34b46ad6"
+    },
+    {
+      "path": "docs/Requirement/预约与履约/预约与履约-需求文档.md",
+      "workspaceSha256": "c5550b2beda17147310741f72fcc93722286fd383ef7ea185c34ce6819c8893e",
+      "gitBlobSha1": "902a97626822958772f68aac6342dea5e215694b"
+    },
+    {
+      "path": "docs/delivery/README.md",
+      "workspaceSha256": "45557af604abd8fb90e09107a56bf453ff3aa4e5aafa842caab4252b6614b940",
+      "gitBlobSha1": "9f90b5ee952df16017e7eb8703a37f58fe221b6c"
+    },
+    {
+      "path": "docs/delivery/任务书对照.md",
+      "workspaceSha256": "3884740884fb15334423fa680d498ffc1c3170bdfb9cf5ec403f60233a8be395",
+      "gitBlobSha1": "29b29beb1e4d9bfbfab584ed62b8e06a54660621"
+    },
+    {
+      "path": "docs/delivery/伦理与个人论文.md",
+      "workspaceSha256": "c6b6c27d12c3d605634b85dc7695129ee3fe1dd1e29dde1f5a48e16bca593950",
+      "gitBlobSha1": "6038b611bd3f509cc3c25250cac86142e0722484"
+    },
+    {
+      "path": "docs/delivery/期末演示.md",
+      "workspaceSha256": "93d436c64f60ff5eb86cd448fa50bba8a6574c95da6a224bb6835a3e6c2d44a2",
+      "gitBlobSha1": "7c05709ec16bddfe73928e32c25719474468768f"
+    },
+    {
+      "path": "docs/delivery/阶段评审.md",
+      "workspaceSha256": "f3b84e0351f36f8666e90775f4f96bb849966083aaf4a92182bf20f722a1d53c",
+      "gitBlobSha1": "d80648ddddc4d3283cb4141669c85bb3d4f426a6"
+    },
+    {
+      "path": "docs/design/01.功能模块梳理.md",
+      "workspaceSha256": "ef30779dafe0a6536d73ea3943a0ab25a321b8b13076f1aeb56c621f6afcd5b9",
+      "gitBlobSha1": "30513d8fb591efb114bd22ce3c62fedef01ab059"
+    },
+    {
+      "path": "docs/design/02.整体架构设计.md",
+      "workspaceSha256": "8563300cbb7903715dbe31f2c3d30fb2290df3958a314d2e65bad4efbbe5f28d",
+      "gitBlobSha1": "3eb58e1cb7182a88079b643903cec15c82d2daf1"
+    },
+    {
+      "path": "docs/design/03.数据库设计.md",
+      "workspaceSha256": "ee90ab7f3d444400f7cd7b8d6e97e46ee9c316f3220de9095a1df7b0d4e9ef82",
+      "gitBlobSha1": "b47cd83f3e3a37ee5d6e14bcc483659b421d9d1b"
+    },
+    {
+      "path": "docs/design/04.API接口设计.md",
+      "workspaceSha256": "acd858b70b026a7dc94ef2392c6ff118b667991dc03e62f8840a6cf3b5fac94b",
+      "gitBlobSha1": "90c348daadcd84966deef9253ab0c510a5f4748b"
+    },
+    {
+      "path": "docs/design/05.设计方案评审结果.md",
+      "workspaceSha256": "b2eae108ea04218618aba36489ac4c5b583790061d3225e71509ac594f1fd5f3",
+      "gitBlobSha1": "0a40d89a501766c40b602546c2b5468ebea932d3"
+    },
+    {
+      "path": "docs/design/M1座位/业务规则.md",
+      "workspaceSha256": "3066d5e5bb2880ef9022e2938a91a70282ba4889624ca902b4141746f7cf185d",
+      "gitBlobSha1": "94aa753950524b37e1c38f9cd3495224cc9669a3"
+    },
+    {
+      "path": "docs/design/M1座位/事务与履约.md",
+      "workspaceSha256": "6b62d9a4db3f1bcc85d08dc02c29f6e307a4d1d0d94033ff74804f9186c95e54",
+      "gitBlobSha1": "13789be233939f777eb88f76e4417d78c7028a63"
+    },
+    {
+      "path": "docs/design/M1座位/并发与恢复.md",
+      "workspaceSha256": "01f92753434c311db0c28671b134b9595178167d36a2acdbe55948515e26d5e0",
+      "gitBlobSha1": "e12dc4813a8e3e249d637efc1d4bf1678feb740c"
+    },
+    {
+      "path": "docs/design/M1座位/排查与回归.md",
+      "workspaceSha256": "b6bdeb05980f7484815ffdcd72f71a07eb91473786655c91f77461e5c2a0028b",
+      "gitBlobSha1": "56e7d6241c44510227f9b9a52d121c0f755a6c4e"
+    },
+    {
+      "path": "docs/design/M1座位/统计与事实.md",
+      "workspaceSha256": "e16f17617fc500ad0df49762b0a1108a39f5a7a8215811fc3e12974ae2da62b1",
+      "gitBlobSha1": "86c29f0dc04e0d19a373275c10f29ab1d3da7d1c"
+    },
+    {
+      "path": "docs/design/M1座位/违约与统计API.md",
+      "workspaceSha256": "e29ced34cfaad242c52b8980945a80d19ee532aaa69b3945cb1b666ab149296c",
+      "gitBlobSha1": "bafc0ee238970d33b1bae5f0871ca02dc57fd6f0"
+    },
+    {
+      "path": "docs/design/M1座位/预约与签到API.md",
+      "workspaceSha256": "d199d7e676ecb85747c3c0221491780aea948ca6b23c789be8cc0884f7606426",
+      "gitBlobSha1": "62fa0126eb46cefc2bd9d3cf9460d3fe5837e273"
+    },
+    {
+      "path": "docs/design/M1座位/预约与违约数据.md",
+      "workspaceSha256": "aed991f36606e0eae71b1b7969406e6b604c93da2ab76ac73201959fc42a0180",
+      "gitBlobSha1": "9c633e91112fd102eb817236906ba3bfad2c2579"
+    },
+    {
+      "path": "docs/design/M2整室/整室资格与占用API.md",
+      "workspaceSha256": "7e7e019b494a1c1768a9166c8773f78df2e33e79769ad28eb46e26a5542243bd",
+      "gitBlobSha1": "f9286d693c6afa2fb53d4b83ba5e82310ccdbcef"
+    },
+    {
+      "path": "docs/design/M2整室/申请与审批API.md",
+      "workspaceSha256": "44a181fb24dd75793e42fc21d8b25800c8142a570599d7580c51c9a067aec109",
+      "gitBlobSha1": "0089f2ce51b53f1f3c39b6c400977cda1e93aaea"
+    },
+    {
+      "path": "docs/design/M2整室/资格与来源数据.md",
+      "workspaceSha256": "e19ad7294998e7a9dff52338ea757553a210b58934132da517e0fcb3099ef9d7",
+      "gitBlobSha1": "bed8ffc7525819541fe8ae8321793f25b785bde9"
+    },
+    {
+      "path": "docs/design/M3报修/工单状态与评价.md",
+      "workspaceSha256": "3d0191927f855b87f3a02c1d1a85aec5f9ce6350745d7ae35b4c7c66d1375802",
+      "gitBlobSha1": "5e580eeb6dbe78437454a31e34dfa7687ed172b8"
+    },
+    {
+      "path": "docs/design/M3报修/派单候选API.md",
+      "workspaceSha256": "7925734f4416e516fa7ae157f7c7af78b5d074913be5afd63d8a96e325330625",
+      "gitBlobSha1": "afb0d7e98a3ed87a45d79abf995d5382d8c7b981"
+    },
+    {
+      "path": "docs/design/M3报修/维修执行授权数据.md",
+      "workspaceSha256": "27c947ed65d3d9079196dbe7b76696455506ef30a68de255fb6988cd72f0b9dd",
+      "gitBlobSha1": "1f579401d1f6b9b7a725a761b66ebe1244681554"
+    },
+    {
+      "path": "docs/design/README.md",
+      "workspaceSha256": "209ba0606208e0dc0d19d783ea2698bd43167bc8d6f1b46603403ea2c190f6e9",
+      "gitBlobSha1": "a89c10c0d70d4cf04bf06cb28d93614316dbd466"
+    },
+    {
+      "path": "docs/design/公共层/业务职责.md",
+      "workspaceSha256": "683348055fa3ab69bc46821e1007dada4ccf160a32eec14912a15d3ac01b461a",
+      "gitBlobSha1": "83b974c8492597ed56bc2058f3420a391c00b291"
+    },
+    {
+      "path": "docs/design/公共层/密码与恢复事务.md",
+      "workspaceSha256": "787fc1757029884b8e548ad0fc0de2726b9266d751b93250ef67a25331126a7c",
+      "gitBlobSha1": "a7df8f13a6d33eb4e56cc8a48b69ad7c8f101545"
+    },
+    {
+      "path": "docs/design/公共层/授权与响应模型.md",
+      "workspaceSha256": "38e6b3c852eb1915617748e4d2dfda355e97cb1347868ff2d12e658501b051c8",
+      "gitBlobSha1": "ab7f77fd0ec9f803b45a7d5ac8b850e55cd80d57"
+    },
+    {
+      "path": "docs/design/公共层/空间与座位API.md",
+      "workspaceSha256": "f99f4ee6cfdecf56a5a1ab51ba1cadafc7d1f163ad1537c7907a1bbf4821e019",
+      "gitBlobSha1": "a95e7ed476f5c268856e9d6a9523c959e35ceb9a"
+    },
+    {
+      "path": "docs/design/公共层/账号与授权数据.md",
+      "workspaceSha256": "c524674431eaa6fa6ad3e0390c1f42d7a08488c7352614c49f694554247ca1b3",
+      "gitBlobSha1": "9705eb33895aa21b4de3ed1105e0cf6918462637"
+    },
+    {
+      "path": "docs/design/公共层/账号与管理API.md",
+      "workspaceSha256": "f2af1db3165d6bc6de2adc41ba07e733679e8d32afed8818ec7a51f23bda7d31",
+      "gitBlobSha1": "4d032a81777441db4b13ca93bdf8cfa02ada057c"
+    },
+    {
+      "path": "docs/design/公共层/资源与字典数据.md",
+      "workspaceSha256": "3e85b78d2ff07f362819c3ec69c8d8d6ac4e17d9380da66a912e3f83e1284eb2",
+      "gitBlobSha1": "38fc233058fc898ceeb5e0f54435a8323792aa16"
+    },
+    {
+      "path": "docs/design/公共层/身份与安全.md",
+      "workspaceSha256": "db5633eeb2917ffc04fc2afaeca891188150b7e6ca897c9a5381d98b855b3df5",
+      "gitBlobSha1": "2b19f8693ab6faf6fadf4a30a62fb90699b8250d"
+    },
+    {
+      "path": "docs/design/公共层/通知与审计API.md",
+      "workspaceSha256": "91fd5c18fd50b5801468477e41bdca37a6ae935269f5e41db0b8b47b3eecce13",
+      "gitBlobSha1": "a8850b5a573c7f221904fedf61c130cdbef45942"
+    },
+    {
+      "path": "docs/design/公共层/通知与审计数据.md",
+      "workspaceSha256": "3986c719ab0735abf6f4076ebb0c3abc86d5932a9d75e7100d622625f4f24b07",
+      "gitBlobSha1": "889defce0d3414a256db7f704de160c3d6beba3d"
+    },
+    {
+      "path": "docs/design/决策/D公共层归属.md",
+      "workspaceSha256": "e6b892e01fd4e6572e3b43b0899b29da8f2bc40ff452c64f911dee667f346015",
+      "gitBlobSha1": "93387afc0d647dbaf28eee078daa8f793d2abddc"
+    },
+    {
+      "path": "docs/design/决策/初期功能确认.md",
+      "workspaceSha256": "244a276204d38bfe94d7421679d845b7284e0d3790a914d85beedf82c55252f7",
+      "gitBlobSha1": "a511fcb5c299844d40223e3ef4a9cb8f7752240f"
+    },
+    {
+      "path": "docs/design/决策/初期架构评估.md",
+      "workspaceSha256": "ce36ce2240768120b16f3ca82cdfa60e22dc7ad550144f0c28be23cb72892b44",
+      "gitBlobSha1": "2401cff590a488453d899fa600dd6e2858af1c2d"
+    },
+    {
+      "path": "docs/design/决策/初期设计评审.md",
+      "workspaceSha256": "14345cb5637a9efedb2379fefd16546df5c34584cb58f556af71eba0ff733469",
+      "gitBlobSha1": "d39cb6e40799674f20b4257d6b9f90d6e0dff283"
+    },
+    {
+      "path": "docs/design/决策/数据初始化历史.md",
+      "workspaceSha256": "4130cb87fab3f8413283882a8d4acd5d02ca379692ce604e73a0bcacbaca4434",
+      "gitBlobSha1": "8949f9df31d06e88f9f1827a054b1d73e7276efd"
+    },
+    {
+      "path": "docs/design/决策/架构实施历史.md",
+      "workspaceSha256": "d16ebe7bb4e7ca37b85adeb7682ab5414cddf26154687f0d9bad76551f4d6f11",
+      "gitBlobSha1": "fb10f1649a2bacb5dc264145954c010a2e724a04"
+    },
+    {
+      "path": "docs/design/决策/设计确认与修订.md",
+      "workspaceSha256": "90acf6270d8c23bce374a685a977f3ebdd05b538634b4b3f7d38078aca4d6d34",
+      "gitBlobSha1": "614517d2c0269ca138f1d8b787a039864c0cb760"
+    },
+    {
+      "path": "docs/design/架构/API通用契约.md",
+      "workspaceSha256": "d53b91185f6ec52dd3a94c9269352db2b94f40e41fe0b62987fa1583e63dd85b",
+      "gitBlobSha1": "0661e07bba5821cbe8d2a72df2210d9ec6fe917e"
+    },
+    {
+      "path": "docs/design/架构/业务图与范围.md",
+      "workspaceSha256": "1b76aa30a69ca31258ab04195c2168fef816f8bd09c89e4d0b2d98bb8a2de210",
+      "gitBlobSha1": "3011bdc00dc1052c52d76bcf025282227a86c5a4"
+    },
+    {
+      "path": "docs/design/架构/依赖与运行参数.md",
+      "workspaceSha256": "50a328abeec886186149af8db5edcfa773a82feb501f9f0af00213870e3920af",
+      "gitBlobSha1": "b14d9ac8112cf0b74fe746d4976a834a27077d39"
+    },
+    {
+      "path": "docs/design/架构/存储关系与完整性.md",
+      "workspaceSha256": "3a6f507c604f1dd77ab198f5760743d6f9c817c4778c26eb0a82da7c1ac7338d",
+      "gitBlobSha1": "7707034e04e208edeb0953c66c377ac20d8b2f38"
+    },
+    {
+      "path": "docs/design/架构/工程结构.md",
+      "workspaceSha256": "d0520153163f39169294dce86674e3aaff28933cac15336fea2a3f09eac79bc2",
+      "gitBlobSha1": "f368e0481f3c6c7cb98ac339adfcc09265ed8656"
+    },
+    {
+      "path": "docs/design/架构/技术与部署.md",
+      "workspaceSha256": "2c0b53857d6cf4a9ea94d4b1d6ec1e1795e47874795d98abcb823e4d8d348c5b",
+      "gitBlobSha1": "6567691b3d946cfb2f995700d13ab6c740ad3ab0"
+    },
+    {
+      "path": "docs/design/架构/服务与协作.md",
+      "workspaceSha256": "4b08a3cc17f9365188fea1ec841a2f98cbb90a91697613b35077c141578135b7",
+      "gitBlobSha1": "acff130a1144464fe4af7efaee64fd418c90b6ea"
+    },
+    {
+      "path": "docs/design/架构/枚举与配置.md",
+      "workspaceSha256": "feb099fd5ffccacf405d6db7a5578116ebc3edd607883f40180286725c2d585a",
+      "gitBlobSha1": "a455abfe4732a5877f37f309ca5afad889d6585d"
+    },
+    {
+      "path": "docs/development/01.登录与账号安全.md",
+      "workspaceSha256": "ddf9e7ce5c38c61bec4d807c9657a499b72fc52e1652f9c86905a690c6d3c301",
+      "gitBlobSha1": "7a0d0ec0a8caabc8ffe7e9acd1ca659865127c8e"
+    },
+    {
+      "path": "docs/development/02.自习资源基础.md",
+      "workspaceSha256": "72c3631b71947e5a485c5a99fe81c2848bbda63fdfb3d5ac8675dfb59cb80dcf",
+      "gitBlobSha1": "cbb31c0ebdb77e15981e835dde900b165d86e4f7"
+    },
+    {
+      "path": "docs/development/03.学生管理基础.md",
+      "workspaceSha256": "a5f3d70dc79b38805591f2254b55b5f2bc1de899828a44c927182caca1912600",
+      "gitBlobSha1": "c86a3549af8bedbf5db1ffd80aac81049fddd249"
+    },
+    {
+      "path": "docs/development/04.预约与履约闭环.md",
+      "workspaceSha256": "dbb86dc8f7cbdc2ee7aafd17df6fb51f4b642e9190355269b09af7f4e34436f4",
+      "gitBlobSha1": "1c6a01d19f2868a8e2e6ff6f8fe35ddb30115e91"
+    },
+    {
+      "path": "docs/development/05.管理联动与违约处理.md",
+      "workspaceSha256": "7193c2c9eda9f688633a3e3163d4d1732bb75ff19f214dfa5fee5a055e98654c",
+      "gitBlobSha1": "890a6dba5a007fe5ab49dcc2fc08f8351a6d9c01"
+    },
+    {
+      "path": "docs/development/06.运营统计.md",
+      "workspaceSha256": "0ed6da8bfab7c6aae43874d9113160353014035aa62726de6c567f594bfc802c",
+      "gitBlobSha1": "7846cf7db3eacaa7dc67c2b9e43c9141640bf021"
+    },
+    {
+      "path": "docs/development/07.联调验收与交付.md",
+      "workspaceSha256": "f696dff2644efbf507540d394e13127f8314bec1f977c718cd8b27994d97c3bf",
+      "gitBlobSha1": "f5110ffafc171cc7f61d4122e701d3bbde475f0d"
+    },
+    {
+      "path": "docs/development/08.M3维修联动.md",
+      "workspaceSha256": "074e4a5063d67306508db0426e5a64ae3d05a137e9d28d60a79d12077c082ba6",
+      "gitBlobSha1": "a4f63175f9ac511d53132e2ba7569b7497f68bde"
+    },
+    {
+      "path": "docs/development/09.全局单笔预约上限.md",
+      "workspaceSha256": "5573119a6674f33e672da7bd1a92179beec854db35f4e452a1868147ff6cce7b",
+      "gitBlobSha1": "cbc4ef9dbd72b5b4cc77e99c2d350f764558a11b"
+    },
+    {
+      "path": "docs/development/10.管理角色与教室授权.md",
+      "workspaceSha256": "80a6d56cc26c5797dfea763ce074d9fa7b9f3cf01fa174d723f4c15ec0c3c39f",
+      "gitBlobSha1": "103aea7bcf62e64b2df2cd1668e9f4c00e04c1d6"
+    },
+    {
+      "path": "docs/development/11.预约邮件真实投递.md",
+      "workspaceSha256": "2f6b3a5efdd0331c823f54f45adb8333abf19f33685eca149d66e39b79437eb1",
+      "gitBlobSha1": "388185c501dbd2294b49531cbab17e9293f93562"
+    },
+    {
+      "path": "docs/development/12.M2整教室预约.md",
+      "workspaceSha256": "d9517a666c144355beebc9d67ad729452f978e8f86da50d731af3e6fe4457764",
+      "gitBlobSha1": "88b33d960ae9f66e78b016c77678277bed70ea08"
+    },
+    {
+      "path": "docs/development/13.M3派单超时与评价.md",
+      "workspaceSha256": "4b53a488d0ca5e5030d5beab18d2e86e8127fee841a7b04b64b424df82f0963f",
+      "gitBlobSha1": "f2c2db7656471ccd3e58628d43aeae3105d9974e"
+    },
+    {
+      "path": "docs/development/M1座位/04.预约与履约闭环.md",
+      "workspaceSha256": "e7e28013038e4bc9ff9078d2b17fbcfc920e7aa24d80b6607c26814d1ded46f6",
+      "gitBlobSha1": "4e5419a203d8789abbcc77f1d88048cf9bb8ac8b"
+    },
+    {
+      "path": "docs/development/M1座位/05.管理联动与违约处理.md",
+      "workspaceSha256": "64af121a7641b87a55ad9e876933bde035a001fee3fc7060610131f10cca8633",
+      "gitBlobSha1": "a54120f126d02c31bbd88dcbb6ef66b542f58591"
+    },
+    {
+      "path": "docs/development/M1座位/06.运营统计.md",
+      "workspaceSha256": "4e8e05921390528cea088163c2a3d18be4860ddc336c4d9ca6a26577d8983659",
+      "gitBlobSha1": "52b3ff03c3c07fff7e819f5e5673e1c29cc1f0f9"
+    },
+    {
+      "path": "docs/development/M1座位/09.全局单笔预约上限.md",
+      "workspaceSha256": "3941d344cd763a5f310ad392c8f2ba62a1ddb1fe55a659ff07c7b6b76be11dba",
+      "gitBlobSha1": "0ca4676133b5d08414b880208d142b23c4b29117"
+    },
+    {
+      "path": "docs/development/M1座位/统计演示数据.md",
+      "workspaceSha256": "8ee5e466b5923665c16eb48429553e1606a6fceb4a8ba38052a521781befb0b6",
+      "gitBlobSha1": "f6fa961b6b0994e8dc78973c3076ce1d6f72f95c"
+    },
+    {
+      "path": "docs/development/M2整室/12.M2整教室预约.md",
+      "workspaceSha256": "42e9df9de9d8407efc4b8df59d9ab942af859e1c2d748417fd06ac5c49632caa",
+      "gitBlobSha1": "652d701caaf23dcc0d70fca95931da78fe7a1688"
+    },
+    {
+      "path": "docs/development/M3报修/08.M3维修联动.md",
+      "workspaceSha256": "104da3ced6f4e0c9ff37c6a9a523e0bc0f48966c93ac877cfb6fee157c104cce",
+      "gitBlobSha1": "ff7d81d5b7c1eb907727cba0320259562060e7f9"
+    },
+    {
+      "path": "docs/development/M3报修/13.M3派单超时与评价.md",
+      "workspaceSha256": "2c22af8779917ba8b35da7dccf5f15e93c2c066000ed632c17e4b21a2a904100",
+      "gitBlobSha1": "31bbd97071f182fc19fa718c9f20db19cec8aa8e"
+    },
+    {
+      "path": "docs/development/README.md",
+      "workspaceSha256": "bd863717ef871e5cbb23e7f03302e582ca60da28eb8c95276e82ba2cfe62f27e",
+      "gitBlobSha1": "d4167c02dbb8a15a9696ba1c5eef894c013f6c30"
+    },
+    {
+      "path": "docs/development/业务代理/会话业务代理.md",
+      "workspaceSha256": "8be19700e491d918d1acdc8f541548d08e1c9188ca8a94cb91bf44cf947e0e3b",
+      "gitBlobSha1": "e34f77635876dd65dfff562ecb185ae8c152dad1"
+    },
+    {
+      "path": "docs/development/公共层/01.登录与账号安全.md",
+      "workspaceSha256": "94ba5ac1a287eb2f7793d18c264078c3d91ca4da69b550b1bb42a722619caf55",
+      "gitBlobSha1": "662eca883d107bc10823b4319aa8c8ff8f6c38f7"
+    },
+    {
+      "path": "docs/development/公共层/02.自习资源基础.md",
+      "workspaceSha256": "62c5b507797d143be4e3f26e4d09e11cc2fe2f2bacb5282bade3e83daac07eec",
+      "gitBlobSha1": "3bd35870e6e9df39de5cdcf1e6accc63ec38a15c"
+    },
+    {
+      "path": "docs/development/公共层/03.学生管理基础.md",
+      "workspaceSha256": "113b22a0b5612ea9db9d7628b91092bdc45a88cd5f3125788117df67bfbe111b",
+      "gitBlobSha1": "9b268d3808a3e9896cbf04296ea063b4011013a9"
+    },
+    {
+      "path": "docs/development/公共层/10.管理角色与教室授权.md",
+      "workspaceSha256": "11e1d33463556e3c9d345dfcb2051da8e47c02ceec3c9987ffa65cd14c755acc",
+      "gitBlobSha1": "537f520febab582074ff03fb4473924f5b81a76f"
+    },
+    {
+      "path": "docs/development/公共层/11.预约邮件真实投递.md",
+      "workspaceSha256": "aa3e486a3a146786024f4fc5c368d42f64bf96981ec30a8b8366fa35919873af",
+      "gitBlobSha1": "3f3b23b1f3b0ec93bf661e01c012206fda952d35"
+    },
+    {
+      "path": "docs/development/公共层/院系字典同步.md",
+      "workspaceSha256": "6bb77693d5ca62680d101bb59903cf3a9bb25f580b83c660c632aee4182975bd",
+      "gitBlobSha1": "01ebf08086df0eddfe7d9b34cadeff151391624e"
+    },
+    {
+      "path": "docs/development/公共层/院系空间位置对齐.md",
+      "workspaceSha256": "17f7204931ea8ce8febddc42a80687bed6366db396179825985e8d6e269aae70",
+      "gitBlobSha1": "f0697c59fb813dd22fefd8228befc5229aa8d9f8"
+    },
+    {
+      "path": "docs/development/工程交付/02.独立环境发布与回退.md",
+      "workspaceSha256": "7917fc9df3ae42cf5279d1c2213cc3aa28fcb434abd9c694429eaec01373f913",
+      "gitBlobSha1": "6b8fdce8829b0e964464fbdcc8a1cfe40b9b7d81"
+    },
+    {
+      "path": "docs/development/工程交付/07.联调验收与交付.md",
+      "workspaceSha256": "25c97042e6a7653355efc853213a390857b3e495dbdf25bc0dd1d2a56b6c8946",
+      "gitBlobSha1": "21cf3fc68e2f28ba0c82151f9da225af22a7877b"
+    },
+    {
+      "path": "docs/development/工程交付/14.本机Git平台与交付流水线.md",
+      "workspaceSha256": "62e0cc4e7c1a1cdab5b93d0a02284de28403f332a89022766ca2d3f919b5df68",
+      "gitBlobSha1": "bb09b22549bcf44f7078ca124c7e390e18ccc6bb"
+    },
+    {
+      "path": "docs/development/工程交付/数据初始化与版本演进.md",
+      "workspaceSha256": "57b2cacdc69b0772d2a7443302327866a0dabd4ce6f9d107534fa7b8b08b09c1",
+      "gitBlobSha1": "04d87d05257b0844afda77e975399eb7309ae519"
+    },
+    {
+      "path": "docs/development/工程交付/界面原型对齐.md",
+      "workspaceSha256": "7405205a685529d6df4f76356c9d6f0b338382ee6d23bde3a68fdd9a2c2a4c0c",
+      "gitBlobSha1": "001e3c552aa7aa0154ad13f2b19306d9a5827822"
+    },
+    {
+      "path": "docs/development/界面原型对齐.md",
+      "workspaceSha256": "11c265a69cb3f021ce9365c223bbf05a1568fd0e3d32a57264a97d6728e5fe88",
+      "gitBlobSha1": "1cba2ef45e17366646cf6ffbe189d365cdee99ed"
+    },
+    {
+      "path": "docs/development/统计演示数据.md",
+      "workspaceSha256": "e7abc2b27dbde50cda063eb4f660df53d666cbdcc7a18351a2c026d716964d1d",
+      "gitBlobSha1": "510e9cbf4d675b9bf452000673d99b8ed4d43c4a"
+    },
+    {
+      "path": "docs/development/院系字典同步.md",
+      "workspaceSha256": "15fa6e125685cfb8690c97305f95e2511f78f7ed74d0e254c52e8ae725400520",
+      "gitBlobSha1": "8a30e12e0745043118486eb6e739b93c28933509"
+    },
+    {
+      "path": "docs/development/院系空间位置对齐.md",
+      "workspaceSha256": "bf411442ca77b302e362e7aecd5fec7b0e8713df927596c629db8f18b51269e5",
+      "gitBlobSha1": "f548e6fac4da3130a38229cd68ca8eb9233f39d1"
+    },
+    {
+      "path": "docs/rules/api-rules.md",
+      "workspaceSha256": "3d83b41ec05ca7f059213575fef45e0104a5e2777653b57b9457e0a6ff9032bc",
+      "gitBlobSha1": "8e8b64192ca4b91fe7062a7464c654d5e0ffebad"
+    },
+    {
+      "path": "docs/rules/database-rules.md",
+      "workspaceSha256": "18e2546f237675f42b8245878d88afe0df3ff27919f54afdbc8b6b13b360d125",
+      "gitBlobSha1": "c53e13ebbbbd9b812e6a19420f1935b2ce71958f"
+    },
+    {
+      "path": "docs/开发流程.md",
+      "workspaceSha256": "0637127a4f7007efec2435499ba442cb4c55a3f2914a7e1efd4045ab4be827f4",
+      "gitBlobSha1": "90ded8336fa7284980978319d902292fa3528425"
+    },
+    {
+      "path": "plugins/campus-agent/README.md",
+      "workspaceSha256": "318e615d5baa1c7be154b82d85f5af7c02490514945dbddea99c8b9705cfaff6",
+      "gitBlobSha1": "7b150159670fae979f4dcc43dbda6df12514aa1e"
+    },
+    {
+      "path": "plugins/campus-agent/cli.cjs",
+      "workspaceSha256": "289cdae26ec39cbc5f9735cb8a87669350ea2ed9ddf55662fa3a162bda1f1748",
+      "gitBlobSha1": "9dd0820f78f9ad5f9078520e1b742ea485fd3f80"
+    },
+    {
+      "path": "plugins/campus-agent/cordis.patch.yml",
+      "workspaceSha256": "bff2e51da58cafbee24a7c65242737b01e38a587c68631467872be6874c85cd9",
+      "gitBlobSha1": "c8b25e52e6579607b3a23ee48964e264937fd349"
+    },
+    {
+      "path": "plugins/campus-agent/package-lock.json",
+      "workspaceSha256": "0c4399ff804fd83b3fd682dc2cb10517362c98af695b2e4739e47ecba5dc4832",
+      "gitBlobSha1": "feb416dccf4a4cfae1d7101414219f455cb2dae7"
+    },
+    {
+      "path": "plugins/campus-agent/package.json",
+      "workspaceSha256": "7c28c1ccc835a4f9ae605d8d93af6aa8a3b1910a0bf138f1295d30ab2203e3af",
+      "gitBlobSha1": "1db743f199a4d8d9ac21d47bbf037bf4ecd6c3fc"
+    },
+    {
+      "path": "plugins/campus-agent/scripts/dsh-cli.mjs",
+      "workspaceSha256": "85e300e72661874374f7e4d400a17b90a36bdd20cd079b87157705c3d206f3d1",
+      "gitBlobSha1": "6a9091be00e63a2aa3dabbcd11d6fc8c389d6d43"
+    },
+    {
+      "path": "plugins/campus-agent/scripts/verify-dsh.mjs",
+      "workspaceSha256": "35cc09f9efebd69ad59de98a5d1655234eb77d528025ba475f1b8fd79a82f8a9",
+      "gitBlobSha1": "952990339c908a425fcf2e4aef33d3c3420b26ac"
+    },
+    {
+      "path": "plugins/campus-agent/scripts/verify-network.cjs",
+      "workspaceSha256": "039ad7fbf7a10ebef2b3066a1b07809166077bcff95b781c98fb5052627910ac",
+      "gitBlobSha1": "85f3f0540a43fe440a3c347871814dff05e3979d"
+    },
+    {
+      "path": "plugins/campus-agent/src/api.cjs",
+      "workspaceSha256": "f09f3cf5a09026828a25366b8d0abe7d750f438763d45bb141b17c486a51679b",
+      "gitBlobSha1": "855c0c241d6a5e024768e78440f579cf567af133"
+    },
+    {
+      "path": "plugins/campus-agent/src/conversation.cjs",
+      "workspaceSha256": "1746c3a9c626730b0041414522cf10ef0aacb4d8dda9cc9562d9c01aa9f92404",
+      "gitBlobSha1": "26a75ba4e1678a13e0ebc3a76f0980b754972cdf"
+    },
+    {
+      "path": "plugins/campus-agent/src/dsh-plugin.mjs",
+      "workspaceSha256": "959e6a0479337ee424e0c75b7ae32cc4a265d9f3ce47d09b6b41e1e981f584a0",
+      "gitBlobSha1": "a525d85adf68002c3cfae981bd18b72bf42428eb"
+    },
+    {
+      "path": "plugins/campus-agent/src/dsh-runtime.mjs",
+      "workspaceSha256": "eaf87f0008ab2b0b3c5bda02c81385596a6fc58cb5c7fb1126bf4010656845d8",
+      "gitBlobSha1": "4c00341127317e8297bcc6b67e09f4c6bad7e6ca"
+    },
+    {
+      "path": "plugins/campus-agent/src/store.cjs",
+      "workspaceSha256": "017b25e33b63ee0870c3eebb5d6580d7b37bd4c77db45292f17bd0c3a288f67b",
+      "gitBlobSha1": "609622a069aba559293ad3b2526647e58819b5cf"
+    },
+    {
+      "path": "plugins/campus-agent/test/api.test.cjs",
+      "workspaceSha256": "852be757a8c3f8653995736821e021593b698a860c93f3efa1189900f5d4a935",
+      "gitBlobSha1": "522caffb6df18e3fe6fdc45d2631c0a8057504bd"
+    },
+    {
+      "path": "plugins/campus-agent/test/conversation.test.cjs",
+      "workspaceSha256": "75b3848f475bd435497393e579f2c03b8f313e89cadeafe4cedc84e675ecba75",
+      "gitBlobSha1": "4365b0d53215b2ac14eb7224e64c9ac5af52f9af"
+    },
+    {
+      "path": "plugins/campus-agent/test/store.test.cjs",
+      "workspaceSha256": "c657a830b653236934714c2f76c46b75908a42de64c6681d25b3742fd6c7f814",
+      "gitBlobSha1": "1989c188239e88812be9c4f3a22e74dc9fb6ff13"
+    },
+    {
+      "path": "scripts/check-api-coverage.py",
+      "workspaceSha256": "f977881fcc2a71d510087814b84c56909c812a8ec92c38c4fb2429cabedbc114",
+      "gitBlobSha1": "b8a13315da27ac9fe4cdc4a8d395e770fff68180"
+    },
+    {
+      "path": "scripts/check-doc-links.py",
+      "workspaceSha256": "6d9f6a4c3a9e6e462e6f5255c747b0fc226100db2da0cdce172b7c6a383d81fe",
+      "gitBlobSha1": "ee1dfb965f28f045534bc8b7b069a1c3f082e22b"
+    },
+    {
+      "path": "scripts/ci/agent-network.cjs",
+      "workspaceSha256": "737a101c744669b5a97e719d5d9c18fb88fd07837747ed064b095207c7fab331",
+      "gitBlobSha1": "6445cca406f9303b4f555893454a0196da05cf74"
+    },
+    {
+      "path": "scripts/ci/artifact-integrity.cjs",
+      "workspaceSha256": "b49e908e6e97f3e05f0f5ec6296801f3cf62ff8a26b0af7a869c4d2828406c51",
+      "gitBlobSha1": "f29bb7b7d2da8c4f38fea914f7d7dd780760d3b2"
+    },
+    {
+      "path": "scripts/ci/build.cjs",
+      "workspaceSha256": "4a8dbf7357ac9b2554979ac84d60755ff93fa7f965b096e65752caeb01333a34",
+      "gitBlobSha1": "b1425e1b65a83d946afd9993109f6ffc82881a19"
+    },
+    {
+      "path": "scripts/ci/controller.cjs",
+      "workspaceSha256": "2c4b654713a140878d0c9e03ff148edb6e578347b59d623bb059040e3cb58b13",
+      "gitBlobSha1": "47d50bded2e94917e2252a3b3fbefcba9cbc7dae"
+    },
+    {
+      "path": "scripts/ci/deploy-policy.cjs",
+      "workspaceSha256": "d1b162c3bc787cc5c2b984856dba06a37cda6ee8dba94bca67d8f105943c0d5a",
+      "gitBlobSha1": "12e6750cec0a0b4d1f965b0d41d03854f6d5aab4"
+    },
+    {
+      "path": "scripts/ci/deploy-request.cjs",
+      "workspaceSha256": "33e861e50faee85cfe27478d8f3431d38dfb9bca1cc42013130a9b2e678b40f0",
+      "gitBlobSha1": "e46c53ebabc6e08fbf9342a7831a4f3950e0821c"
+    },
+    {
+      "path": "scripts/ci/deployment-coordinator.cjs",
+      "workspaceSha256": "58801e7f1a4863a2e93027ea0c4b77bdafcf46ae6271c1755b28002c623233c8",
+      "gitBlobSha1": "0464859b6a3d7d3fa2b10839d200781cb19ade06"
+    },
+    {
+      "path": "scripts/ci/gates.cjs",
+      "workspaceSha256": "6e937c1840a8e86b7aacb9872718249ec7dedbdb0093aa67541f4c323c5473d0",
+      "gitBlobSha1": "179c0cc32bea8e10d1ad20b68483c08c57ea5c00"
+    },
+    {
+      "path": "scripts/ci/install-platform.ps1",
+      "workspaceSha256": "057d9f3d1075852cf51f87fe4de67fcbc0980d97f3e60530903de3f7711f5dee",
+      "gitBlobSha1": "db5efd9a6c73e2d274b185706c4b06ada2a43b59"
+    },
+    {
+      "path": "scripts/ci/platform.cjs",
+      "workspaceSha256": "6752d1a2f8ff3efe03ece5acdc9f9e1c3cd06df3b0da238290fe8298d1c86a13",
+      "gitBlobSha1": "3a51c601cd61bb7731f709fb236828468012d759"
+    },
+    {
+      "path": "scripts/ci/repository.cjs",
+      "workspaceSha256": "e4b76a9ebe1fc6e17853a00467fb3391a1747024ed19773ddca1ddd1bc7f431c",
+      "gitBlobSha1": "5bd62fe3b2cb52a3d210e40b3d99ce87f5d576fb"
+    },
+    {
+      "path": "scripts/ci/storage.cjs",
+      "workspaceSha256": "9f17dd365fe8ac3420c7b8279d3011d8d7d8f899df5c7faa49d1315cf65ec166",
+      "gitBlobSha1": "52f092f6492563c28c4f86531076d09e5c5c0049"
+    },
+    {
+      "path": "scripts/ci/tests/build-boundaries.test.cjs",
+      "workspaceSha256": "6301ab76d761c83cced4c405e45eb1a4c3935bbf64bfe2993ad1a1f129b421dc",
+      "gitBlobSha1": "024f75171e7362c69dcc96cf220856e506655c2e"
+    },
+    {
+      "path": "scripts/ci/tests/deploy-policy.test.cjs",
+      "workspaceSha256": "e1de6ec9a0059eb724083e50c601f325e3290d49b99d8d86cd292ebb82a7ab67",
+      "gitBlobSha1": "b413b5d870fb66dbcd3877a07c4cb14d3e27f409"
+    },
+    {
+      "path": "scripts/ci/tests/deployment-coordinator.test.cjs",
+      "workspaceSha256": "11c3c055ea7f246249092a2afe989b737dc37a20772b4799cb609256a53855e8",
+      "gitBlobSha1": "5a2ebbaf95bd6e1cb0ec1db74cec26a651a58476"
+    },
+    {
+      "path": "scripts/ci/tests/storage.test.cjs",
+      "workspaceSha256": "507d6bacdb62641087c1a3735c3329089b4dda14928a0c685dfd5f945496feec",
+      "gitBlobSha1": "f42cf6bb77bfe37bf95f796bcddff71d64291be3"
+    },
+    {
+      "path": "scripts/ci/verify-controller-replay.cjs",
+      "workspaceSha256": "544137695f3bdfff9e9aa16122b6a68447b6612071f11d463a9abb608ad23eae",
+      "gitBlobSha1": "4172b5c91c5ea003d7f64b9323ede9f453238ba8"
+    },
+    {
+      "path": "scripts/delivery/approval.cjs",
+      "workspaceSha256": "233fd88ffd9893934ccdd81606dd42671eae204f733376580bdcfc8e82f1ba9f",
+      "gitBlobSha1": "ab2be43b643a4852a0340ca30f049375a7852924"
+    },
+    {
+      "path": "scripts/delivery/artifact.cjs",
+      "workspaceSha256": "1c8ab6bf7217140a5a2cc1d79d3a79c70507d2120f5b64bbf20304f814eb9a8d",
+      "gitBlobSha1": "9a978e8052ab215e4f9d506867d82686435f6bb0"
+    },
+    {
+      "path": "scripts/delivery/control-contracts.json",
+      "workspaceSha256": "fddd903cedd4e365711777aa0093460cfc21d3969d101b2d08cc87213df9ade1",
+      "gitBlobSha1": "ee915609f52f48c49fc83155d42e2a6840bc1747"
+    },
+    {
+      "path": "scripts/delivery/correct-initial-workflow-name.cjs",
+      "workspaceSha256": "e457f56eb46c968190bdba3d37fcf523ca551b34f4316118d903cb12e6441d65",
+      "gitBlobSha1": "0568602908e35611dc3f2833cd52c6610723ac03"
+    },
+    {
+      "path": "scripts/delivery/database-model.cjs",
+      "workspaceSha256": "aef50048107cdc30783a908cde3f570f236fe1d66f3549a17510723e30565acd",
+      "gitBlobSha1": "ffb06f9d00836babd9db8a1c5b0eaf5a412f37b7"
+    },
+    {
+      "path": "scripts/delivery/manage-database.cjs",
+      "workspaceSha256": "37f0f1d564ef36a44b6dd5accb252432d980450bbdb6ee525c76719ccc3f69ab",
+      "gitBlobSha1": "7f710e2c5074f233401d9a330a3a0f63023aff2b"
+    },
+    {
+      "path": "scripts/delivery/manager.cjs",
+      "workspaceSha256": "f311a308508de6123143d25030190efd7dfa170641e8e6568ec4a6f993d3ec3f",
+      "gitBlobSha1": "fe69e73178958f5f0bff1197afb8191c699e3854"
+    },
+    {
+      "path": "scripts/delivery/rehearse.cjs",
+      "workspaceSha256": "d29ec85daa9674bb23a1d8452b341988a0029b638fb58e61b88ac77c4386f878",
+      "gitBlobSha1": "28d5a9ff45b482d26d1c0f9d9b283ba675c4419b"
+    },
+    {
+      "path": "scripts/delivery/runtime.cjs",
+      "workspaceSha256": "d3d4b27e6d407a9517e5a80f2d3cc56bc3b99f0fa434f427c158dc33b34d4087",
+      "gitBlobSha1": "48880e0260d4122feff722fd938425e1b5a52016"
+    },
+    {
+      "path": "scripts/delivery/schema-contracts.json",
+      "workspaceSha256": "7ba422f320144ef8cc5ea83fcf53657a49e7b77d21a53f6bf1b3f5e84df1278c",
+      "gitBlobSha1": "8b84420a761cb3e41b29ed4d3faa8d00d70dcb48"
+    },
+    {
+      "path": "scripts/delivery/tests/database-control.test.cjs",
+      "workspaceSha256": "4bfa0b25d02d66e7de0217bd52b41e7bca218794c2cab38e6d6cf30afb8bdde5",
+      "gitBlobSha1": "7c957bfebe884780f9c02cb9d99702bde33c2f90"
+    },
+    {
+      "path": "scripts/delivery/tests/manager.test.cjs",
+      "workspaceSha256": "620bb6965d8a3574dce3c42879eefd4fa9802e1ece0c818717a39682bb4db0d5",
+      "gitBlobSha1": "4f9d74c8b305369a0018bcea350ae7f4cd40d296"
+    },
+    {
+      "path": "scripts/delivery/verify-module-network.cjs",
+      "workspaceSha256": "fc361a7fde32fb676ea13d62c84efe3ce24c4700361fd766bf5006e5497baeb4",
+      "gitBlobSha1": "ecb134a1a462946e1bd5be660336056bf97ae7a4"
+    },
+    {
+      "path": "scripts/delivery/verify-ownership-block.cjs",
+      "workspaceSha256": "8e037cdbf200e0ee0dbce1f971f93afbe0c49cf3aa1219738b4c202954143997",
+      "gitBlobSha1": "2c18d333690208024e5875d60b9341b6bdc59523"
+    },
+    {
+      "path": "scripts/delivery/verify-production-guards.cjs",
+      "workspaceSha256": "c4183ce42bb31a984c3e887e0febdaf6d8f9524f805ed35fd8cf0f65f76fa37a",
+      "gitBlobSha1": "143c01047cf58c2cb903d11202a6ce0f63b8e813"
+    },
+    {
+      "path": "scripts/delivery/verify-schema-transition.cjs",
+      "workspaceSha256": "6082afc30ba8b081f51b98d773f4ee4d5a1f37409436a8aac0deb1706f8b37dd",
+      "gitBlobSha1": "67f22954e4f4192fcc23dea89c15e83239b46b88"
+    },
+    {
+      "path": "scripts/delivery/verify-storage-isolation.cjs",
+      "workspaceSha256": "fd57618ced099b228666f10dc54ae44d4584d6c8198dcd3d9e90710d54dcfd0f",
+      "gitBlobSha1": "6f9372c25dae2c0b0a186663ebe01c641c4003f4"
+    },
+    {
+      "path": "scripts/initialize-database.ps1",
+      "workspaceSha256": "8afd6fa6ddffe5b2da94f3df919fee9d27da080472c9891a4967a1a17e6c2881",
+      "gitBlobSha1": "09470c9d6034efb158ae564d19676808ba8064fc"
+    },
+    {
+      "path": "scripts/migrate-management-access.ps1",
+      "workspaceSha256": "00c4b3ef8c49be7cafc87738860583fdafcad7aeb110dadcf022df5ef75c51a5",
+      "gitBlobSha1": "8e0ef87c6aa70ff147863a31cc853a03d18e719a"
+    },
+    {
+      "path": "scripts/sql/base-data.sql",
+      "workspaceSha256": "1bc9f8b6d3ae53939ccf3447a03f05f99040a9489a2588b8e02be95540e8aec5",
+      "gitBlobSha1": "33bf99723dfb4d6417c0dbc45d0229eb27dc32e5"
+    },
+    {
+      "path": "scripts/sql/migrations/20261105-unify-room-locations.sql",
+      "workspaceSha256": "b71a21f51dab6f40a104b716a44a380394b696cd396c0fdb24aa58e9e13fdc65",
+      "gitBlobSha1": "2c5c467384bbb28624db0afd466083e4500343e1"
+    },
+    {
+      "path": "scripts/sql/migrations/20261106-departments-and-math-name.sql",
+      "workspaceSha256": "2e856807a06c97985827c3dbd67271c01b95a0ddc201fed0a4044d7c26c8f064",
+      "gitBlobSha1": "d614f6d8a80f9fc954300620fab3cafee442ef54"
+    },
+    {
+      "path": "scripts/sql/migrations/20261123-booking-email-delivery.sql",
+      "workspaceSha256": "742e7e49a5ce801da0079123ebe1c51a255e1dac2dbf837525af3b118a7ba114",
+      "gitBlobSha1": "3fa471f7b86f9298c1a6c1ea9ab8774ddc64a3a6"
+    },
+    {
+      "path": "scripts/sql/migrations/20261123-classroom-booking.sql",
+      "workspaceSha256": "1bd390164e51fd7c54badacc0a873ade462ef62f8225654235393cd44bcf1a06",
+      "gitBlobSha1": "6daad540a846732611db59fcef0048cd04ea1d1c"
+    },
+    {
+      "path": "scripts/sql/migrations/20261123-management-access.sql",
+      "workspaceSha256": "2fd22dbe1b494f43d6dafb95d6b18640a347d782a254ea80feb8b09a5a8a2e1e",
+      "gitBlobSha1": "0d9c895bece16ac8ef7ed965c5fe76808f7545a2"
+    },
+    {
+      "path": "scripts/sql/migrations/20261123-reservation-policy.sql",
+      "workspaceSha256": "a61d892dd216c331dc37e670708eeb90a8981e384ea6324fd6716d4d8b06e3d0",
+      "gitBlobSha1": "545160b7dc9d9172cef60ea522e122087550b92f"
+    },
+    {
+      "path": "scripts/sql/migrations/20261123-room-maintenance-source.sql",
+      "workspaceSha256": "d6c7b370dd53d1e347504df75fdb81aafd2171bfeb9c7093cba01f8487c6d021",
+      "gitBlobSha1": "cbea1230c542b06a1019634bfdda7552e0c03f36"
+    },
+    {
+      "path": "scripts/sql/resource-sample-data.sql",
+      "workspaceSha256": "c2666160ae77bce25d451c8c421d6c6f1caebfd0f2737d0cf8a0b72dee632705",
+      "gitBlobSha1": "d82510c3056e547a5138e4ee468e85c400babceb"
+    },
+    {
+      "path": "scripts/sql/sample-data.sql",
+      "workspaceSha256": "d7f874b0e052d16e994374cecf618d3c2e39e6196e23d59ce4fa83229f231421",
+      "gitBlobSha1": "b84f35f6640e277179346b99d077612f309b6808"
+    },
+    {
+      "path": "scripts/sql/schema.sql",
+      "workspaceSha256": "b04c2dbe95950fcfd969142f6c6fea97b007f8e375fef9db774dd657362edd36",
+      "gitBlobSha1": "c6a5c8479c1f06badb98bc92cfe9cf02f99593fc"
+    },
+    {
+      "path": "scripts/verify-agent-m1-lifecycle.cjs",
+      "workspaceSha256": "571570a85d84fe71a1c4c9e744f854ec718bf4c6eee1f3e65e509c45b904d976",
+      "gitBlobSha1": "a0e82917086f69f93178d444530487d766210cfa"
+    },
+    {
+      "path": "scripts/verify-database-control-guards.cjs",
+      "workspaceSha256": "00924fa1abd1d6a9201563eb67eb64dd8fbcd56e6a2482f1351393ee22e447da",
+      "gitBlobSha1": "2f17f042afc00478066217393dc9ab5ac6fd5bf1"
+    },
+    {
+      "path": "scripts/verify-database-delivery.cjs",
+      "workspaceSha256": "7aabcdc7a418791edf0158ec1e0ab5a796ef8b02cef145512f5b6983c0d09b84",
+      "gitBlobSha1": "0821ce79c41606166f02d27192d50b31c8fab917"
+    },
+    {
+      "path": "scripts/verify-database-history-recovery.cjs",
+      "workspaceSha256": "469b76a1587db48c0783e0c9983898573407e7651da6c2d2f1ddc4dae21f781f",
+      "gitBlobSha1": "8de6edf8cb51d974aaa17bf93e527579ced6710e"
+    },
+    {
+      "path": "scripts/verify-delivery-bootstrap.cjs",
+      "workspaceSha256": "faade75d7e95e40702ae787b47b3eaf0f248472dfcc434d18526fb7202fe3dba",
+      "gitBlobSha1": "fe0805575369eb505fc0e09b2d2c5badc9d9a258"
+    },
+    {
+      "path": "server/src/main/java/com/fudan/reservation/service/reservation/impl/ReservationDueServiceImpl.java",
+      "workspaceSha256": "0d65a3e845bf037db8c34ece145dcabd73d1f4cf390265bc3296ece4c3d0d801",
+      "gitBlobSha1": "93916cc6956c11b6ccaab289d8314c0fe47a07be"
+    },
+    {
+      "path": "server/src/test/java/com/fudan/reservation/AgentExistingRulesIntegrationTest.java",
+      "workspaceSha256": "63b5ae8d936ebff31d7881fd8ec1ff33f4c19784ad6c900650154e6b4c5771f2",
+      "gitBlobSha1": "299aa56c5ed890d96f6613b5f3f633ddcea73122"
+    },
+    {
+      "path": "server/src/test/java/com/fudan/reservation/AgentLifecycleIntegrationTest.java",
+      "workspaceSha256": "b107bb05cf76426b84d303512e52c5557f7f58f7c598f72da78cd5f9d6f93505",
+      "gitBlobSha1": "7e0554772dc28a1e850b876f14704b3c23273fc1"
+    },
+    {
+      "path": "server/src/test/java/com/fudan/reservation/IsolatedIntegrationTestConfiguration.java",
+      "workspaceSha256": "cf9e14ee77d9d0565d8bd5ab2c749d2b8330af0436950c68616d4c2ef79e3e02",
+      "gitBlobSha1": "4abcba630d1e496c1bd27622173dacede03a7f23"
+    },
+    {
+      "path": "web/src/api/README.md",
+      "workspaceSha256": "d96e9a4d687e20681145b61477f2da2bb3ddf52dfe67dcd1c561449317467fb0",
+      "gitBlobSha1": "cd3be654c7b896f29904cf35c5b18640540344b2"
+    },
+    {
+      "path": "web/src/utils/README.md",
+      "workspaceSha256": "2d6a2cf18d908d71ca37efa6b78d1aa6166bfd9eae3cade128e909ff7f546dff",
+      "gitBlobSha1": "242cc1b3ea34ad754e961a4468f4f1f62efcf71b"
+    },
+    {
+      "path": "web/src/views/admin/README.md",
+      "workspaceSha256": "d526a32d2d05ed0e14075fd9ce76a33b6e3e2a3f0ca3b7aee2a618d18d016124",
+      "gitBlobSha1": "34988292818fbff4dee25af7c0d6ecda0e78cef5"
+    },
+    {
+      "path": "web/src/views/display/README.md",
+      "workspaceSha256": "c172e90b56a88f0cd8f61731ad3b998229f324efbc666bb8bdf5c7dc80fe60fe",
+      "gitBlobSha1": "d4033b4823cf3c93ceadb43a946e5627b1fcb08a"
+    },
+    {
+      "path": "web/src/views/student/README.md",
+      "workspaceSha256": "31cb1ff07f5e304151a3cd09a90f7a1e4eeac046dbfaa61d9d4e73951b8b5e9f",
+      "gitBlobSha1": "2f451a51a7b9629854ca0f1669f36b909d1ac911"
+    },
+    {
+      "path": "workflow/README.md",
+      "workspaceSha256": "9dc80e55a3bf486428f431b31a985d3ea68128f1b5a99eff93cd39d9e3bb0f1f",
+      "gitBlobSha1": "8a84902e5a204a307c3a7818583016089e7c9aca"
+    }
+  ],
+  "comparison": {
+    "acceptedBusinessSourceMatchesWorkspace": false,
+    "candidateBusinessSourceMatchesWorkspace": true,
+    "candidateBusinessChanges": [
+      "server/src/main/java/com/fudan/reservation/service/reservation/impl/ReservationDueServiceImpl.java"
+    ],
+    "businessComparison": "Git clean blob semantics against the prior accepted baseline; explicit production corrections, verification additions and Windows checkout LF/CRLF differences are separately listed",
+    "businessDifferences": [],
+    "checkoutByteDifferences": [
+      "server/src/main/java/com/fudan/reservation/config/BusinessClockConfiguration.java",
+      "server/src/main/java/com/fudan/reservation/config/WebConfiguration.java",
+      "server/src/main/java/com/fudan/reservation/controller/account/ManagementAccessController.java",
+      "server/src/main/java/com/fudan/reservation/controller/account/StudentController.java",
+      "server/src/main/java/com/fudan/reservation/controller/audit/OperationLogController.java",
+      "server/src/main/java/com/fudan/reservation/controller/notification/MockEmailController.java",
+      "server/src/main/java/com/fudan/reservation/controller/reservation/AdminReservationController.java",
+      "server/src/main/java/com/fudan/reservation/controller/reservation/ReservationController.java",
+      "server/src/main/java/com/fudan/reservation/controller/reservation/RoomDisplayController.java",
+      "server/src/main/java/com/fudan/reservation/controller/resource/AdminResourceController.java",
+      "server/src/main/java/com/fudan/reservation/controller/statistics/StatisticsController.java",
+      "server/src/main/java/com/fudan/reservation/controller/statistics/package-info.java",
+      "server/src/main/java/com/fudan/reservation/controller/system/ReservationPolicyController.java",
+      "server/src/main/java/com/fudan/reservation/controller/violation/ViolationController.java",
+      "server/src/main/java/com/fudan/reservation/converter/audit/OperationLogConverter.java",
+      "server/src/main/java/com/fudan/reservation/dto/account/AccountInput.java",
+      "server/src/main/java/com/fudan/reservation/dto/account/LoginInput.java",
+      "server/src/main/java/com/fudan/reservation/dto/account/ManagementInputs.java",
+      "server/src/main/java/com/fudan/reservation/dto/account/ManualResetInput.java",
+      "server/src/main/java/com/fudan/reservation/dto/account/PasswordChangeInput.java",
+      "server/src/main/java/com/fudan/reservation/dto/account/QualificationInput.java",
+      "server/src/main/java/com/fudan/reservation/dto/account/RecoveryInput.java",
+      "server/src/main/java/com/fudan/reservation/dto/account/StudentCreateInput.java",
+      "server/src/main/java/com/fudan/reservation/dto/account/StudentImportInput.java",
+      "server/src/main/java/com/fudan/reservation/dto/account/StudentQuery.java",
+      "server/src/main/java/com/fudan/reservation/dto/audit/OperationLogQuery.java",
+      "server/src/main/java/com/fudan/reservation/dto/audit/OperationLogRow.java",
+      "server/src/main/java/com/fudan/reservation/dto/notification/MailQuery.java",
+      "server/src/main/java/com/fudan/reservation/dto/reservation/AvailabilityQuery.java",
+      "server/src/main/java/com/fudan/reservation/dto/reservation/IntervalQuery.java",
+      "server/src/main/java/com/fudan/reservation/dto/reservation/ReservationCreateInput.java",
+      "server/src/main/java/com/fudan/reservation/dto/reservation/ReservationQuery.java",
+      "server/src/main/java/com/fudan/reservation/dto/reservation/SignInInput.java",
+      "server/src/main/java/com/fudan/reservation/dto/reservation/TimeOptionsQuery.java",
+      "server/src/main/java/com/fudan/reservation/dto/resource/PolicyInput.java",
+      "server/src/main/java/com/fudan/reservation/dto/resource/ResourceStatusInput.java",
+      "server/src/main/java/com/fudan/reservation/dto/resource/RoomCreateInput.java",
+      "server/src/main/java/com/fudan/reservation/dto/resource/RoomQuery.java",
+      "server/src/main/java/com/fudan/reservation/dto/resource/SeatCreateInput.java",
+      "server/src/main/java/com/fudan/reservation/dto/resource/StudentRoomQuery.java",
+      "server/src/main/java/com/fudan/reservation/dto/violation/RevocationInput.java",
+      "server/src/main/java/com/fudan/reservation/dto/violation/ViolationQuery.java",
+      "server/src/main/java/com/fudan/reservation/entity/account/LoginAccount.java",
+      "server/src/main/java/com/fudan/reservation/entity/account/StudentProfile.java",
+      "server/src/main/java/com/fudan/reservation/entity/reservation/Reservation.java",
+      "server/src/main/java/com/fudan/reservation/entity/resource/Seat.java",
+      "server/src/main/java/com/fudan/reservation/entity/resource/StudyRoom.java",
+      "server/src/main/java/com/fudan/reservation/exception/ErrorCode.java",
+      "server/src/main/java/com/fudan/reservation/mapper/account/AccountMapper.java",
+      "server/src/main/java/com/fudan/reservation/mapper/account/StudentMapper.java",
+      "server/src/main/java/com/fudan/reservation/mapper/audit/OperationLogMapper.java",
+      "server/src/main/java/com/fudan/reservation/mapper/notification/MockEmailMapper.java",
+      "server/src/main/java/com/fudan/reservation/mapper/reservation/ReservationMapper.java",
+      "server/src/main/java/com/fudan/reservation/mapper/resource/RoomMapper.java",
+      "server/src/main/java/com/fudan/reservation/mapper/resource/SeatMapper.java",
+      "server/src/main/java/com/fudan/reservation/mapper/statistics/package-info.java",
+      "server/src/main/java/com/fudan/reservation/mapper/violation/ViolationMapper.java",
+      "server/src/main/java/com/fudan/reservation/mapper/violation/ViolationReviewMapper.java",
+      "server/src/main/java/com/fudan/reservation/security/AccessGrantResolver.java",
+      "server/src/main/java/com/fudan/reservation/security/AccountSessionManager.java",
+      "server/src/main/java/com/fudan/reservation/security/PermissionCatalog.java",
+      "server/src/main/java/com/fudan/reservation/security/RoomCodeService.java",
+      "server/src/main/java/com/fudan/reservation/service/account/ManagementAccessService.java",
+      "server/src/main/java/com/fudan/reservation/service/account/StudentQualificationService.java",
+      "server/src/main/java/com/fudan/reservation/service/account/impl/AccountServiceImpl.java",
+      "server/src/main/java/com/fudan/reservation/service/account/impl/StudentQualificationServiceImpl.java",
+      "server/src/main/java/com/fudan/reservation/service/notification/BookingNotificationService.java",
+      "server/src/main/java/com/fudan/reservation/service/notification/impl/BookingNotificationServiceImpl.java",
+      "server/src/main/java/com/fudan/reservation/service/reservation/ReservationCancellationService.java",
+      "server/src/main/java/com/fudan/reservation/service/reservation/ReservationDueService.java",
+      "server/src/main/java/com/fudan/reservation/service/reservation/ReservationService.java",
+      "server/src/main/java/com/fudan/reservation/service/reservation/impl/ReservationCancellationServiceImpl.java",
+      "server/src/main/java/com/fudan/reservation/service/reservation/impl/ReservationServiceImpl.java",
+      "server/src/main/java/com/fudan/reservation/service/resource/ResourceStateService.java",
+      "server/src/main/java/com/fudan/reservation/service/resource/impl/ResourceServiceImpl.java",
+      "server/src/main/java/com/fudan/reservation/service/resource/impl/ResourceStateServiceImpl.java",
+      "server/src/main/java/com/fudan/reservation/service/statistics/impl/package-info.java",
+      "server/src/main/java/com/fudan/reservation/service/statistics/package-info.java",
+      "server/src/main/java/com/fudan/reservation/service/violation/ViolationReviewService.java",
+      "server/src/main/java/com/fudan/reservation/service/violation/ViolationService.java",
+      "server/src/main/java/com/fudan/reservation/service/violation/impl/ViolationReviewServiceImpl.java",
+      "server/src/main/java/com/fudan/reservation/service/violation/impl/ViolationServiceImpl.java",
+      "server/src/main/java/com/fudan/reservation/task/ReservationDueTask.java",
+      "server/src/main/java/com/fudan/reservation/util/ReservationTime.java",
+      "server/src/main/java/com/fudan/reservation/vo/account/IdentityView.java",
+      "server/src/main/java/com/fudan/reservation/vo/account/ManualResetResult.java",
+      "server/src/main/java/com/fudan/reservation/vo/account/PasswordResult.java",
+      "server/src/main/java/com/fudan/reservation/vo/account/SessionView.java",
+      "server/src/main/java/com/fudan/reservation/vo/account/StudentView.java",
+      "server/src/main/java/com/fudan/reservation/vo/audit/OperationLogView.java",
+      "server/src/main/java/com/fudan/reservation/vo/notification/MailSummary.java",
+      "server/src/main/java/com/fudan/reservation/vo/reservation/AdminReservationView.java",
+      "server/src/main/java/com/fudan/reservation/vo/reservation/CalendarView.java",
+      "server/src/main/java/com/fudan/reservation/vo/reservation/DisplayView.java",
+      "server/src/main/java/com/fudan/reservation/vo/reservation/ReservationView.java",
+      "server/src/main/java/com/fudan/reservation/vo/reservation/RoomAvailability.java",
+      "server/src/main/java/com/fudan/reservation/vo/reservation/SeatAvailability.java",
+      "server/src/main/java/com/fudan/reservation/vo/reservation/SeatMapView.java",
+      "server/src/main/java/com/fudan/reservation/vo/reservation/TimeOptionsView.java",
+      "server/src/main/java/com/fudan/reservation/vo/resource/BuildingView.java",
+      "server/src/main/java/com/fudan/reservation/vo/resource/CampusView.java",
+      "server/src/main/java/com/fudan/reservation/vo/resource/DepartmentView.java",
+      "server/src/main/java/com/fudan/reservation/vo/resource/FloorView.java",
+      "server/src/main/java/com/fudan/reservation/vo/resource/RoomView.java",
+      "server/src/main/java/com/fudan/reservation/vo/resource/SeatView.java",
+      "server/src/main/java/com/fudan/reservation/vo/statistics/CancellationCount.java",
+      "server/src/main/java/com/fudan/reservation/vo/statistics/HourlyItem.java",
+      "server/src/main/java/com/fudan/reservation/vo/statistics/HourlyOccupancy.java",
+      "server/src/main/java/com/fudan/reservation/vo/statistics/StatisticsRange.java",
+      "server/src/main/java/com/fudan/reservation/vo/statistics/StatisticsSummary.java",
+      "server/src/main/java/com/fudan/reservation/vo/violation/AdminViolationView.java",
+      "server/src/main/java/com/fudan/reservation/vo/violation/RestrictionView.java",
+      "server/src/main/java/com/fudan/reservation/vo/violation/SuspensionView.java",
+      "server/src/main/java/com/fudan/reservation/vo/violation/ViolationView.java",
+      "server/src/main/resources/application.yml",
+      "server/src/main/resources/mapper/reservation/ReservationMapper.xml",
+      "server/src/test/java/com/fudan/reservation/AccessIntegrationTest.java",
+      "server/src/test/java/com/fudan/reservation/AuthIntegrationTest.java",
+      "server/src/test/java/com/fudan/reservation/ManagementIntegrationTest.java",
+      "server/src/test/java/com/fudan/reservation/ReservationIntegrationTest.java",
+      "server/src/test/java/com/fudan/reservation/ResourceIntegrationTest.java",
+      "server/src/test/java/com/fudan/reservation/StudentIntegrationTest.java",
+      "server/src/test/java/com/fudan/reservation/security/ManagementAccessTest.java",
+      "web/src/App.vue",
+      "web/src/api/reservation.ts",
+      "web/src/api/resource.ts",
+      "web/src/api/student.ts",
+      "web/src/api/violation.ts",
+      "web/src/components/ApplicationShell.vue",
+      "web/src/components/BrandHeader.vue",
+      "web/src/components/ManagementStateDialog.vue",
+      "web/src/components/SeatMapCanvas.vue",
+      "web/src/components/UniversityBrand.vue",
+      "web/src/composables/useVisiblePolling.ts",
+      "web/src/main.ts",
+      "web/src/router/index.ts",
+      "web/src/stores/session.ts",
+      "web/src/styles/alignment.css",
+      "web/src/styles/main.css",
+      "web/src/styles/prototype.css",
+      "web/src/types/reservation.ts",
+      "web/src/types/violation.ts",
+      "web/src/utils/presentation.ts",
+      "web/src/utils/reservation.ts",
+      "web/src/views/AccountHomeView.vue",
+      "web/src/views/LoginView.vue",
+      "web/src/views/RepairRecordsView.vue",
+      "web/src/views/ReservationRecordsView.vue",
+      "web/src/views/ViolationRecordsView.vue",
+      "web/src/views/admin/AccessManagementView.vue",
+      "web/src/views/admin/AccountRecordsView.vue",
+      "web/src/views/admin/DashboardView.vue",
+      "web/src/views/admin/ResourceRoomDetailView.vue",
+      "web/src/views/admin/ResourceRoomsView.vue",
+      "web/src/views/admin/StudentsView.vue",
+      "web/src/views/display/RoomDisplayView.vue",
+      "web/src/views/student/StudySpacesView.vue",
+      "web/tests/reservation.test.mjs",
+      "workflow/src/main/java/com/fudan/workflow/M1Client.java",
+      "workflow/src/main/java/com/fudan/workflow/RepairRepository.java",
+      "workflow/src/test/java/com/fudan/workflow/M1ClientTest.java",
+      "workflow/src/test/java/com/fudan/workflow/RepairServiceTest.java",
+      "workflow/src/test/resources/legacy-repair.sql"
+    ],
+    "additionalRegressionFiles": [
+      "server/src/test/java/com/fudan/reservation/AgentLifecycleIntegrationTest.java",
+      "server/src/test/java/com/fudan/reservation/AgentExistingRulesIntegrationTest.java",
+      "server/src/test/java/com/fudan/reservation/IsolatedIntegrationTestConfiguration.java"
+    ],
+    "excludedRuntimePaths": [],
+    "excludedWorkspacePrototypeChanges": [
+      "prototype/README.md",
+      "prototype/admin/index.html",
+      "prototype/admin/views.js",
+      "prototype/assets/app.js",
+      "prototype/assets/data.js",
+      "prototype/assets/passwords.js",
+      "prototype/assets/styles.css",
+      "prototype/assets/views.js",
+      "prototype/display.html",
+      "prototype/preview-database-alignment.png",
+      "prototype/student/index.html",
+      "prototype/student/views.js",
+      "prototype/tests/passwords.test.cjs",
+      "prototype/tests/prototype.test.cjs"
+    ],
+    "excludedDescription": "The existing committed prototype remains baseline history; none of the 14 workspace prototype changes are copied into this candidate."
+  }
+}

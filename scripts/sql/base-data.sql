@@ -1,61 +1,55 @@
--- 仅供明确手动首次初始化；遇到已有账号或院系应停止，不覆盖、不重置。
+-- Formal, insert-only seed. No account, password, permission assignment or example resource.
 SET NAMES utf8mb4;
-SET time_zone = '+00:00';
+SET time_zone='+00:00';
 START TRANSACTION;
--- 官网院系专业（2026-11-06核对）：https://www.fudan.edu.cn/489/list.htm
--- 保留原3个样例院系顺序；计算机科学技术学院保留用于现有账号和资源归属。
-INSERT INTO department(name) VALUES
-  ('计算机科学技术学院'),
-  ('数学科学学院'),
-  ('新闻学院'),
-  ('中国语言文学系'),
-  ('外国语言文学学院'),
-  ('历史学系'),
-  ('旅游学系'),
-  ('文物与博物馆学系'),
-  ('哲学学院'),
-  ('法学院'),
-  ('国际关系与公共事务学院'),
-  ('社会发展与公共政策学院'),
-  ('经济学院'),
-  ('国际金融学院'),
-  ('管理学院'),
-  ('马克思主义学院'),
-  ('国际文化交流学院'),
-  ('物理学系'),
-  ('现代物理研究所/核科学与技术系'),
-  ('化学系'),
-  ('高分子科学系'),
-  ('环境科学与工程系'),
-  ('大气与海洋科学系'),
-  ('微电子学院'),
-  ('航空航天系'),
-  ('生命科学学院'),
-  ('大数据学院'),
-  ('集成电路与微纳电子创新学院'),
-  ('计算与智能创新学院'),
-  ('生物医学工程与技术创新学院'),
-  ('智能机器人与先进制造创新学院'),
-  ('智能材料与未来能源创新学院'),
-  ('未来信息创新学院'),
-  ('基础医学院'),
-  ('中山临床医学院'),
-  ('华山临床医学院'),
-  ('公共卫生学院'),
-  ('药学院'),
-  ('护理学院'),
-  ('口腔医学院'),
-  ('法医学与法庭科学学院'),
-  ('卓越工程师学院'),
-  ('国际传播与全球领导力学院'),
-  ('生物技术学院'),
-  ('上海全球南方学院'),
-  ('艺术教育中心'),
-  ('体育教学部'),
-  ('终身教育集团(终身教育学院)');
-INSERT INTO login_account(account_type,login_name,email,password_hash,must_change_password)
-VALUES ('ADMIN','admin','admin@example.edu','pbkdf2-sha256$600000$gKL/BH1cMM02VNZ81kYPlg==$Bnkt8tQIaKxhkzoLr+N06JgckLhuGEya5No+JEDJu4Y=',0);
-INSERT INTO reservation_policy(policy_key,max_single_hours,version) VALUES ('GLOBAL',4,0);
-INSERT INTO management_role(code,name,scope_type,builtin) VALUES ('SYSTEM_ADMIN','系统管理员','ALL_ROOMS',1);
-INSERT INTO management_account_role(account_id,role_id) SELECT a.id,r.id FROM login_account a CROSS JOIN management_role r WHERE a.account_type='ADMIN' AND r.code='SYSTEM_ADMIN';
+INSERT INTO department(name) SELECT '计算机科学技术学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='计算机科学技术学院');
+INSERT INTO department(name) SELECT '数学科学学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='数学科学学院');
+INSERT INTO department(name) SELECT '新闻学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='新闻学院');
+INSERT INTO department(name) SELECT '中国语言文学系' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='中国语言文学系');
+INSERT INTO department(name) SELECT '外国语言文学学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='外国语言文学学院');
+INSERT INTO department(name) SELECT '历史学系' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='历史学系');
+INSERT INTO department(name) SELECT '旅游学系' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='旅游学系');
+INSERT INTO department(name) SELECT '文物与博物馆学系' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='文物与博物馆学系');
+INSERT INTO department(name) SELECT '哲学学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='哲学学院');
+INSERT INTO department(name) SELECT '法学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='法学院');
+INSERT INTO department(name) SELECT '国际关系与公共事务学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='国际关系与公共事务学院');
+INSERT INTO department(name) SELECT '社会发展与公共政策学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='社会发展与公共政策学院');
+INSERT INTO department(name) SELECT '经济学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='经济学院');
+INSERT INTO department(name) SELECT '国际金融学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='国际金融学院');
+INSERT INTO department(name) SELECT '管理学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='管理学院');
+INSERT INTO department(name) SELECT '马克思主义学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='马克思主义学院');
+INSERT INTO department(name) SELECT '国际文化交流学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='国际文化交流学院');
+INSERT INTO department(name) SELECT '物理学系' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='物理学系');
+INSERT INTO department(name) SELECT '现代物理研究所/核科学与技术系' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='现代物理研究所/核科学与技术系');
+INSERT INTO department(name) SELECT '化学系' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='化学系');
+INSERT INTO department(name) SELECT '高分子科学系' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='高分子科学系');
+INSERT INTO department(name) SELECT '环境科学与工程系' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='环境科学与工程系');
+INSERT INTO department(name) SELECT '大气与海洋科学系' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='大气与海洋科学系');
+INSERT INTO department(name) SELECT '微电子学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='微电子学院');
+INSERT INTO department(name) SELECT '航空航天系' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='航空航天系');
+INSERT INTO department(name) SELECT '生命科学学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='生命科学学院');
+INSERT INTO department(name) SELECT '大数据学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='大数据学院');
+INSERT INTO department(name) SELECT '集成电路与微纳电子创新学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='集成电路与微纳电子创新学院');
+INSERT INTO department(name) SELECT '计算与智能创新学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='计算与智能创新学院');
+INSERT INTO department(name) SELECT '生物医学工程与技术创新学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='生物医学工程与技术创新学院');
+INSERT INTO department(name) SELECT '智能机器人与先进制造创新学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='智能机器人与先进制造创新学院');
+INSERT INTO department(name) SELECT '智能材料与未来能源创新学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='智能材料与未来能源创新学院');
+INSERT INTO department(name) SELECT '未来信息创新学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='未来信息创新学院');
+INSERT INTO department(name) SELECT '基础医学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='基础医学院');
+INSERT INTO department(name) SELECT '中山临床医学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='中山临床医学院');
+INSERT INTO department(name) SELECT '华山临床医学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='华山临床医学院');
+INSERT INTO department(name) SELECT '公共卫生学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='公共卫生学院');
+INSERT INTO department(name) SELECT '药学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='药学院');
+INSERT INTO department(name) SELECT '护理学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='护理学院');
+INSERT INTO department(name) SELECT '口腔医学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='口腔医学院');
+INSERT INTO department(name) SELECT '法医学与法庭科学学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='法医学与法庭科学学院');
+INSERT INTO department(name) SELECT '卓越工程师学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='卓越工程师学院');
+INSERT INTO department(name) SELECT '国际传播与全球领导力学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='国际传播与全球领导力学院');
+INSERT INTO department(name) SELECT '生物技术学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='生物技术学院');
+INSERT INTO department(name) SELECT '上海全球南方学院' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='上海全球南方学院');
+INSERT INTO department(name) SELECT '艺术教育中心' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='艺术教育中心');
+INSERT INTO department(name) SELECT '体育教学部' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='体育教学部');
+INSERT INTO department(name) SELECT '终身教育集团(终身教育学院)' WHERE NOT EXISTS (SELECT 1 FROM department WHERE name='终身教育集团(终身教育学院)');
+INSERT INTO reservation_policy(policy_key,max_single_hours,version) SELECT 'GLOBAL',4,0 WHERE NOT EXISTS (SELECT 1 FROM reservation_policy WHERE policy_key='GLOBAL');
+INSERT INTO management_role(code,name,scope_type,builtin) SELECT 'SYSTEM_ADMIN','系统管理员','ALL_ROOMS',1 WHERE NOT EXISTS (SELECT 1 FROM management_role WHERE code='SYSTEM_ADMIN');
 COMMIT;

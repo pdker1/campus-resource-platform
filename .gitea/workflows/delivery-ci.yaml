@@ -1,7 +1,7 @@
 name: delivery-ci
 on:
   push:
-    branches: ["ci/**"]
+    branches: ["**"]
   pull_request:
     types: [opened, synchronize, reopened]
   workflow_dispatch:
@@ -9,6 +9,7 @@ permissions:
   contents: read
 jobs:
   verify:
+    if: gitea.event_name != 'pull_request' || gitea.event.pull_request.head.repo.full_name == gitea.repository
     runs-on: fudan-windows
     defaults:
       run:
@@ -23,6 +24,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
   deploy-test:
     needs: verify
+    if: gitea.ref_name != 'ci/history-m2'
     runs-on: fudan-windows
     defaults:
       run:

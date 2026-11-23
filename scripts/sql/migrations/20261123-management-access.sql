@@ -51,11 +51,8 @@ PREPARE access_check_statement FROM @access_check_sql;
 EXECUTE access_check_statement;
 DEALLOCATE PREPARE access_check_statement;
 
--- Bootstrap existing ADMINs exactly once. Re-running must never restore a revoked grant.
+-- Catalog only. Existing or future ADMIN accounts are never implicitly promoted.
+-- An initial private system administrator uses the separate explicit bootstrap action.
 START TRANSACTION;
-SET @bootstrap_management = (SELECT COUNT(*)=0 FROM management_role WHERE code='SYSTEM_ADMIN');
 INSERT IGNORE INTO management_role(code,name,scope_type,builtin) VALUES ('SYSTEM_ADMIN','系统管理员','ALL_ROOMS',1);
-INSERT IGNORE INTO management_account_role(account_id,role_id)
-SELECT a.id,r.id FROM login_account a CROSS JOIN management_role r
-WHERE a.account_type='ADMIN' AND r.code='SYSTEM_ADMIN' AND @bootstrap_management;
 COMMIT;

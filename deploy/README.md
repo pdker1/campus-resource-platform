@@ -6,7 +6,7 @@
 - 前端：web/dist，由Nginx在127.0.0.1:8081提供；使用同源API代理。
 - MySQL与Redis：沿用本机服务，通过后端环境配置连接；本工程不自动改动其数据或配置。
 
-M3 报修服务独立运行于 127.0.0.1:8082，Nginx 将 `/api/v1/workflow/` 转发至该服务。首次联调使用[本机隔离环境](local-integration/README.md)，契约与验证见[维修联动](../docs/development/08.M3维修联动.md)。
+M2 整室和 M3 报修同由 workflow 服务处理，开发端独立运行于 127.0.0.1:8082，Nginx 将 `/api/v1/workflow/` 转发至该服务。首次联调使用[本机隔离环境](local-integration/README.md)，契约与验证见[维修联动](../docs/development/M3报修/08.M3维修联动.md)。
 
 ## 2. 操作顺序
 
@@ -28,7 +28,7 @@ M3 报修服务独立运行于 127.0.0.1:8082，Nginx 将 `/api/v1/workflow/` �
 
 ## 3. 代理及响应
 
-`/api/v1/workflow/` 转发至 M3，其他业务 `/api/v1/` 原路径转发至 M1，API 错误保持 JSON 响应。Actuator 健康探针使用其运维协议，业务 API 使用 code / message / data。
+`/api/v1/workflow/` 转发至 workflow（M2 和 M3），其他业务 `/api/v1/` 原路径转发至 M1，API 错误保持 JSON 响应。Actuator 健康探针使用其运维协议，业务 API 使用 code / message / data。
 
 入口index.html使用Cache-Control: no-cache重新校验，避免发布后新窗口长期引用旧版哈希资源；前端深层路由仍回落该入口，API不参与此回落。
 

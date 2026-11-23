@@ -8,7 +8,16 @@ import re
 import sys
 
 root = Path(__file__).resolve().parents[1]
-document = (root / 'docs/design/04.API接口设计.md').read_text(encoding='utf-8')
+api_documents = (
+    '公共层/账号与管理API.md',
+    '公共层/空间与座位API.md',
+    '公共层/通知与审计API.md',
+    'M1座位/预约与签到API.md',
+    'M1座位/违约与统计API.md',
+    'M2整室/整室资格与占用API.md',
+    'M3报修/派单候选API.md',
+)
+document = '\n'.join((root / 'docs/design' / name).read_text(encoding='utf-8') for name in api_documents)
 baseline = re.findall(r'^\|\s*([ARBVNLTSC]\d{2})\s*\|\s*(GET|POST|PUT|PATCH|DELETE)\s+([^\s|]+)', document, re.M)
 expected = Counter((method, '/api/v1' + path) for _, method, path in baseline)
 actual = Counter()

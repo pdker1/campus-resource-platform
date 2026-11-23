@@ -46,7 +46,7 @@ node scripts/maintenance-test-env.cjs down
 
 网络验收与响应丢失恢复验收分别运行，后者会重启本环境 M3。停止命令先检查全部监听进程归属，再退出该环境的 Nginx 和应用，并关闭独立存储。数据目录继续保留，再次运行启动脚本即可复用。需要使用新的最终构建时，先停止，再运行启动脚本。
 
-每次验收使用独立前缀的学生、管理员、空间和工单，网络及响应丢失恢复结果分别写入 `network-verification.json` 与 `recovery-verification.json`。调度在该专用 M1 实例中关闭，已签到夹具使用当前时间，已有预约取消、通知和资源来源由实际 HTTP 操作产生。已完成的验证结果与升级保留记录见[本轮验证](../../docs/development/08.M3维修联动.md#本轮验证记录)。
+每次验收使用独立前缀的学生、管理员、空间和工单，网络及响应丢失恢复结果分别写入 `network-verification.json` 与 `recovery-verification.json`。调度在该专用 M1 实例中关闭，已签到夹具使用当前时间，已有预约取消、通知和资源来源由实际 HTTP 操作产生。已完成的验证结果与升级保留记录见[本轮验证](../../docs/development/M3报修/08.M3维修联动.md#本轮验证记录)。
 
 ## 人工查看
 
@@ -69,7 +69,7 @@ node scripts/maintenance-test-env.cjs down
 | 超时及评价 | 系统管理员可查已升级且尚未完工的工单；成功验收后原报修人可提交评价，刷新后评分和意见仍可见 |
 | 报修与资源页面刷新 | 工单状态与 M1 当前有效资源状态对应，已取消预约继续保留历史 |
 
-发生结果待核对时，获授权的用户在原工单使用“核对并重试同步”。明确拒绝会保留原因，核对仅查询 M1 已有结果。创建请求结果待确认时，报修人在原表单使用“核对本次提交”，沿用原创建标识和内容。旧工单保留原处理方式和维修来源，联动语义见[维修写回契约](../../docs/development/08.M3维修联动.md#跨进程接口)。
+发生结果待核对时，获授权的用户在原工单使用“核对并重试同步”。明确拒绝会保留原因，核对仅查询 M1 已有结果。创建请求结果待确认时，报修人在原表单使用“核对本次提交”，沿用原创建标识和内容。旧工单保留原处理方式和维修来源，联动语义见[维修写回契约](../../docs/development/M3报修/08.M3维修联动.md#跨进程接口)。
 
 应用日志、存储日志和本次网络检查结果都在 `.run/maintenance-network/`。凭据清单保存在本机忽略目录。原有 8081 本机部署入口按[既有部署说明](../README.md)使用，其代理已增加 `/api/v1/workflow/` 到 8082 的转发。
 
@@ -86,7 +86,7 @@ node scripts/verify-booking-email-network.cjs
 
 执行前按上面的启动命令配置 MySQL / Java 可执行路径；直接运行 Node 时沿用 `INTEGRATION_MYSQL_EXE`、`INTEGRATION_JAVA_EXE` 环境变量。两个命令依次运行，不并行。前者在专用 `fudan_reservation_email_it` 库、独立 Redis 前缀和关闭业务调度的 Spring 测试上下文里，通过受控业务 Clock 验证三个时间节点和 SMTP 故障。后者通过真实 M1 HTTP 取消独立预约、丢弃本机 SMTP 最终确认、实际重启 M1 并核对 UNCERTAIN 持久化，再显式接受重复风险重试。故障只针对当次随机收件人前缀，结束后恢复正常接收。
 
-验证结果分别写入 `email-verification.json`、`smtp-network-verification.json`，收件证据在 `mailbox/index.json` 和对应 EML。`smtp-test-accounts.json` 提供后者的专用账号及邮件标识，用于登录管理邮件页面复核。SMTP 已接收与本机实际收到分别核对，均不代表学生已读。详细状态语义见[预约邮件真实投递](../../docs/development/11.预约邮件真实投递.md)。
+验证结果分别写入 `email-verification.json`、`smtp-network-verification.json`，收件证据在 `mailbox/index.json` 和对应 EML。`smtp-test-accounts.json` 提供后者的专用账号及邮件标识，用于登录管理邮件页面复核。SMTP 已接收与本机实际收到分别核对，均不代表学生已读。详细状态语义见[预约邮件真实投递](../../docs/development/公共层/11.预约邮件真实投递.md)。
 
 ## 参数、权限及人工样例
 
@@ -96,7 +96,7 @@ node scripts/verify-stage3-policy-access.cjs
 
 该命令在同一隔离实例通过真实 HTTP 验证四小时边界、调高调低与原单重放、学生条件与教室范围取交集、运营只读、直接访问 M3 的处理范围及现有会话重新分配教室后立即生效。结束时恢复全局上限为4，保留两处启用公共空间与专用账号。去敏报告在 `.run/maintenance-network/stage3-policy-access-verification.json`；系统管理员、学生、运营只读、教室管理员的随机凭据及 A / B 教室标识仅在 `.run/stage3-manual-accounts.json`，历史每次运行按前缀归档到 `.run/maintenance-network/stage3-runs/`。
 
-系统管理员从管理工作台可打开「系统参数」与「角色与管理账号」。教室管理员最终仅分配 A，具有全校维修读取能力但只能处理 A；运营账号可读两处空间和统计，修改及敏感邮件记录均被拒绝。样例中的长预约用于核对调低上限后原单继续保留，不表示允许按当前上限再次新建同样长的预约。具体页面与拒绝条件见[预约上限](../../docs/development/09.全局单笔预约上限.md)和[管理授权](../../docs/development/10.管理角色与教室授权.md)。
+系统管理员从管理工作台可打开「系统参数」与「角色与管理账号」。教室管理员最终仅分配 A，具有全校维修读取能力但只能处理 A；运营账号可读两处空间和统计，修改及敏感邮件记录均被拒绝。样例中的长预约用于核对调低上限后原单继续保留，不表示允许按当前上限再次新建同样长的预约。具体页面与拒绝条件见[预约上限](../../docs/development/M1座位/09.全局单笔预约上限.md)和[管理授权](../../docs/development/公共层/10.管理角色与教室授权.md)。
 
 最终刷新与运行状态分别记录在 `.run/maintenance-network/stage3-data-preservation.json`、`stage3-runtime-verification.json`：前者核对原有23张表的全部行保持不变，后者核对监听归属、健康状态及构建 / 运行快照 / 实际页面入口的哈希一致。它们是本机验证结果，不代表外部平台或生产邮箱已经配置。
 
