@@ -1,7 +1,9 @@
 # 设计文档阅读索引
 
 > 组织方式：保留01—05完整设计文档，按业务模块索引相关章节，不拆分或复制正文。
-> 更新日期：2026-11-04。
+> 更新日期：2026-11-23。
+
+全项目阅读入口见[项目文档入口](../README.md)。
 
 ## 1. 阅读顺序与正文归属
 
@@ -54,6 +56,31 @@
 | 撤销误判与处罚重算 | 01 §5.5 → 03 §5.11—5.13 / §8.2 / §8.4 → 04 §8；补读原预约取消、有效违约统计及审计 |
 | 密码修改或邮箱恢复 | 01 §5.6 → 02 §6 → 03 §8.5 / §10.2 → 04 §5.1 / §5.2；补读模拟邮件及重置操作记录 |
 | 初始化及本机交付 | 02 §7 / §11 → 03 §6 / §10.1 / §10.3 → 05 §7.3；脚本结构源为scripts/sql，初始化与部署执行仍遵守原有授权边界 |
+
+以下入口用于沿用现有实现扩展或排查上述流程，方法名可在链接文件内定位。回归用例说明已有保护范围，执行条件及命令仍由对应实施文档维护。
+
+### 4.1 新增预约与幂等回放
+
+- 后端从[ReservationServiceImpl](../../server/src/main/java/com/fudan/reservation/service/reservation/impl/ReservationServiceImpl.java)的`create / replay`进入，联读[ReservationDueServiceImpl](../../server/src/main/java/com/fudan/reservation/service/reservation/impl/ReservationDueServiceImpl.java)的`catchUpFor`。重点核对账号资格、空间可用、本人时段冲突、小时占用与幂等键，已提交的到期补齐独立于创建事务。
+- 前端入口为[StudySpacesView](../../web/src/views/student/StudySpacesView.vue)的`confirm / submit`及[reservationCreationNotice](../../web/src/utils/reservation.ts)。结果不明时保留原键与原输入，回放按原预约当前状态反馈。契约见[04 §7.3](04.API接口设计.md#73-预约幂等与事务边界)。
+- [ReservationIntegrationTest](../../server/src/test/java/com/fudan/reservation/ReservationIntegrationTest.java)中的`idempotencyReplaysOriginalAfterCancellationAndPasswordRestriction`、`concurrentSameKeyReturnsOneCreationAndOneReplay`及`failedNewBookingDoesNotRollbackThirdViolationCatchup`覆盖回放、并发和补齐边界，前端反馈见[reservation.test.mjs](../../web/tests/reservation.test.mjs)。执行见[预约验证](../development/04.预约与履约闭环.md#8-验证)。
+
+### 4.2 签到、连续延续与超时
+
+- 手动签到从[ReservationServiceImpl](../../server/src/main/java/com/fudan/reservation/service/reservation/impl/ReservationServiceImpl.java)的`signIn`进入，到期入口为[ReservationDueTask](../../server/src/main/java/com/fudan/reservation/task/ReservationDueTask.java)及[ReservationDueServiceImpl](../../server/src/main/java/com/fudan/reservation/service/reservation/impl/ReservationDueServiceImpl.java)的`catchUp / catchUpFor`。超时节点联动[ViolationServiceImpl.recordNoShow](../../server/src/main/java/com/fudan/reservation/service/violation/impl/ViolationServiceImpl.java)与[BookingNotificationServiceImpl.send](../../server/src/main/java/com/fudan/reservation/service/notification/impl/BookingNotificationServiceImpl.java)。
+- 核对原节点时刻、先连续签到再完成前笔的顺序，以及取消、释放、违约、处罚和通知的同节点事务。前端签到和查询见[ReservationRecordsView](../../web/src/views/ReservationRecordsView.vue)，时间依据见[公共规则 §4](../Requirement/公共规则/公共规则-需求文档.md#4-当前时间与到期顺序)。
+- [ReservationIntegrationTest](../../server/src/test/java/com/fudan/reservation/ReservationIntegrationTest.java)中的`signInHasStrictDeadlineHourlyCodesAndPerReservationCooldown`、`consecutiveSameSeatAutomaticallySignsBeforePreviousCompletion`及`failedTimeoutNotificationRollsBackItsWholeNode`覆盖截止、连续延续和通知失败回滚。执行及调度说明见[预约验证](../development/04.预约与履约闭环.md#8-验证)与[后端到期处理](../development/04.预约与履约闭环.md#6-后端到期处理)。
+
+### 4.3 资源或资格停用
+
+- [R09 / R13](04.API接口设计.md#62-空间座位及独立配置)从[ResourceStateServiceImpl](../../server/src/main/java/com/fudan/reservation/service/resource/impl/ResourceStateServiceImpl.java)的`roomStatus / seatStatus → change`进入，A12从[StudentQualificationServiceImpl.disable](../../server/src/main/java/com/fudan/reservation/service/account/impl/StudentQualificationServiceImpl.java)进入，均调用[ReservationCancellationServiceImpl.cancelAll](../../server/src/main/java/com/fudan/reservation/service/reservation/impl/ReservationCancellationServiceImpl.java)取消、释放并通过[BookingNotificationServiceImpl.send](../../server/src/main/java/com/fudan/reservation/service/notification/impl/BookingNotificationServiceImpl.java)写入模拟通知，审计随管理事务提交。前端状态操作共用[ManagementStateDialog](../../web/src/components/ManagementStateDialog.vue)，座位入口见[ResourceRoomDetailView](../../web/src/views/admin/ResourceRoomDetailView.vue)。
+- R13恢复座位只恢复资源状态，已取消预约保持取消。停用时包含已签到预约，保留签到事实，通知写失败会连同资源状态、取消和占用释放在同笔管理事务内回滚。资源锁及账号锁的顺序见[03 §8.2](03.数据库设计.md#82-统一锁序与当前读)，联动规则见[管理实施 §3—6](../development/05.管理联动与违约处理.md#3-学生资格停用)。
+- [ManagementIntegrationTest](../../server/src/test/java/com/fudan/reservation/ManagementIntegrationTest.java)的`disabledSeatOnlyCancelsItsReservationsAndRestorationDoesNotRestoreHistory`覆盖R13取消范围及恢复，`resourceMailFailureRollsBackAllAffectedStudentsAndResourceState`通过R09验证共用资源事务的通知失败回滚，`concurrentQualificationAndRoomDisableAvoidLockInversionAndDoubleNotifications`覆盖并发联动。执行见[管理联动验证](../development/05.管理联动与违约处理.md#7-验证方式)。
+
+### 4.4 违约撤销与处罚重算
+
+- 从[ViolationReviewServiceImpl.revoke](../../server/src/main/java/com/fudan/reservation/service/violation/impl/ViolationReviewServiceImpl.java)进入，由[ViolationReviewMapper.recalculate](../../server/src/main/java/com/fudan/reservation/mapper/violation/ViolationReviewMapper.java)重算相关原处罚，前端见[ViolationRecordsView.revoke](../../web/src/views/ViolationRecordsView.vue)。联读[03 §8.4](03.数据库设计.md#84-误判重算)和[运营统计口径](../Requirement/运营统计/运营统计-需求文档.md#2-统计范围与口径)，核对原处罚依据、取消及签到事实保留、当前限制与有效违约计数。
+- [ManagementIntegrationTest](../../server/src/test/java/com/fudan/reservation/ManagementIntegrationTest.java)中的`revocationRecomputesEveryOriginalWindowAndPreservesBasisAndCancellation`及`revocationAuditFailureRollsBackRevocationAndAllRecalculations`覆盖重算、重复撤销及审计失败回滚，统计事实见[StatisticsIntegrationTest.countsRetainAllFactsAndHourlyIntervalsClipCancellationAndFuture](../../server/src/test/java/com/fudan/reservation/StatisticsIntegrationTest.java)。执行见[管理联动验证](../development/05.管理联动与违约处理.md#7-验证方式)，涉及统计时补读[统计验证](../development/06.运营统计.md#4-验证)。
 
 ## 5. 索引维护约定
 
