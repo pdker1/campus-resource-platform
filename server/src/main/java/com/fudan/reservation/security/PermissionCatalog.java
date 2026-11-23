@@ -6,9 +6,9 @@ public final class PermissionCatalog {
     private PermissionCatalog() {}
     public static final Map<String,String> LABELS;
     public static final Set<String> RESERVED = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-            "access.manage", "system.settings.manage", "notification.read", "notification.manage")));
+            "access.manage", "system.settings.manage", "notification.read", "notification.manage", "classroom.configure", "classroom.final-review")));
     public static final Set<String> ROOM_SCOPED = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-            "resource.read", "resource.manage", "reservation.read", "repair.read", "repair.process")));
+            "resource.read", "resource.manage", "reservation.read", "repair.read", "repair.process", "classroom.review")));
     static {
         Map<String,String> labels=new LinkedHashMap<>();
         labels.put("resource.read","读取空间与座位"); labels.put("resource.manage","管理已有空间与座位");
@@ -18,6 +18,8 @@ public final class PermissionCatalog {
         labels.put("violation.read","读取全校违约"); labels.put("violation.manage","撤销违约");
         labels.put("audit.read","读取全校操作记录"); labels.put("notification.read","读取全校邮件（含找回验证码）");
         labels.put("notification.manage","重试预约邮件投递"); labels.put("system.settings.manage","管理系统参数");
+        labels.put("classroom.review","整教室申请初审"); labels.put("classroom.final-review","整教室申请终审");
+        labels.put("classroom.configure","配置整室申请资格与可借教室");
         labels.put("access.manage","管理角色、管理账号与教室分配"); LABELS=Collections.unmodifiableMap(labels);
     }
 }

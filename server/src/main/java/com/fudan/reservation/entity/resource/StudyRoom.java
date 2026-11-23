@@ -12,6 +12,9 @@ public class StudyRoom {
     private Integer openHour;
     private Integer closeHour;
     private String resourceStatus;
+    private Boolean classroomBookingEnabled;
+    public boolean getClassroomBookingEnabled() { return Boolean.TRUE.equals(classroomBookingEnabled); }
+    public void setClassroomBookingEnabled(Boolean value) { classroomBookingEnabled=value; }
     private java.time.Instant archivedAt;
     private java.time.Instant createdAt;
     private java.time.Instant updatedAt;

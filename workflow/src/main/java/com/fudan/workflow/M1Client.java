@@ -10,6 +10,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
+import com.fudan.workflow.classroom.ClassroomApplication;
+import java.time.Instant;
 import java.util.*;
 
 @Component
@@ -48,7 +50,9 @@ public class M1Client {
                 permissions.put(key.asText(),new RoomScope(scope.path("allRooms").asBoolean(),ids));
             }
         });
-        return new UserIdentity(account,type,name.isEmpty()?data.path("loginName").asText():name,permissions);
+        return new UserIdentity(account,type,name.isEmpty()?data.path("loginName").asText():name,permissions,
+                data.path("classroomApplicationEligible").isBoolean() && data.path("classroomApplicationEligible").asBoolean(),
+                !data.path("mustChangePassword").isBoolean() || data.path("mustChangePassword").asBoolean());
     }
 
     public void validateRoom(String roomId, UserIdentity user, String authorization) {
@@ -95,6 +99,57 @@ public class M1Client {
 
     public RemoteState write(String roomId, String orderId, String state) {
         return exchange(roomId, orderId, HttpMethod.PUT, state);
+    }
+
+    public JsonNode classroomRoom(String roomId,String authorization) {
+        JsonNode room=userGet("/api/v1/classroom-booking/rooms/"+roomId,authorization);
+        if(!roomId.equals(room.path("id").asText()) || !room.path("classroomBookingEnabled").isBoolean()
+                || !room.path("classroomBookingEnabled").asBoolean() || !"ENABLED".equals(room.path("resourceStatus").asText())
+                || room.path("maintenanceBlocked").asBoolean()) throw new WorkflowException(409,10005,"教室当前不允许整室申请");
+        return room;
+    }
+
+    public ClassroomRemoteState readClassroom(ClassroomApplication application) {
+        return classroomExchange(application,HttpMethod.GET,null);
+    }
+    public ClassroomRemoteState writeClassroom(ClassroomApplication a,String target,boolean onlyIfNeverActivated) {
+        Map<String,Object> body=new LinkedHashMap<>();body.put("state",target);
+        if("ACTIVE".equals(target)) {
+            body.put("applicantAccountId",a.applicantAccountId);body.put("initialReviewerAccountId",a.initialReviewerAccountId);
+            body.put("finalReviewerAccountId",a.finalReviewerAccountId);body.put("startAt",a.startAt.toString());body.put("endAt",a.endAt.toString());
+            body.put("submittedAt",a.submittedAt.toString());body.put("deadlineAt",a.deadlineAt.toString());
+        }else body.put("onlyIfNeverActivated",onlyIfNeverActivated);
+        return classroomExchange(a,HttpMethod.PUT,body);
+    }
+    private ClassroomRemoteState classroomExchange(ClassroomApplication a,HttpMethod method,Map<String,Object> body) {
+        if(serviceToken==null || serviceToken.trim().isEmpty())throw new RemoteFailure("M1服务凭证未配置");
+        HttpHeaders headers=new HttpHeaders();headers.set("X-Service-Token",serviceToken);
+        try {
+            JsonNode data=successfulData(http.exchange(baseUrl+"/internal/v1/rooms/"+a.roomId+"/classroom-applications/"+a.id,
+                    method,new HttpEntity<>(body,headers),JsonNode.class).getBody());
+            String state=data.path("state").asText();
+            if(!a.id.equals(data.path("applicationId").asText()) || !a.roomId.equals(data.path("roomId").asText())
+                    || !"M2".equals(data.path("sourceModule").asText()) || !("ACTIVE".equals(state)||"RELEASED".equals(state)))
+                throw new RemoteFailure("M1整室回执不完整，保留待确认状态");
+            Instant effective=nullableInstant(data,"effectiveAt"),released=nullableInstant(data,"releasedAt");
+            if("ACTIVE".equals(state) && (effective==null || !effective.isBefore(a.deadlineAt)
+                    || !a.applicantAccountId.equals(data.path("applicantAccountId").asText())
+                    || !a.startAt.equals(nullableInstant(data,"startAt")) || !a.endAt.equals(nullableInstant(data,"endAt"))
+                    || !a.deadlineAt.equals(nullableInstant(data,"deadlineAt"))))
+                throw new RemoteFailure("M1占用内容或有效写入时刻不一致，请核对原申请");
+            return new ClassroomRemoteState(state,effective,released);
+        }catch(HttpStatusCodeException failure) {
+            if(method==HttpMethod.GET && failure.getRawStatusCode()==404)return null;
+            int status=failure.getRawStatusCode(),code=errorCode(failure);
+            if((status==400 || status==403 || status==404 || status==409) && code!=0)
+                throw new RemoteRejected("M1已拒绝整室占用，请核对资格、教室、截止和个人预约（"+code+"）",code);
+            throw new RemoteFailure("M1整室响应未确认（HTTP "+status+"），请核对原申请");
+        }catch(RestClientException failure){throw new RemoteFailure("M1连接或整室响应未确认，请核对原申请");}
+    }
+    private Instant nullableInstant(JsonNode data,String field) {
+        JsonNode value=data.path(field);if(value.isMissingNode()||value.isNull())return null;
+        try {if(!value.isTextual())throw new IllegalArgumentException();return Instant.parse(value.asText());}
+        catch(RuntimeException invalid){throw new RemoteFailure("M1整室回执时间格式不正确");}
     }
 
     private RemoteState exchange(String roomId, String orderId, HttpMethod method, String state) {
@@ -153,11 +208,19 @@ public class M1Client {
         public final String accountType;
         public final String name;
         public final Map<String,RoomScope> permissions;
+        public final boolean classroomApplicationEligible;
+        public final boolean mustChangePassword;
         public UserIdentity(String accountId, String accountType, String name) {
             this(accountId,accountType,name,Collections.emptyMap());
         }
         public UserIdentity(String accountId,String accountType,String name,Map<String,RoomScope> permissions) {
-            this.accountId=accountId;this.accountType=accountType;this.name=name;this.permissions=permissions;
+            this(accountId,accountType,name,permissions,false);
+        }
+        public UserIdentity(String accountId,String accountType,String name,Map<String,RoomScope> permissions,boolean eligible) {
+            this(accountId,accountType,name,permissions,eligible,false);
+        }
+        public UserIdentity(String accountId,String accountType,String name,Map<String,RoomScope> permissions,boolean eligible,boolean mustChangePassword) {
+            this.accountId=accountId;this.accountType=accountType;this.name=name;this.permissions=permissions;this.classroomApplicationEligible=eligible;this.mustChangePassword=mustChangePassword;
         }
         public void require(String permission) {
             if(!isAdmin() || !permissions.containsKey(permission))throw new WorkflowException(403,10003,"当前账号没有此管理权限");
@@ -168,6 +231,7 @@ public class M1Client {
         }
         public List<String> roomIds(String permission) { require(permission);RoomScope scope=permissions.get(permission);return scope.allRooms?null:new ArrayList<>(scope.roomIds); }
         public boolean isAdmin() { return "ADMIN".equals(accountType); }
+        public boolean hasRoom(String permission,String room) {RoomScope scope=permissions.get(permission);return isAdmin() && scope!=null && (scope.allRooms || scope.roomIds.contains(room));}
     }
 
     public static class RoomScope {
@@ -191,6 +255,13 @@ public class M1Client {
     }
 
     public static class RemoteRejected extends RuntimeException {
-        public RemoteRejected(String message) { super(message); }
+        public final int code;
+        public RemoteRejected(String message) { this(message,10005); }
+        public RemoteRejected(String message,int code) { super(message);this.code=code; }
+    }
+    public static class ClassroomRemoteState {
+        public final String state;
+        public final Instant effectiveAt,releasedAt;
+        public ClassroomRemoteState(String state,Instant effectiveAt,Instant releasedAt) {this.state=state;this.effectiveAt=effectiveAt;this.releasedAt=releasedAt;}
     }
 }

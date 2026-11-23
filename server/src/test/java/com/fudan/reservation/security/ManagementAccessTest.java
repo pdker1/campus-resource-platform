@@ -51,7 +51,9 @@ class ManagementAccessTest {
     }
     @Test void studentIdentityNeverObtainsManagementGrants() {
         JdbcTemplate jdbc=mock(JdbcTemplate.class);IdentityView identity=new IdentityView();identity.setAccountType("STUDENT");identity.setAccountId("7");
-        new AccessGrantResolver(jdbc).enrich(identity);assertTrue(identity.getPermissions().isEmpty());verifyNoInteractions(jdbc);
+        when(jdbc.queryForObject(contains("classroom_applicant"),eq(Long.class),eq(7L))).thenReturn(1L);
+        new AccessGrantResolver(jdbc).enrich(identity);assertTrue(identity.getPermissions().isEmpty());assertTrue(identity.getClassroomApplicationEligible());
+        verify(jdbc).queryForObject(contains("classroom_applicant"),eq(Long.class),eq(7L));verifyNoMoreInteractions(jdbc);
     }
     @Test void permissionsAreResolvedAgainForExistingSessionAndMissingScopeDenies() {
         AccountSessionManager sessions=mock(AccountSessionManager.class);AccessGrantResolver resolver=mock(AccessGrantResolver.class);

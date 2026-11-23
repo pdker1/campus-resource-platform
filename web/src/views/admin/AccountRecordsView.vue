@@ -46,7 +46,7 @@ function hours(value: unknown): string {
     && typeof value.openHour==='number' && typeof value.closeHour==='number') return `${hourLabel(value.openHour)}—${hourLabel(value.closeHour)}`
   return '—'
 }
-function actionLabel(value: string) { const labels:Record<string,string>={EMAIL_RESET_PASSWORD:'邮箱自助重置密码',ADMIN_RESET_PASSWORD:'人工重置学生密码',UPDATE_ROOM_RULES:'调整空间开放时间',DISABLE_STUDENT:'停用学生资格',DISABLE_RESOURCE:'停用资源',ARCHIVE_RESOURCE:'注销资源',REVOKE_VIOLATION:'撤销误判违约',MANAGE_ACCESS:'调整管理授权',UPDATE_SYSTEM_SETTINGS:'调整系统参数',RETRY_BOOKING_EMAIL:'重试预约邮件'}; return labels[value] || value }
+function actionLabel(value: string) { const labels:Record<string,string>={EMAIL_RESET_PASSWORD:'邮箱自助重置密码',ADMIN_RESET_PASSWORD:'人工重置学生密码',UPDATE_ROOM_RULES:'调整空间开放时间',DISABLE_STUDENT:'停用学生资格',DISABLE_RESOURCE:'停用资源',ARCHIVE_RESOURCE:'注销资源',REVOKE_VIOLATION:'撤销误判违约',MANAGE_ACCESS:'调整管理授权',UPDATE_SYSTEM_SETTINGS:'调整系统参数',UPDATE_CLASSROOM_CONFIG:'调整整教室申请配置',RETRY_BOOKING_EMAIL:'重试预约邮件'}; return labels[value] || value }
 function deliveryLabel(status: string) { const labels:Record<string,string>={MOCK_ONLY:'仅站内审计',PENDING:'等待投递',SENDING:'正在投递',ACCEPTED:'SMTP 已接收',RETRY:'等待重试',FAILED:'投递失败',UNCERTAIN:'结果不确定',SUPPRESSED:'已停止投递'}; return labels[status] || status }
 async function retryDelivery(mail: MailDetail) {
   let reason: string

@@ -49,9 +49,11 @@ public class ReservationServiceImpl implements ReservationService {
     private final TransactionTemplate transactions;
     private final ReservationPolicyService policies;
     private final ManagementAccess access;
+    private final com.fudan.reservation.mapper.resource.ClassroomBookingStore classroomBookings;
     public ReservationServiceImpl(ReservationMapper reservations,AccountMapper accounts,StudentMapper students,RoomMapper rooms,SeatMapper seats,
             ResourceService resources,AccountSessionManager sessions,ReservationDueService due,ViolationService violations,
-            BookingNotificationService notifications,RoomCodeService codes,ObjectMapper json,Clock clock,PlatformTransactionManager manager,ReservationPolicyService policies,ManagementAccess access) {
+            BookingNotificationService notifications,RoomCodeService codes,ObjectMapper json,Clock clock,PlatformTransactionManager manager,ReservationPolicyService policies,ManagementAccess access,com.fudan.reservation.mapper.resource.ClassroomBookingStore classroomBookings) {
+        this.classroomBookings=classroomBookings;
         this.reservations=reservations;this.accounts=accounts;this.students=students;this.rooms=rooms;this.seats=seats;
         this.resources=resources;this.sessions=sessions;this.due=due;this.violations=violations;this.notifications=notifications;
         this.codes=codes;this.json=json;this.clock=clock;this.transactions=new TransactionTemplate(manager);
@@ -82,11 +84,12 @@ public class ReservationServiceImpl implements ReservationService {
         List<Long> roomIds=visible.stream().map(r->id(r.getId())).collect(Collectors.toList());
         List<SeatAvailability> all=reservations.seats(roomIds);
         List<Reservation> occupied=reservations.occupied(roomIds,id(student.getStudentId()),start,end);
+        List<com.fudan.reservation.mapper.resource.ClassroomBookingStore.Block> classroomBlocks=classroomBookings.intervals(roomIds,start,end);
         List<RoomAvailability> result=new ArrayList<>();
         for(RoomView room:visible) {
             RoomAvailability row=new RoomAvailability();row.setRoom(room);long total=0,free=0;
             for(SeatAvailability seat:all) if(seat.getStudyRoomId().equals(room.getId())) {
-                total++;if(free(room,seat,student,start,end,date,power(q.getHasPower()),occupied)) free++;
+                total++;if(!com.fudan.reservation.mapper.resource.ClassroomBookingStore.overlaps(classroomBlocks,id(room.getId()),start,end) && free(room,seat,student,start,end,date,power(q.getHasPower()),occupied)) free++;
             }
             row.setSeatCount(total);row.setFreeSeatCount(free);result.add(row);
         }
@@ -100,9 +103,10 @@ public class ReservationServiceImpl implements ReservationService {
         ReservationDuration.require(start,end,policies.currentMaxHours());
         List<SeatAvailability> list=reservations.seats(Collections.singletonList(id(roomId)));
         List<Reservation> occupied=reservations.occupied(Collections.singletonList(id(roomId)),id(student.getStudentId()),start,end);
+        boolean classroomBlocked=classroomBookings.blocked(id(roomId),start,end);
         for(SeatAvailability seat:list) {
             boolean allowed=resourceAllows(room,seat,date,start,end,power(q.getHasPower()));
-            seat.setAvailability(!allowed?"UNAVAILABLE":free(room,seat,student,start,end,date,power(q.getHasPower()),occupied)?"FREE":"OCCUPIED");
+            seat.setAvailability(!allowed?"UNAVAILABLE":classroomBlocked?"OCCUPIED":free(room,seat,student,start,end,date,power(q.getHasPower()),occupied)?"FREE":"OCCUPIED");
         }
         SeatMapView result=new SeatMapView();result.setRoom(room);result.setUsageDate(date);result.setStartAt(start);result.setEndAt(end);result.setSeats(list);return result;
     }
@@ -117,6 +121,7 @@ public class ReservationServiceImpl implements ReservationService {
             if(list.isEmpty()) throw new BusinessException(ErrorCode.NOT_FOUND);
         }
         List<Reservation> occupied=reservations.occupied(Collections.singletonList(id(roomId)),id(student.getStudentId()),ReservationTime.hour(date,0),ReservationTime.hour(date,24));
+        List<com.fudan.reservation.mapper.resource.ClassroomBookingStore.Block> classroomBlocks=classroomBookings.intervals(Collections.singletonList(id(roomId)),ReservationTime.hour(date,0),ReservationTime.hour(date,24));
         int maxHours=policies.currentMaxHours();
         TimeOptionsView result=new TimeOptionsView();result.setStudyRoomId(roomId);result.setSeatId(q.getSeatId());result.setUsageDate(date);result.setMaxSingleHours(maxHours);
         List<Integer> starts=new ArrayList<>(),ends=new ArrayList<>();
@@ -125,7 +130,7 @@ public class ReservationServiceImpl implements ReservationService {
             boolean found=false;
             for(int end=start+1;end<=room.getCloseHour();end++) {
                 Instant until=ReservationTime.hour(date,end);boolean can=false;
-                if(!ReservationDuration.allows(at,until,maxHours)) break;
+                if(!ReservationDuration.allows(at,until,maxHours) || com.fudan.reservation.mapper.resource.ClassroomBookingStore.overlaps(classroomBlocks,id(roomId),at,until)) break;
                 for(SeatAvailability seat:list) if(free(room,seat,student,at,until,date,power(q.getHasPower()),occupied)) {can=true;break;}
                 if(!can) break;
                 found=true;if(q.getStartHour()!=null && q.getStartHour()==start) ends.add(end);
@@ -200,6 +205,7 @@ public class ReservationServiceImpl implements ReservationService {
                     verifyCurrent(account,profile,student);
                     Reservation found=reservations.byKey(studentId,key);if(found!=null) return replay(found,payload);
                     if (room != null && rooms.hasMaintenance(room.getId())) throw new BusinessException(ErrorCode.RESOURCE_MAINTENANCE);
+                    if (room != null && classroomBookings.blocked(room.getId(),start,end)) throw new BusinessException(ErrorCode.CLASSROOM_OCCUPIED);
                     Instant now=clock.instant();if(reservations.overdue(studentId,seatId,now)>0) throw new CatchUpRequired();
                     if(Boolean.TRUE.equals(account.getMustChangePassword())) throw new BusinessException(ErrorCode.PASSWORD_CHANGE_REQUIRED);
                     if(violations.restriction(studentId,now).getIsSuspended()) throw new BusinessException(ErrorCode.SUSPENDED);

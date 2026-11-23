@@ -10,6 +10,7 @@ import { useSessionStore } from '@/stores/session'
 import SeatMapCanvas from '@/components/SeatMapCanvas.vue'
 import ManagementStateDialog, {type StateTarget} from '@/components/ManagementStateDialog.vue'
 import { adminRoom, adminSeats, createSeat } from '@/api/resource'
+import { setRoomBooking } from '@/api/classroom'
 import { characterLength, feedback, isUncertain } from '@/utils/auth-feedback'
 import { roomDisplayName } from '@/utils/presentation'
 import { hourLabel, publicSeatCode, statusLabel, roomAvailabilityLabel } from '@/utils/resource'
@@ -19,6 +20,25 @@ const session=useSessionStore()
 const writable=computed(()=>session.has('resource.manage',String(route.params.id)))
 const route=useRoute(), room=ref<Room | null>(null), seats=ref<Seat[]>([])
 const loading=ref(false), error=ref(''), message=ref(''), status=ref<ResourceStatus | ''>(''), mode=ref<'grid' | 'table'>('grid')
+const bookingBusy = ref(false)
+async function toggleRoomBooking() {
+  if (!room.value || bookingBusy.value) return
+  const target = room.value
+  bookingBusy.value = true
+  error.value = ''; message.value = ''
+  try {
+    const updated = await setRoomBooking(target.id, !target.classroomBookingEnabled)
+    if (room.value?.id === target.id) {
+      room.value = updated
+      message.value = updated.classroomBookingEnabled ? '已开启本教室整借。' : '已关闭本教室整借。'
+    }
+  } catch (failure) {
+    if (room.value?.id === target.id) {
+      await load()
+      error.value = feedback(failure)
+    }
+  } finally { bookingBusy.value = false }
+}
 const dialog=ref(false), saving=ref(false), saveError=ref(''), uncertain=ref(false)
 const form=reactive({rowNo:'' as number | '',columnNo:'' as number | '',seatCode:'',hasPower:null as boolean | null})
 const generatedCode=computed(()=>publicSeatCode(room.value?.floorLabel || null,Number(form.rowNo),Number(form.columnNo)))
@@ -79,6 +99,12 @@ onMounted(load)
           <div><dt>维修状态</dt><dd>{{ room.maintenanceBlocked ? '维修中' : '无维修限制' }}</dd></div>
           <div><dt>有效资源状态</dt><dd>{{ roomAvailabilityLabel(room) }}</dd></div>
         </dl>
+        <div v-if="session.has('classroom.configure')" class="button-row">
+          <span>整教室申请：{{ room.classroomBookingEnabled ? '已开启' : '已关闭' }}</span>
+          <button class="btn ghost" :disabled="bookingBusy || room.resourceStatus === 'ARCHIVED'" @click="toggleRoomBooking">
+            {{ room.classroomBookingEnabled ? '关闭本教室整借' : '开启本教室整借' }}
+          </button>
+        </div>
       </section>
       <p v-if="room.maintenanceBlocked" class="notice">当前空间因维修限制不可预约，解除人工停用仍会保留维修限制，需由对应工单验收解除。</p>
       <section class="account-panel seat-section">

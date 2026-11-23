@@ -8,9 +8,11 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestTemplate;
 import javax.sql.DataSource;
+import java.time.Clock;
 
 @Configuration
 public class WorkflowConfiguration {
+    @Bean public Clock workflowClock() { return Clock.systemUTC(); }
     @Value("${workflow.database-connection-timeout-ms:10000}")
     private long databaseConnectionTimeoutMs = 10000;
 

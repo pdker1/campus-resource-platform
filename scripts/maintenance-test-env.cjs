@@ -319,6 +319,13 @@ async function up() {
   for (const filename of ['20261123-management-access.sql', '20261123-reservation-policy.sql', '20261123-booking-email-delivery.sql']) {
     sql(state, fs.readFileSync(path.join(root, 'scripts/sql/migrations', filename), 'utf8'), state.databases.m1)
   }
+  // Validate the old schema (including partial migrations) before changing the owned M1 database.
+  run('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File',
+    path.join(root, 'scripts', 'migrate-classroom-booking.ps1'), '-DatabaseName', state.databases.m1,
+    '-MysqlExe', binaries.mysql, '-Apply'], {
+    env: isolatedEnvironment({ DB_HOST: '127.0.0.1', DB_PORT: String(ports.mysql),
+      DB_USERNAME: 'root', DB_PASSWORD: state.rootPassword }),
+  })
   await startInbox(state)
   const m1Jar = path.join(runtime, 'build/server/target/reservation-server-0.1.0-SNAPSHOT.jar')
   const m3Jar = path.join(runtime, 'build/workflow/target/reservation-workflow-0.1.0-SNAPSHOT.jar')

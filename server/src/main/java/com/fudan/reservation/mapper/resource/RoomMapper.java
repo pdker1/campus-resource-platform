@@ -12,7 +12,7 @@ public interface RoomMapper extends BaseMapper<StudyRoom> {
             + "WHERE maintenance.study_room_id=r.id AND maintenance.state='IN_REPAIR')";
     String COLUMNS="CAST(r.id AS CHAR) id,r.name,r.room_type,CAST(r.building_floor_id AS CHAR) building_floor_id,"
             + "CAST(r.department_id AS CHAR) department_id,r.location_description,r.open_hour,r.close_hour,r.resource_status,"
-            + "r.archived_at,r.created_at,r.updated_at,CAST(b.campus_id AS CHAR) campus_id,c.name campus_name,"
+            + "r.classroom_booking_enabled,r.archived_at,r.created_at,r.updated_at,CAST(b.campus_id AS CHAR) campus_id,c.name campus_name,"
             + "CAST(f.building_id AS CHAR) building_id,b.name building_name,f.floor_label,d.name department_name,"
             + MAINTENANCE_BLOCKED + " maintenance_blocked";
     String JOINS=" FROM study_room r LEFT JOIN building_floor f ON f.id=r.building_floor_id "
@@ -27,6 +27,7 @@ public interface RoomMapper extends BaseMapper<StudyRoom> {
                         @Param("department") Long department,@Param("status") String status,@Param("limit") int limit,@Param("offset") long offset,@Param("scope") List<Long> scope);
     @Select("<script>SELECT COUNT(*) "+JOINS+FILTER+"</script>")
     long count(@Param("keyword") String keyword,@Param("type") String type,@Param("campus") Long campus,@Param("building") Long building,@Param("floor") Long floor,@Param("department") Long department,@Param("status") String status,@Param("scope") List<Long> scope);
+    @Select("SELECT "+COLUMNS+JOINS+"WHERE r.classroom_booking_enabled=1 AND r.resource_status='ENABLED' AND NOT "+MAINTENANCE_BLOCKED+" ORDER BY r.id") List<RoomView> classroomCandidates();
     @Select("SELECT "+COLUMNS+JOINS+"WHERE r.id=#{id}") RoomView view(long id);
     @Select("SELECT * FROM study_room WHERE id=#{id} FOR SHARE") StudyRoom share(long id);
     @Select("SELECT * FROM study_room WHERE id=#{id} FOR UPDATE") StudyRoom lock(long id);

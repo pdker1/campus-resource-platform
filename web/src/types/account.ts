@@ -2,6 +2,7 @@ import type { Id } from './api'
 
 export type AccountType = 'STUDENT' | 'ADMIN'
 export interface Identity {
+  classroomApplicationEligible: boolean
   permissions: string[]
   permissionScopes: Record<string, { allRooms: boolean; roomIds: string[] }>
   accountId: Id

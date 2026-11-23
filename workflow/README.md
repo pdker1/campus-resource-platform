@@ -1,6 +1,6 @@
-# M3报修工作流
+# M2 / M3工作流服务
 
-Java 8 / Spring Boot 2.7.18独立进程，默认端口8082。工单持久化在独立MySQL数据库，`schema.sql`只初始化本模块的`workflow_repair_order`。M1身份、资源与维修状态均通过HTTP访问。
+Java 8 / Spring Boot 2.7.18独立进程，默认端口8082。M2整教室申请和M3报修持久化在独立MySQL数据库，`schema.sql`只初始化本服务拥有的申请、审批事件和报修表。M1身份、资源与占用／维修状态均通过HTTP访问。
 
 表内`id`为自增主键，API的`id`对应稳定唯一的`work_order_id`。启动升级会在专用库上取得迁移锁，将本轮初版字符串主键重命名为外部工单号，再补自增主键及同步状态，原编号、内容与幂等关系保留。各步按实际列判断，可在中断后重启继续，重复启动保持已有记录。
 
@@ -28,10 +28,17 @@ mvn.cmd -o '-Dmaven.repo.local=D:\project\big_pj\.tools\m2' -f workflow/pom.xml 
 | `WORKFLOW_PORT / WORKFLOW_SERVER_ADDRESS` | `8082 / 127.0.0.1` |
 | `M1_BASE_URL` | `http://127.0.0.1:8080` |
 | `M1_WORKFLOW_SERVICE_TOKEN` | 与M1一致的服务凭证，只供服务端使用 |
+| `WORKFLOW_CLASSROOM_SCHEDULING_ENABLED` | M2到期与待同步核对任务，默认true，每5秒扫描；受控测试可关闭 |
 
 容器可用`docker build -t reservation-workflow workflow`构建，运行时提供上述环境。健康入口为`GET /actuator/health`，数据库连接参与整体状态。
 
-## HTTP入口
+## M2整教室申请
+
+前缀为`/api/v1/workflow/classroom-applications`：本人申请／列表／详情，以及初审、终审、驳回和结果核对。资格、显式教室初审范围、当前系统终审及资源占用由M1真实HTTP协作；待审不占座，未知结果持久保留PENDING，用同一申请ID核对。新增两张M2表使用追加建表语句及启动结构检查，原M3记录继续保留。
+
+已确认规则、完整接口、截止与恢复语义、迁移和实际验收集中见[M2实施专题](../docs/development/12.M2整教室预约.md)。可用`node workflow/scripts/verify-classroom.cjs`在已识别归属的本机隔离MySQL中复跑工作流测试；该入口使用专用测试库和隔离构建副本，真实跨服务网络另按专题第4节执行。
+
+## M3报修HTTP入口
 
 浏览器请求使用原M1登录的`Authorization: Bearer ...`，每次经M1的`/api/v1/auth/me`重新核验。学生创建前调用M1的本人资源读取接口核对空间存在及院系访问范围，管理账号使用管理资源读取接口。学生只可查看本人工单；管理读取要求`repair.read`，创建及处理要求`repair.process`，并分别复核该项权限的教室范围。仅有`ADMIN`账号类型不能放行。角色/教室变更对现有Token下次请求生效，见[管理授权及两教室验收](../docs/development/10.管理角色与教室授权.md)。
 

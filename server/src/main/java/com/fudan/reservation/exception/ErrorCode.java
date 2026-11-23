@@ -29,7 +29,13 @@ public enum ErrorCode {
     CANCELLATION_CLOSED(13006, HttpStatus.CONFLICT, "预约开始后不能主动取消"),
     SIGN_IN_CLOSED(13007, HttpStatus.CONFLICT, "当前不能签到，请核对窗口与教室开放状态"),
     INVALID_ROOM_CODE(13008, HttpStatus.BAD_REQUEST, "当前教室签到码错误"),
-    RESERVATION_DURATION_EXCEEDED(13009, HttpStatus.CONFLICT, "单笔预约超过当前时长上限");
+    RESERVATION_DURATION_EXCEEDED(13009, HttpStatus.CONFLICT, "单笔预约超过当前时长上限"),
+    CLASSROOM_PERSONAL_CONFLICT(14001,HttpStatus.CONFLICT,"目标时段已有个人预约，整室申请不能生效"),
+    CLASSROOM_OCCUPIED(14002,HttpStatus.CONFLICT,"目标时段已有整室占用"),
+    CLASSROOM_DEADLINE(14003,HttpStatus.CONFLICT,"已过整室审批截止，不能首次生效"),
+    CLASSROOM_NOT_AVAILABLE(14004,HttpStatus.CONFLICT,"教室当前不可整室借用"),
+    CLASSROOM_ELIGIBILITY(14005,HttpStatus.FORBIDDEN,"未获整室申请资格"),
+    CLASSROOM_INTERVAL(14006,HttpStatus.CONFLICT,"整室申请时段或日期不符合规则");
 
     private final int code;
     private final HttpStatus status;

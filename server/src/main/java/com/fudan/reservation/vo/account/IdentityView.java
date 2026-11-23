@@ -9,6 +9,9 @@ public class IdentityView {
     public void setPermissions(java.util.List<String> value) { permissions=value; }
     public java.util.Map<String,com.fudan.reservation.security.AccessGrantResolver.Scope> getPermissionScopes() { return permissionScopes; }
     public void setPermissionScopes(java.util.Map<String,com.fudan.reservation.security.AccessGrantResolver.Scope> value) { permissionScopes=value; }
+    private boolean classroomApplicationEligible;
+    public boolean getClassroomApplicationEligible() { return classroomApplicationEligible; }
+    public void setClassroomApplicationEligible(boolean value) { classroomApplicationEligible=value; }
     private String accountId;
     private String accountType;
     private String loginName;

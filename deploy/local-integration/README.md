@@ -1,6 +1,6 @@
 # 本机隔离联调环境
 
-本环境用于 M3 报修服务经真实 HTTP 联动 M1 预约服务，以及预约上限、管理授权和本机 SMTP 投递验收，并提供可手工操作的正式前端。环境数据与凭据保存在被 Git 忽略的 `.run/maintenance-network/`，使用独立 MySQL / Redis 进程和两套业务数据库。
+本环境用于 M2 整教室审批、M3 维修工单与 M1 预约服务的真实 HTTP 联动，以及预约上限、管理授权和本机 SMTP 投递验收。正式前端可在本机操作。环境数据与凭据保存在被 Git 忽略的 `.run/` 目录，使用独立 MySQL / Redis 进程和两套业务数据库。
 
 本轮交付范围为 Windows 本机回环网络上的隔离联调，服务和页面供本机访问。跨机器部署、CI 平台接入及正式环境发布沿后续部署任务另行配置与验证。
 
@@ -8,9 +8,9 @@
 |---|---|
 | 页面与同源 API | http://127.0.0.1:18081/login |
 | M1 预约服务 | 127.0.0.1:18080 |
-| M3 报修服务 | 127.0.0.1:18082 |
+| M2 整教室审批 / M3 报修工作流 | 127.0.0.1:18082 |
 | 独立 MySQL / Redis | 127.0.0.1:13306 / 127.0.0.1:16379 |
-| M1 / M3 数据库 | fudan_reservation_integration / fudan_workflow_integration |
+| M1 / 工作流数据库 | fudan_reservation_integration / fudan_workflow_integration |
 | 本机测试 SMTP / 收件页面 | 127.0.0.1:12525 / http://127.0.0.1:18025/ |
 
 ## 启动与自动验收
@@ -94,3 +94,15 @@ node scripts/verify-stage3-policy-access.cjs
 系统管理员从管理工作台可打开「系统参数」与「角色与管理账号」。教室管理员最终仅分配 A，具有全校维修读取能力但只能处理 A；运营账号可读两处空间和统计，修改及敏感邮件记录均被拒绝。样例中的长预约用于核对调低上限后原单继续保留，不表示允许按当前上限再次新建同样长的预约。具体页面与拒绝条件见[预约上限](../../docs/development/09.全局单笔预约上限.md)和[管理授权](../../docs/development/10.管理角色与教室授权.md)。
 
 最终刷新与运行状态分别记录在 `.run/maintenance-network/stage3-data-preservation.json`、`stage3-runtime-verification.json`：前者核对原有23张表的全部行保持不变，后者核对监听归属、健康状态及构建 / 运行快照 / 实际页面入口的哈希一致。它们是本机验证结果，不代表外部平台或生产邮箱已经配置。
+
+## 整教室预约与既有隔离库升级
+
+已有上述隔离实例时，使用相同的可执行文件参数运行 `scripts/start-maintenance-test-env.ps1 -Refresh -Offline`。该命令从当前源码构建前后端，核实监听进程与专用目录的归属，复用现有 MySQL、Redis 和本机收件目录，再刷新应用进程。M1 启动前运行 `scripts/migrate-classroom-booking.ps1 -Apply`，工作流启动时补建 M2 申请表。已有教室的整室借用开关默认关闭，管理员须逐间开启并单独授予账号申请资格。
+
+```powershell
+node scripts/verify-classroom-booking-network.cjs --recovery
+```
+
+此命令会建立本轮专用角色、申请和 A / B 教室，核对 HTTP 审批、个人占用保护及回执丢失后的恢复。故障段临时使用 `127.0.0.1:18084` 并重启本隔离工作流，结束后恢复直连。请等命令结束后再进行页面操作。去敏报告位于 `.run/maintenance-network/m2-network-verification.json`。本机人工账号、房间和申请标识保存在 `.run/m2-manual-accounts.json`。
+
+系统管理员从「角色与管理账号」设置申请资格，在教室详情设置整室借用开关。申请者从「整教室申请」提交并查看本人记录。已分配该教室的初审者与另一系统终审者分别从「整教室审批」处理申请。批准后可用学生账号查看个人预约，核对批准时段及相邻时段的座位可用性。

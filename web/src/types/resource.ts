@@ -7,6 +7,7 @@ export interface Floor { id: Id; buildingId: Id; floorLabel: string }
 export interface Department { id: Id; name: string }
 export interface Dictionaries { campuses: Campus[]; buildings: Building[]; floors: Floor[]; departments: Department[] }
 export interface Room {
+  classroomBookingEnabled?: boolean
   id: Id; name: string; roomType: 'PUBLIC' | 'DEPARTMENT'; buildingFloorId: Id; departmentId: Id | null
   locationDescription: string; openHour: number; closeHour: number; resourceStatus: ResourceStatus
   maintenanceBlocked?: boolean; effectiveResourceStatus?: ResourceStatus

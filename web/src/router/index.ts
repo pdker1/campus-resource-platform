@@ -3,6 +3,7 @@ import { useSessionStore } from '@/stores/session'
 import LoginView from '@/views/LoginView.vue'
 import ModulePlaceholderView from '@/views/ModulePlaceholderView.vue'
 import { managementLanding } from '@/utils/permissions'
+import { canReview } from '@/utils/classroom'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -21,6 +22,9 @@ export const router = createRouter({
     { path: '/account/recovery', name: 'recovery', component: () => import('@/views/RecoveryView.vue'), meta: { title: '找回密码' } },
     { path: '/account/password', name: 'password-change', component: () => import('@/views/PasswordChangeView.vue'), meta: { title: '修改密码', requiresAuth: true } },
     { path: '/student', redirect: '/student/rooms' },
+    { path: '/student/classroom-applications', name: 'student-classroom-applications', component: () => import('@/views/ClassroomApplicationsView.vue'), meta: { title: '我的整教室申请', requiresAuth: true, accountType: 'STUDENT' } },
+    { path: '/admin/classroom-applications', name: 'admin-classroom-applications', component: () => import('@/views/ClassroomApplicationsView.vue'), meta: { title: '我的整教室申请', requiresAuth: true, accountType: 'ADMIN' } },
+    { path: '/admin/classroom-reviews', name: 'classroom-reviews', component: () => import('@/views/ClassroomApplicationsView.vue'), meta: { title: '整教室审批', requiresAuth: true, accountType: 'ADMIN' } },
     { path: '/student/account', name: 'student-home', component: () => import('@/views/AccountHomeView.vue'), meta: { title: '我的资料', requiresAuth: true, accountType: 'STUDENT' } },
     { path: '/admin/access', name: 'access-management', component: () => import('@/views/admin/AccessManagementView.vue'), meta: { title: '角色与管理账号', requiresAuth: true, accountType: 'ADMIN', permission: 'access.manage' } },
     { path: '/admin/settings', name: 'system-settings', component: () => import('@/views/admin/SystemSettingsView.vue'), meta: { title: '系统参数', requiresAuth: true, accountType: 'ADMIN', permission: 'system.settings.manage' } },
@@ -57,6 +61,7 @@ router.beforeEach(async (to) => {
     return { name: 'login', query: to.meta.accountType === 'ADMIN' ? { role: 'admin' } : {} }
   }
   try { await session.refresh() } catch { return false }
+  if (to.name === 'classroom-reviews' && !canReview(session.identity)) return managementLanding(session.identity)
   if (to.meta.permission && !session.has(to.meta.permission)) return managementLanding(session.identity)
   return true
 })

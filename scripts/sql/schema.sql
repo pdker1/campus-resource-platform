@@ -147,12 +147,14 @@ CREATE TABLE `study_room` (
   `open_hour` TINYINT UNSIGNED NOT NULL COMMENT '北京时间每日开放整点，0—23',
   `close_hour` TINYINT UNSIGNED NOT NULL COMMENT '北京时间每日关闭整点，1—24',
   `resource_status` VARCHAR(16) COLLATE utf8mb4_0900_bin NOT NULL DEFAULT 'ENABLED' COMMENT 'ENABLED / DISABLED / ARCHIVED',
+  `classroom_booking_enabled` TINYINT NOT NULL DEFAULT 0 COMMENT '系统管理员显式允许整室申请，既有资源默认关闭',
   `archived_at` DATETIME(3) NULL DEFAULT NULL COMMENT '永久注销时刻，UTC',
   `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '实际入库时刻，UTC',
   `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '最后更新时刻，UTC',
   PRIMARY KEY (`id`),
   KEY `idx_study_room_floor_status` (`building_floor_id`, `resource_status`, `id`),
   KEY `idx_study_room_department_status` (`department_id`, `resource_status`, `id`),
+  CONSTRAINT `ck_study_room_classroom` CHECK (classroom_booking_enabled IN (0,1)),
   CONSTRAINT `ck_study_room_name` CHECK (CHAR_LENGTH(TRIM(name)) > 0),
   CONSTRAINT `ck_study_room_location` CHECK (CHAR_LENGTH(TRIM(location_description)) > 0),
   CONSTRAINT `ck_study_room_ownership` CHECK ((room_type = 'PUBLIC' AND department_id IS NULL) OR (room_type = 'DEPARTMENT' AND department_id IS NOT NULL)),
@@ -328,9 +330,9 @@ CREATE TABLE `operation_log` (
   KEY `idx_operation_log_time` (`occurred_at`, `id`),
   KEY `idx_operation_log_object` (`object_type`, `object_id`, `occurred_at`),
   KEY `idx_operation_log_operator_time` (`operator_account_id`, `occurred_at`),
-  CONSTRAINT `ck_operation_log_action` CHECK (action_type IN ('ADMIN_RESET_PASSWORD','EMAIL_RESET_PASSWORD','DISABLE_STUDENT','DISABLE_RESOURCE','ARCHIVE_RESOURCE','REVOKE_VIOLATION','UPDATE_ROOM_RULES','MANAGE_ACCESS','UPDATE_SYSTEM_SETTINGS','RETRY_BOOKING_EMAIL')),
+  CONSTRAINT `ck_operation_log_action` CHECK (action_type IN ('ADMIN_RESET_PASSWORD','EMAIL_RESET_PASSWORD','DISABLE_STUDENT','DISABLE_RESOURCE','ARCHIVE_RESOURCE','REVOKE_VIOLATION','UPDATE_ROOM_RULES','MANAGE_ACCESS','UPDATE_SYSTEM_SETTINGS','RETRY_BOOKING_EMAIL','UPDATE_CLASSROOM_CONFIG')),
   CONSTRAINT `ck_operation_log_source` CHECK ((action_type = 'EMAIL_RESET_PASSWORD' AND operation_source = 'EMAIL_SELF_SERVICE' AND object_type = 'ACCOUNT' AND object_id = operator_account_id) OR (action_type <> 'EMAIL_RESET_PASSWORD' AND operation_source = 'ADMIN')),
-  CONSTRAINT `ck_operation_log_object` CHECK ((action_type IN ('ADMIN_RESET_PASSWORD','EMAIL_RESET_PASSWORD') AND object_type = 'ACCOUNT') OR (action_type = 'DISABLE_STUDENT' AND object_type = 'STUDENT') OR (action_type IN ('DISABLE_RESOURCE','ARCHIVE_RESOURCE') AND object_type IN ('ROOM','SEAT')) OR (action_type = 'REVOKE_VIOLATION' AND object_type = 'VIOLATION') OR (action_type = 'UPDATE_ROOM_RULES' AND object_type = 'ROOM') OR (action_type = 'MANAGE_ACCESS' AND object_type IN ('ACCOUNT','MANAGEMENT_ROLE')) OR (action_type = 'UPDATE_SYSTEM_SETTINGS' AND object_type = 'SYSTEM_SETTINGS') OR (action_type = 'RETRY_BOOKING_EMAIL' AND object_type = 'MOCK_EMAIL')),
+  CONSTRAINT `ck_operation_log_object` CHECK ((action_type IN ('ADMIN_RESET_PASSWORD','EMAIL_RESET_PASSWORD') AND object_type = 'ACCOUNT') OR (action_type = 'DISABLE_STUDENT' AND object_type = 'STUDENT') OR (action_type IN ('DISABLE_RESOURCE','ARCHIVE_RESOURCE') AND object_type IN ('ROOM','SEAT')) OR (action_type = 'REVOKE_VIOLATION' AND object_type = 'VIOLATION') OR (action_type = 'UPDATE_ROOM_RULES' AND object_type = 'ROOM') OR (action_type = 'MANAGE_ACCESS' AND object_type IN ('ACCOUNT','MANAGEMENT_ROLE')) OR (action_type = 'UPDATE_SYSTEM_SETTINGS' AND object_type = 'SYSTEM_SETTINGS') OR (action_type = 'RETRY_BOOKING_EMAIL' AND object_type = 'MOCK_EMAIL') OR (action_type = 'UPDATE_CLASSROOM_CONFIG' AND object_type IN ('ACCOUNT','ROOM'))),
   CONSTRAINT `ck_operation_log_object_id` CHECK (object_id > 0),
   CONSTRAINT `ck_operation_log_object_label` CHECK (CHAR_LENGTH(TRIM(object_label)) > 0),
   CONSTRAINT `ck_operation_log_reason` CHECK (action_type NOT IN ('ADMIN_RESET_PASSWORD','REVOKE_VIOLATION') OR (reason IS NOT NULL AND CHAR_LENGTH(TRIM(reason)) > 0)),
@@ -399,3 +401,43 @@ CREATE TABLE IF NOT EXISTS booking_email_delivery (
   CONSTRAINT ck_booking_email_delivery_lease CHECK ((status='SENDING' AND lease_token IS NOT NULL AND lease_until IS NOT NULL) OR (status<>'SENDING' AND lease_token IS NULL AND lease_until IS NULL)),
   CONSTRAINT ck_booking_email_delivery_accepted CHECK ((status='ACCEPTED' AND accepted_at IS NOT NULL) OR (status<>'ACCEPTED' AND accepted_at IS NULL))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Booking notification SMTP outbox';
+
+
+-- M2 applicant entitlement is separate from management roles and student qualification.
+CREATE TABLE IF NOT EXISTS classroom_applicant (
+ id BIGINT NOT NULL AUTO_INCREMENT,
+ account_id BIGINT NOT NULL,
+ eligible TINYINT NOT NULL DEFAULT 0,
+ version BIGINT NOT NULL DEFAULT 0,
+ updated_by BIGINT NULL,
+ created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+ updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+ PRIMARY KEY(id), UNIQUE KEY uk_classroom_applicant_account(account_id),
+ CONSTRAINT ck_classroom_applicant_eligible CHECK(eligible IN (0,1)),
+ CONSTRAINT ck_classroom_applicant_version CHECK(version>=0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='整教室申请资格，独立于管理角色';
+CREATE TABLE IF NOT EXISTS classroom_booking_source (
+ id BIGINT NOT NULL AUTO_INCREMENT,
+ study_room_id BIGINT NOT NULL,
+ application_id VARCHAR(64) COLLATE utf8mb4_0900_bin NOT NULL,
+ source_module VARCHAR(8) COLLATE utf8mb4_0900_bin NOT NULL,
+ state VARCHAR(16) COLLATE utf8mb4_0900_bin NOT NULL,
+ applicant_account_id BIGINT NULL,
+ initial_reviewer_account_id BIGINT NULL,
+ final_reviewer_account_id BIGINT NULL,
+ start_at DATETIME(3) NULL,
+ end_at DATETIME(3) NULL,
+ submitted_at DATETIME(3) NULL,
+ deadline_at DATETIME(3) NULL,
+ effective_at DATETIME(3) NULL,
+ released_at DATETIME(3) NULL,
+ request_hash CHAR(64) COLLATE utf8mb4_0900_bin NULL,
+ created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+ updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+ PRIMARY KEY(id), UNIQUE KEY uk_classroom_booking_application(application_id),
+ KEY idx_classroom_booking_interval(study_room_id,state,start_at,end_at),
+ CONSTRAINT ck_classroom_booking_module CHECK(source_module='M2'),
+ CONSTRAINT ck_classroom_booking_state CHECK((state='ACTIVE' AND released_at IS NULL AND request_hash IS NOT NULL) OR (state='RELEASED' AND released_at IS NOT NULL)),
+ CONSTRAINT ck_classroom_booking_payload CHECK((request_hash IS NULL AND applicant_account_id IS NULL AND initial_reviewer_account_id IS NULL AND final_reviewer_account_id IS NULL AND start_at IS NULL AND end_at IS NULL AND submitted_at IS NULL AND deadline_at IS NULL AND effective_at IS NULL) OR (request_hash IS NOT NULL AND applicant_account_id IS NOT NULL AND initial_reviewer_account_id IS NOT NULL AND final_reviewer_account_id IS NOT NULL AND start_at IS NOT NULL AND end_at IS NOT NULL AND submitted_at IS NOT NULL AND deadline_at IS NOT NULL AND effective_at IS NOT NULL AND end_at>start_at AND submitted_at<=effective_at AND effective_at<deadline_at AND applicant_account_id<>initial_reviewer_account_id AND applicant_account_id<>final_reviewer_account_id AND initial_reviewer_account_id<>final_reviewer_account_id)),
+ CONSTRAINT ck_classroom_booking_hour CHECK(start_at IS NULL OR (MINUTE(start_at)=0 AND SECOND(start_at)=0 AND MICROSECOND(start_at)=0 AND MINUTE(end_at)=0 AND SECOND(end_at)=0 AND MICROSECOND(end_at)=0))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='M2整教室时段来源及释放墓碑，不改个人预约';

@@ -6,6 +6,7 @@ import 'element-plus/es/components/dialog/style/css'
 import 'element-plus/es/components/pagination/style/css'
 import { permissions, roles, saveRole, managementAccounts, createManagementAccount, assignManagementGrants } from '@/api/access'
 import { adminRooms } from '@/api/resource'
+import ClassroomApplicantGrants from '@/components/ClassroomApplicantGrants.vue'
 import { feedback, isUncertain } from '@/utils/auth-feedback'
 import { newPasswordError } from '@/utils/password-validation'
 import { useSessionStore } from '@/stores/session'
@@ -35,7 +36,7 @@ function openRole(role?:ManagementRole) {
   saveError.value='';uncertain.value=false;roleOpen.value=true
 }
 function preset(operations:boolean) {
-  Object.assign(roleForm,operations?{name:'运营只读',scopeType:'ALL_ROOMS',permissions:['resource.read','reservation.read','repair.read','statistics.read']}:{name:'教室管理员',scopeType:'ASSIGNED_ROOMS',permissions:['resource.read','resource.manage','reservation.read','repair.read','repair.process']})
+  Object.assign(roleForm,operations?{name:'运营只读',scopeType:'ALL_ROOMS',permissions:['resource.read','reservation.read','repair.read','statistics.read']}:{name:'教室管理员',scopeType:'ASSIGNED_ROOMS',permissions:['resource.read','resource.manage','reservation.read','repair.read','repair.process','classroom.review']})
 }
 async function submitRole() {
   if(busy.value||uncertain.value)return;busy.value=true;saveError.value=''
@@ -67,15 +68,16 @@ onMounted(load)
     <div v-for="role in roleRows" :key="role.id" class="access-row"><div><strong>{{role.name}}</strong><p>{{role.scopeType==='ALL_ROOMS'?'全校范围':'账号分配的教室'}} · {{role.permissions.length}} 项权限{{role.builtin?' · 系统角色不可编辑':''}}</p><small>{{role.permissions.map(key=>catalog.find(p=>p.key===key)?.label||key).join('、')}}</small></div><ElButton v-if="!role.builtin" :disabled="busy||ownRoles.includes(role.id)" @click="openRole(role)">编辑</ElButton></div>
   </section>
   <section class="account-panel"><div class="account-heading"><h2>管理账号与教室分配</h2><ElButton type="primary" :disabled="loading||busy" @click="openAccount()">新建管理账号</ElButton></div>
-    <p class="form-help">普通学生不能分配管理角色。自己的角色和教室分配不可修改；新账号密码由系统管理者安全交付，可通过“修改密码”更换。</p>
-    <div v-for="account in accounts" :key="account.id" class="access-row"><div><strong>{{account.loginName}}</strong> · {{account.email}}<p>角色：{{account.roleIds.map(id=>roleRows.find(r=>r.id===id)?.name||id).join('、')||'无管理权限'}}</p><small>分配教室：{{account.roomIds.map(id=>rooms.find(r=>r.id===id)?.name||`教室 ${id}（已注销或不可见）`).join('、')||'未分配'}}（全校角色无需逐间分配）</small></div><ElButton :disabled="busy||account.id===session.identity?.accountId" @click="openAccount(account)">{{account.id===session.identity?.accountId?'当前账号':'调整授权'}}</ElButton></div>
+    <p class="form-help">普通学生不能分配管理角色。全校范围权限覆盖所有教室。整教室初审只限账号已分配的教室，系统管理员也须逐间分配。自己的角色和教室分配不可修改。新账号密码由系统管理者安全交付，可通过“修改密码”更换。</p>
+    <div v-for="account in accounts" :key="account.id" class="access-row"><div><strong>{{account.loginName}}</strong> · {{account.email}}<p>角色：{{account.roleIds.map(id=>roleRows.find(r=>r.id===id)?.name||id).join('、')||'无管理权限'}}</p><small>分配教室：{{account.roomIds.map(id=>rooms.find(r=>r.id===id)?.name||`教室 ${id}（已注销或不可见）`).join('、')||'未分配'}}</small></div><ElButton :disabled="busy||account.id===session.identity?.accountId" @click="openAccount(account)">{{account.id===session.identity?.accountId?'当前账号':'调整授权'}}</ElButton></div>
     <ElPagination v-model:current-page="page" :page-size="20" :total="total" layout="prev,pager,next,total" @current-change="load"/>
   </section>
+  <ClassroomApplicantGrants v-if="session.has('classroom.configure')" />
   <ElDialog v-model="roleOpen" :title="roleId?'编辑角色':'新建角色'" width="min(720px,96vw)" :close-on-click-modal="false"><form class="auth-form" @submit.prevent="submitRole">
     <div v-if="!roleId" class="button-row"><ElButton @click="preset(false)">填入教室管理员示例</ElButton><ElButton @click="preset(true)">填入运营只读示例</ElButton></div>
     <label>角色名称<input v-model="roleForm.name" maxlength="50" required :disabled="busy"/></label>
     <label>教室数据范围<select v-model="roleForm.scopeType" :disabled="busy"><option value="ASSIGNED_ROOMS">账号分配的教室</option><option value="ALL_ROOMS">全校（教室写入权限不可使用）</option></select></label>
-    <p class="form-help">仅空间、预约、维修使用教室范围；学生、违约、统计、审计是全校读取或管理能力。授予写入时需同时勾选对应读取权限，维修读取还需空间读取。</p>
+    <p class="form-help">空间、预约、维修和整教室初审按教室范围授权；学生、违约、统计、审计是全校读取或管理能力。授予写入时需同时勾选对应读取权限，维修读取还需空间读取。</p>
     <fieldset class="access-permissions"><legend>可授予权限</legend><label v-for="permission in editablePermissions" :key="permission.key"><input v-model="roleForm.permissions" type="checkbox" :value="permission.key" :disabled="busy"/>{{permission.label}}</label></fieldset>
     <p v-if="saveError" class="form-error" role="alert">{{saveError}}</p><ElButton native-type="submit" type="primary" :loading="busy" :disabled="uncertain">保存角色</ElButton>
   </form></ElDialog>
