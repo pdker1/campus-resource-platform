@@ -8,13 +8,17 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @Configuration
 public class WebConfiguration implements WebMvcConfigurer {
     private final AuthenticationBoundaryInterceptor authentication;
+    private final com.fudan.reservation.security.WorkflowServiceInterceptor workflow;
 
-    public WebConfiguration(AuthenticationBoundaryInterceptor authentication) {
+    public WebConfiguration(AuthenticationBoundaryInterceptor authentication,
+                            com.fudan.reservation.security.WorkflowServiceInterceptor workflow) {
         this.authentication = authentication;
+        this.workflow = workflow;
     }
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(workflow).addPathPatterns("/internal/**");
         registry.addInterceptor(authentication).addPathPatterns(
                 "/api/v1/student/**", "/api/v1/admin/**", "/api/v1/dictionaries/**",
                 "/api/v1/auth/me", "/api/v1/auth/password-changes");

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { publicSeatCode, hourLabel } from '../src/utils/resource.ts'
+import { publicSeatCode, hourLabel, effectiveRoomStatus, roomAvailabilityLabel } from '../src/utils/resource.ts'
 import { roomDisplayName } from '../src/utils/presentation.ts'
 
 test('空间显示名称始终携带实际楼层，已有楼层不重复追加',()=>{
@@ -23,4 +23,13 @@ test('公共座位编号边界和24点展示',()=>{
   assert.equal(publicSeatCode(null,1,1),null)
   assert.equal(publicSeatCode('B1',1,1),null)
   assert.equal(hourLabel(24),'24:00')
+})
+
+test('room maintenance remains unavailable independently of the manual resource setting', () => {
+  const maintained = { resourceStatus: 'ENABLED', maintenanceBlocked: true, effectiveResourceStatus: 'DISABLED' }
+  assert.equal(effectiveRoomStatus(maintained), 'DISABLED')
+  assert.equal(roomAvailabilityLabel(maintained), '维修中 · 实际不可预约')
+  assert.equal(roomAvailabilityLabel({ resourceStatus: 'DISABLED', maintenanceBlocked: true }), '维修中 · 实际不可预约')
+  assert.equal(roomAvailabilityLabel({ resourceStatus: 'DISABLED', maintenanceBlocked: false }), '人工停用 · 实际不可预约')
+  assert.equal(roomAvailabilityLabel({ resourceStatus: 'ARCHIVED', maintenanceBlocked: true }), '已注销')
 })

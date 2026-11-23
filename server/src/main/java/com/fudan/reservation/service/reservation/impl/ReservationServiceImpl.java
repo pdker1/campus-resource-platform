@@ -131,7 +131,7 @@ public class ReservationServiceImpl implements ReservationService {
         return Boolean.valueOf(text);
     }
     private boolean resourceAllows(RoomView room,SeatAvailability seat,LocalDate date,Instant start,Instant end,Boolean power) {
-        return "ENABLED".equals(room.getResourceStatus()) && "ENABLED".equals(seat.getResourceStatus())
+        return !room.getMaintenanceBlocked() && "ENABLED".equals(room.getResourceStatus()) && "ENABLED".equals(seat.getResourceStatus())
                 && (power==null || power.equals(seat.getHasPower())) && !start.isBefore(ReservationTime.hour(date,room.getOpenHour())) && !end.isAfter(ReservationTime.hour(date,room.getCloseHour()));
     }
     private boolean free(RoomView room,SeatAvailability seat,IdentityView student,Instant start,Instant end,LocalDate date,Boolean power,List<Reservation> occupied) {
@@ -187,6 +187,7 @@ public class ReservationServiceImpl implements ReservationService {
                     LoginAccount account=accounts.lock(id(student.getAccountId()));StudentProfile profile=students.lock(studentId);
                     verifyCurrent(account,profile,student);
                     Reservation found=reservations.byKey(studentId,key);if(found!=null) return replay(found,payload);
+                    if (room != null && rooms.hasMaintenance(room.getId())) throw new BusinessException(ErrorCode.RESOURCE_MAINTENANCE);
                     Instant now=clock.instant();if(reservations.overdue(studentId,seatId,now)>0) throw new CatchUpRequired();
                     if(Boolean.TRUE.equals(account.getMustChangePassword())) throw new BusinessException(ErrorCode.PASSWORD_CHANGE_REQUIRED);
                     if(violations.restriction(studentId,now).getIsSuspended()) throw new BusinessException(ErrorCode.SUSPENDED);
@@ -251,7 +252,11 @@ public class ReservationServiceImpl implements ReservationService {
         });
     }
     private BusinessException cooling(long seconds) {return new BusinessException(ErrorCode.RATE_LIMITED,"签到码错误次数过多，请稍后重试",Collections.singletonMap("retryAfterSeconds",seconds));}
-    private boolean isOpen(StudyRoom room,Instant now) {int hour=now.atZone(ReservationTime.ZONE).getHour();return room!=null && "ENABLED".equals(room.getResourceStatus()) && hour>=room.getOpenHour() && hour<room.getCloseHour();}
+    private boolean isOpen(StudyRoom room, Instant now) {
+        int hour = now.atZone(ReservationTime.ZONE).getHour();
+        return room != null && "ENABLED".equals(room.getResourceStatus()) && !rooms.hasMaintenance(room.getId())
+                && hour >= room.getOpenHour() && hour < room.getCloseHour();
+    }
     public DisplayView display(String roomId) {
         StudyRoom room=rooms.selectById(id(roomId));if(room==null)throw new BusinessException(ErrorCode.NOT_FOUND);
         Instant now=clock.instant();DisplayView result=new DisplayView();result.setStudyRoomId(roomId);result.setName(room.getName());result.setServerTime(now);result.setDate(now.atZone(ReservationTime.ZONE).toLocalDate());

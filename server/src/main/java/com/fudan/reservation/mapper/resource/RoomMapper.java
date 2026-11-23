@@ -8,10 +8,13 @@ import java.util.List;
 
 @Mapper
 public interface RoomMapper extends BaseMapper<StudyRoom> {
+    String MAINTENANCE_BLOCKED = "EXISTS (SELECT 1 FROM room_maintenance_source maintenance "
+            + "WHERE maintenance.study_room_id=r.id AND maintenance.state='IN_REPAIR')";
     String COLUMNS="CAST(r.id AS CHAR) id,r.name,r.room_type,CAST(r.building_floor_id AS CHAR) building_floor_id,"
             + "CAST(r.department_id AS CHAR) department_id,r.location_description,r.open_hour,r.close_hour,r.resource_status,"
             + "r.archived_at,r.created_at,r.updated_at,CAST(b.campus_id AS CHAR) campus_id,c.name campus_name,"
-            + "CAST(f.building_id AS CHAR) building_id,b.name building_name,f.floor_label,d.name department_name";
+            + "CAST(f.building_id AS CHAR) building_id,b.name building_name,f.floor_label,d.name department_name,"
+            + MAINTENANCE_BLOCKED + " maintenance_blocked";
     String JOINS=" FROM study_room r LEFT JOIN building_floor f ON f.id=r.building_floor_id "
             + "LEFT JOIN building b ON b.id=f.building_id LEFT JOIN campus c ON c.id=b.campus_id LEFT JOIN department d ON d.id=r.department_id ";
     String FILTER="<where><if test='keyword != null'> r.name LIKE #{keyword} ESCAPE '!' </if>"
@@ -27,7 +30,10 @@ public interface RoomMapper extends BaseMapper<StudyRoom> {
     @Select("SELECT "+COLUMNS+JOINS+"WHERE r.id=#{id}") RoomView view(long id);
     @Select("SELECT * FROM study_room WHERE id=#{id} FOR SHARE") StudyRoom share(long id);
     @Select("SELECT * FROM study_room WHERE id=#{id} FOR UPDATE") StudyRoom lock(long id);
+    @Select("SELECT " + MAINTENANCE_BLOCKED + " FROM study_room r WHERE r.id=#{id}")
+    boolean hasMaintenance(long id);
     @Select("<script>SELECT "+COLUMNS+JOINS+"WHERE r.resource_status != 'ARCHIVED' AND (r.room_type='PUBLIC' OR r.department_id=#{department}) "
+            + "AND NOT " + MAINTENANCE_BLOCKED + " "
             + "<if test='campus != null'> AND b.campus_id=#{campus} </if><if test='building != null'> AND f.building_id=#{building} </if>"
             + "<if test='floor != null'> AND r.building_floor_id=#{floor} </if><if test='room != null'> AND r.id=#{room} </if> ORDER BY r.id</script>")
     List<RoomView> candidates(@Param("department") long department,@Param("campus") Long campus,@Param("building") Long building,@Param("floor") Long floor,@Param("room") Long room);

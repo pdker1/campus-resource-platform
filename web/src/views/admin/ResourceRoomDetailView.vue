@@ -11,7 +11,7 @@ import ManagementStateDialog, {type StateTarget} from '@/components/ManagementSt
 import { adminRoom, adminSeats, createSeat } from '@/api/resource'
 import { characterLength, feedback, isUncertain } from '@/utils/auth-feedback'
 import { roomDisplayName } from '@/utils/presentation'
-import { hourLabel, publicSeatCode, statusLabel } from '@/utils/resource'
+import { hourLabel, publicSeatCode, statusLabel, roomAvailabilityLabel } from '@/utils/resource'
 import type { Room, Seat, ResourceStatus, SeatCreateInput } from '@/types/resource'
 
 const route=useRoute(), room=ref<Room | null>(null), seats=ref<Seat[]>([])
@@ -72,9 +72,12 @@ onMounted(load)
           <div><dt>位置</dt><dd>{{ room.campusName }} · {{ room.buildingName }} · {{ room.floorLabel }}</dd></div>
           <div><dt>位置说明</dt><dd>{{ room.locationDescription }}</dd></div>
           <div><dt>每日开放时间</dt><dd>{{ hourLabel(room.openHour) }}—{{ hourLabel(room.closeHour) }}</dd></div>
-          <div><dt>资源状态</dt><dd>{{ statusLabel(room.resourceStatus) }}</dd></div>
+          <div><dt>人工状态</dt><dd>{{ statusLabel(room.resourceStatus) }}</dd></div>
+          <div><dt>维修状态</dt><dd>{{ room.maintenanceBlocked ? '维修中' : '无维修限制' }}</dd></div>
+          <div><dt>有效资源状态</dt><dd>{{ roomAvailabilityLabel(room) }}</dd></div>
         </dl>
       </section>
+      <p v-if="room.maintenanceBlocked" class="notice">当前空间因维修限制不可预约，解除人工停用仍会保留维修限制，需由对应工单验收解除。</p>
       <section class="account-panel seat-section">
         <div class="account-heading"><h2>座位登记清单</h2><ElButton type="primary" :disabled="room.resourceStatus==='ARCHIVED'" @click="openCreate">登记座位</ElButton></div>
         <div class="seat-toolbar"><label>状态<select v-model="status" @change="load"><option value="">全部状态</option><option value="ENABLED">启用</option><option value="DISABLED">停用</option><option value="ARCHIVED">已注销</option></select></label><div><button class="text-button" :aria-pressed="mode==='grid'" @click="mode='grid'">座位一览</button><button class="text-button" :aria-pressed="mode==='table'" @click="mode='table'">明细表格</button></div><span class="muted">共 {{ seats.length }} 个登记座位</span></div>

@@ -1,0 +1,52 @@
+# M3报修工作流
+
+Java 8 / Spring Boot 2.7.18独立进程，默认端口8082。工单持久化在独立MySQL数据库，`schema.sql`只初始化本模块的`workflow_repair_order`。M1身份、资源与维修状态均通过HTTP访问。
+
+表内`id`为自增主键，API的`id`对应稳定唯一的`work_order_id`。启动升级会在专用库上取得迁移锁，将本轮初版字符串主键重命名为外部工单号，再补自增主键及同步状态，原编号、内容与幂等关系保留。各步按实际列判断，可在中断后重启继续，重复启动保持已有记录。
+
+## 构建和启动
+
+```powershell
+mvn.cmd -f workflow/pom.xml verify
+./workflow/start-workflow.ps1
+```
+
+当前本机可离线使用项目缓存构建。
+
+```powershell
+mvn.cmd -o '-Dmaven.repo.local=D:\project\big_pj\.tools\m2' -f workflow/pom.xml verify
+```
+
+启动前准备独立数据库与专用账号，设置进程环境。库名限定为`fudan_workflow`及其下划线后缀，专用账号仅授权该库。应用启动会执行自身建表语句。
+
+| 环境变量 | 默认值/作用 |
+|---|---|
+| `WORKFLOW_DB_HOST / WORKFLOW_DB_PORT` | `127.0.0.1 / 3306` |
+| `WORKFLOW_DB_NAME / WORKFLOW_DB_USERNAME` | `fudan_workflow / workflow` |
+| `WORKFLOW_DB_PASSWORD` | 通过外部环境提供 |
+| `WORKFLOW_DB_CONNECTION_TIMEOUT_MS` | 数据库连接等待默认10000毫秒，允许1000—60000毫秒；覆盖本机约5秒的首次安全握手 |
+| `WORKFLOW_PORT / WORKFLOW_SERVER_ADDRESS` | `8082 / 127.0.0.1` |
+| `M1_BASE_URL` | `http://127.0.0.1:8080` |
+| `M1_WORKFLOW_SERVICE_TOKEN` | 与M1一致的服务凭证，只供服务端使用 |
+
+容器可用`docker build -t reservation-workflow workflow`构建，运行时提供上述环境。健康入口为`GET /actuator/health`，数据库连接参与整体状态。
+
+## HTTP入口
+
+浏览器请求使用原M1登录的`Authorization: Bearer ...`，每次经M1的`/api/v1/auth/me`重新核验。学生创建前调用M1的本人资源读取接口核对空间存在及院系访问范围，管理员使用管理资源读取接口。学生只可查看本人工单，管理员可创建并处理工单。
+
+| 请求 | 输入/结果 |
+|---|---|
+| `POST /api/v1/workflow/repairs` | UUID格式`Idempotency-Key`，JSON `{roomId,title,description}`；标题1—120字符、说明1—2000字符；创建或同键同内容回放返回201及原工单 |
+| `GET /api/v1/workflow/repairs` | `pageNo / pageSize`，默认1/20，最大100；返回`items,total,pageNo,pageSize` |
+| `GET /api/v1/workflow/repairs/{id}` | 本人或管理员读取详情 |
+| `POST /api/v1/workflow/repairs/{id}/start` | 管理员进入维修，写M1的`IN_REPAIR` |
+| `POST /api/v1/workflow/repairs/{id}/completion` | 管理员提交完工待验收，M1维修限制继续保留 |
+| `POST /api/v1/workflow/repairs/{id}/acceptance` | 管理员验收，通过HTTP写M1的`ACCEPTED` |
+| `POST /api/v1/workflow/repairs/{id}/sync` | 管理员核对并重试持久化的待同步动作 |
+
+使用统一`{code,message,data}`响应。动作完成返回200，M1响应失败或未确认时返回202、`code=0`，工单的`syncStatus=PENDING`并给出`pendingTarget / lastSyncError`。已确认的资源/工单业务拒绝返回409和工单数据，持久化为`syncStatus=REJECTED`并保持原业务状态，核对只GET读取，防止持续重发已拒绝指令。若M1已有目标状态或`ACCEPTED`，核对会清理原意图。状态为`CREATED → IN_REPAIR → AWAITING_ACCEPTANCE → ACCEPTED`。先提交本地待同步意图，再执行网络调用；网络失败保留原工单编号及目标，重启后可继续核对。
+
+M3使用`X-Service-Token`调用M1的`GET / PUT /internal/v1/rooms/{roomId}/maintenance-orders/{workOrderId}`，PUT内容为`{state:"IN_REPAIR"|"ACCEPTED"}`。核对已达到目标时直接确认，缺失或尚未达到时复用原编号PUT。M1的`ACCEPTED`终态优先，迟到请求不会重开工单。`lastSyncedAt / maintenanceBlocked / effectiveResourceStatus`是最近一次M1核对快照，其他工单或手动资源操作后的最新可用性继续以M1为准。
+
+单元测试覆盖待同步先落库、HTTP失败核对重试、完工保持维修、终态防重开、本人权限及创建幂等。真实HTTP、独立数据库重启持久化与跨模块业务验收由隔离联调检查完成。

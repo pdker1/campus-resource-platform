@@ -78,6 +78,7 @@ management:
       show-details: never
 
 reservation:
+  workflow-service-token: ${M1_WORKFLOW_SERVICE_TOKEN:}
   redis-key-prefix: 'fudan:reservation:'
   due-scan-delay: PT5S
   business-poll-interval: 15s

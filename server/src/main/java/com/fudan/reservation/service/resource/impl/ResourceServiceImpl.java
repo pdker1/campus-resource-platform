@@ -154,6 +154,7 @@ public class ResourceServiceImpl implements ResourceService {
         RoomView room=requireRoom(id);
         if("ARCHIVED".equals(room.getResourceStatus()) || "DEPARTMENT".equals(room.getRoomType()) && !student.getDepartmentId().equals(room.getDepartmentId()))
             throw new BusinessException(ErrorCode.NOT_FOUND);
+        if (room.getMaintenanceBlocked()) throw new BusinessException(ErrorCode.RESOURCE_MAINTENANCE);
         return room;
     }
     private IdentityView student() {

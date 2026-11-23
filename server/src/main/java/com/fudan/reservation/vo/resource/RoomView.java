@@ -12,6 +12,7 @@ public class RoomView {
     private Integer openHour;
     private Integer closeHour;
     private String resourceStatus;
+    private boolean maintenanceBlocked;
     private java.time.Instant archivedAt;
     private java.time.Instant createdAt;
     private java.time.Instant updatedAt;
@@ -39,6 +40,11 @@ public class RoomView {
     public void setCloseHour(Integer value) { this.closeHour = value; }
     public String getResourceStatus() { return resourceStatus; }
     public void setResourceStatus(String value) { this.resourceStatus = value; }
+    public boolean getMaintenanceBlocked() { return maintenanceBlocked; }
+    public void setMaintenanceBlocked(boolean value) { this.maintenanceBlocked = value; }
+    public String getEffectiveResourceStatus() {
+        return "ENABLED".equals(resourceStatus) && maintenanceBlocked ? "DISABLED" : resourceStatus;
+    }
     public java.time.Instant getArchivedAt() { return archivedAt; }
     public void setArchivedAt(java.time.Instant value) { this.archivedAt = value; }
     public java.time.Instant getCreatedAt() { return createdAt; }

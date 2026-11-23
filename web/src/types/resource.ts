@@ -9,6 +9,7 @@ export interface Dictionaries { campuses: Campus[]; buildings: Building[]; floor
 export interface Room {
   id: Id; name: string; roomType: 'PUBLIC' | 'DEPARTMENT'; buildingFloorId: Id; departmentId: Id | null
   locationDescription: string; openHour: number; closeHour: number; resourceStatus: ResourceStatus
+  maintenanceBlocked?: boolean; effectiveResourceStatus?: ResourceStatus
   archivedAt: string | null; createdAt: string; updatedAt: string; campusId: Id | null; campusName: string | null
   buildingId: Id | null; buildingName: string | null; floorLabel: string | null; departmentName: string | null
 }

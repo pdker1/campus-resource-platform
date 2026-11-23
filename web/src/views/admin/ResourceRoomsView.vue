@@ -13,7 +13,7 @@ import { dictionaries, adminRooms, adminSeats, createRoom, updateHours } from '@
 import { feedback, isUncertain } from '@/utils/auth-feedback'
 import { characterLength } from '@/utils/password-validation'
 import { adminRoomQuery, locationOptions, clearLocationDescendants, sortedLocationFloors, buildingOptionLabel, floorOptionLabel, type LocationLevel } from '@/utils/resource-filters'
-import { hourLabel, statusLabel } from '@/utils/resource'
+import { hourLabel, statusLabel, effectiveRoomStatus, roomAvailabilityLabel } from '@/utils/resource'
 import type { Dictionaries, Room, RoomCreateInput, ResourceStatus } from '@/types/resource'
 
 const dict=ref<Dictionaries>({campuses:[],buildings:[],floors:[],departments:[]})
@@ -100,7 +100,7 @@ onMounted(load)
           <label>空间类型<select v-model="filters.roomType" @change="typeChanged"><option value="">全部类型</option><option value="PUBLIC">公共空间</option><option value="DEPARTMENT">院系专属空间</option></select></label>
           <label v-if="filters.roomType==='DEPARTMENT'">所属院系<select v-model="filters.departmentId"><option value="">全部院系</option><option v-for="dept in dict.departments" :key="dept.id" :value="dept.id">{{dept.name}}</option></select></label>
           <label>空间名称<input v-model="filters.keyword" placeholder="输入名称关键词" /></label>
-          <label>资源状态<select v-model="filters.status"><option value="">全部状态</option><option value="ENABLED">启用</option><option value="DISABLED">停用</option><option value="ARCHIVED">已注销</option></select></label>
+          <label>人工状态<select v-model="filters.status"><option value="">全部状态</option><option value="ENABLED">启用</option><option value="DISABLED">停用</option><option value="ARCHIVED">已注销</option></select></label>
           <div class="filter-actions"><ElButton native-type="submit" type="primary" :loading="loading">查询</ElButton><ElButton :disabled="loading" @click="reset">重置</ElButton></div>
         </div>
       </form>
@@ -109,7 +109,7 @@ onMounted(load)
       <p v-else-if="!error&&!rows.length" class="empty-state">当前条件下暂无空间。</p>
       <p v-if="error" class="form-error" role="alert">{{ error }} <button class="text-button" @click="load">重新加载</button></p>
       <p v-if="message" class="form-success" role="status">{{ message }}</p>
-      <div class="admin-room-grid"><article v-for="room in rows" :key="room.id" class="admin-room-card"><div class="admin-room-art" :class="roomTheme(room)"><LibraryArtwork/><span class="badge" :class="room.resourceStatus==='ENABLED'?'green':'muted'">{{statusLabel(room.resourceStatus)}}</span></div><div class="admin-room-body"><div class="room-location">{{room.roomType==='PUBLIC'?'公共自习室':'院系专属空间（含实验室）'}}</div><h3>{{roomDisplayName(room)}}</h3><p>{{roomLocation(room)}}</p><div class="admin-room-numbers"><span><strong>{{seatCounts[room.id]?.total??'—'}}</strong>登记座位</span><span><strong>{{seatCounts[room.id]?.enabled??'—'}}</strong>启用座位</span><span><strong>{{hourLabel(room.openHour)}}—{{hourLabel(room.closeHour)}}</strong>每日开放</span></div><div class="row-actions"><RouterLink :to="`/admin/rooms/${room.id}`" class="btn text">查看资料 / 座位管理</RouterLink><button class="btn text" :disabled="room.resourceStatus==='ARCHIVED'" @click="openPolicy(room.id)">开放设置</button><template v-if="room.resourceStatus!=='ARCHIVED'"><button class="btn text danger-text" @click="openState(room.id,room.resourceStatus==='ENABLED'?'DISABLED':'ENABLED')">{{room.resourceStatus==='ENABLED'?'临时关闭':'恢复开放'}}</button><button class="btn text subtle" @click="openState(room.id,'ARCHIVED')">注销</button></template></div></div></article></div>
+      <div class="admin-room-grid"><article v-for="room in rows" :key="room.id" class="admin-room-card"><div class="admin-room-art" :class="roomTheme(room)"><LibraryArtwork/><span class="badge" :class="effectiveRoomStatus(room)==='ENABLED'?'green':'muted'">{{roomAvailabilityLabel(room)}}</span></div><div class="admin-room-body"><div class="room-location">{{room.roomType==='PUBLIC'?'公共自习室':'院系专属空间（含实验室）'}}</div><h3>{{roomDisplayName(room)}}</h3><p>{{roomLocation(room)}}</p><p class="muted">人工状态 {{statusLabel(room.resourceStatus)}}</p><div class="admin-room-numbers"><span><strong>{{seatCounts[room.id]?.total??'—'}}</strong>登记座位</span><span><strong>{{seatCounts[room.id]?.enabled??'—'}}</strong>启用座位</span><span><strong>{{hourLabel(room.openHour)}}—{{hourLabel(room.closeHour)}}</strong>每日开放</span></div><div class="row-actions"><RouterLink :to="`/admin/rooms/${room.id}`" class="btn text">查看资料 / 座位管理</RouterLink><button class="btn text" :disabled="room.resourceStatus==='ARCHIVED'" @click="openPolicy(room.id)">开放设置</button><template v-if="room.resourceStatus!=='ARCHIVED'"><button class="btn text danger-text" @click="openState(room.id,room.resourceStatus==='ENABLED'?'DISABLED':'ENABLED')">{{room.resourceStatus==='ENABLED'?'人工停用':'解除人工停用'}}</button><button class="btn text subtle" @click="openState(room.id,'ARCHIVED')">注销</button></template></div></div></article></div>
       <ElPagination v-if="!dirty" v-model:current-page="page" :page-size="20" :total="total" :disabled="loading" layout="prev, pager, next, total" @current-change="load" />
     </section>
     <ManagementStateDialog v-model="stateOpen" :target="stateTarget" @saved="stateSaved" />

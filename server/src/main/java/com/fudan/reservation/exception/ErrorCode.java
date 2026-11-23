@@ -18,6 +18,7 @@ public enum ErrorCode {
     SEAT_CONFLICT(12001, HttpStatus.CONFLICT, "座位号或行列位置与未注销座位重复"),
     POLICY_CONFLICT(12002, HttpStatus.CONFLICT, "新开放时间排除了未结束预约，无法保存"),
     RESOURCE_ARCHIVED(12003, HttpStatus.CONFLICT, "资源已注销，不能继续修改或登记座位"),
+    RESOURCE_MAINTENANCE(12004, HttpStatus.CONFLICT, "该空间正在维修，暂不可预约或签到"),
     DUPLICATE_STUDENT(11005, HttpStatus.CONFLICT, "学号已存在或文件内重复"),
     INVALID_CSV(11006, HttpStatus.BAD_REQUEST, "CSV内容不符合要求，整批未导入"),
     PASSWORD_CHANGE_REQUIRED(11003, HttpStatus.FORBIDDEN, "请先修改初始或重置密码"),

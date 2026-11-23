@@ -13,6 +13,7 @@ export default defineConfig(({ mode }) => {
       port: 5173,
       strictPort: true,
       proxy: {
+        '/api/v1/workflow': { target: env.DEV_WORKFLOW_PROXY_TARGET || 'http://127.0.0.1:8082', changeOrigin: true },
         '/api': { target, changeOrigin: true },
         '/actuator/health': { target, changeOrigin: true },
       },

@@ -6,6 +6,8 @@
 - 前端：web/dist，由Nginx在127.0.0.1:8081提供；使用同源API代理。
 - MySQL与Redis：沿用本机服务，通过后端环境配置连接；本工程不自动改动其数据或配置。
 
+M3 报修服务独立运行于 127.0.0.1:8082，Nginx 将 `/api/v1/workflow/` 转发至该服务。首次联调使用[本机隔离环境](local-integration/README.md)，契约与验证见[维修联动](../docs/development/08.M3维修联动.md)。
+
 ## 2. 操作顺序
 
 先按[项目说明](../README.md)构建并启动后端，再用官方Nginx Windows 1.31.8发行运行。项目根目录执行：
@@ -26,7 +28,7 @@
 
 ## 3. 代理及响应
 
-业务/api/v1原路径转发至后端，API错误不回落SPA HTML。Actuator健康探针是独立运维协议，业务API继续使用code / message / data。
+`/api/v1/workflow/` 转发至 M3，其他业务 `/api/v1/` 原路径转发至 M1，API 错误保持 JSON 响应。Actuator 健康探针使用其运维协议，业务 API 使用 code / message / data。
 
 入口index.html使用Cache-Control: no-cache重新校验，避免发布后新窗口长期引用旧版哈希资源；前端深层路由仍回落该入口，API不参与此回落。
 
@@ -38,4 +40,6 @@ Nginx不缓存业务响应，教室展示的no-store由后续接口实现保留�
 
 Redis AOF everysec参考位于redis/redis-persistence.conf.example，仅供合并评估，不会被启动脚本执行。启用前先核对本机原配置、数据路径及备份，不能直接覆盖正在运行的服务配置。
 
-数据库结构仍由scripts/sql/schema.sql维护。部署脚本不创建数据库、不建表、不执行数据初始化、不重置密码，也不清空Redis。基础健康UP不等于这些工作已完成。
+M1 完整结构由 [schema.sql](../scripts/sql/schema.sql) 维护，已有库的维修来源升级使用[专用迁移入口](../scripts/migrate-room-maintenance.ps1)。M3 使用自己的业务库及[结构入口](../workflow/src/main/resources/schema.sql)，通过 HTTP 读取身份和写回 M1。
+
+这里的既有 M1 与 Nginx 启动脚本负责启动已配置应用，存储准备按各自初始化或迁移入口执行。新的[隔离联调脚本](local-integration/README.md)会为本轮专用环境准备独立存储及数据。健康探针之外，按对应部署记录核对结构、数据与业务链路结果。
