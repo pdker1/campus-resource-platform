@@ -63,19 +63,6 @@ function execute(label, executable, args, cwd, log, extra = {}) {
   const output = fs.openSync(log, 'w')
   let result
   try {
-    const inventoryPath = path.join(build, '.delivery/candidate-inputs.json')
-    if (fs.existsSync(inventoryPath)) {
-      const inventory = JSON.parse(fs.readFileSync(inventoryPath, 'utf8'))
-      const committed = new Map(git(['ls-tree', '-r', '-z', 'HEAD'], source).split('\0').filter(Boolean).map(line => {
-        const match = line.match(/^\d{6} blob ([a-f0-9]{40})\t([\s\S]+)$/)
-        if (!match) throw new Error('Unexpected committed source entry')
-        return [match[2], match[1]]
-      }))
-      report.candidateInputReadback = inventory.entries.map(entry => {
-        if (committed.get(entry.path) !== entry.gitBlobSha1) throw new Error('Candidate inventory does not bind this exact committed input: ' + entry.path)
-        return { path: entry.path, gitBlobSha1: entry.gitBlobSha1, checkoutSha256: hashFile(safePath(build, entry.path)) }
-      })
-    }
     result = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', '$taskArgs=@(ConvertFrom-Json $env:DELIVERY_COMMAND_ARGS); & $env:DELIVERY_COMMAND @taskArgs; exit $LASTEXITCODE'], {
       cwd, env: p.environment({ DELIVERY_COMMAND: executable, DELIVERY_COMMAND_ARGS: JSON.stringify(args), JAVA_HOME: 'C:/Program Files/Java/jdk-1.8', MAVEN_OPTS: '-Xmx256m -XX:MaxMetaspaceSize=160m', ...extra }), windowsHide: true, stdio: ['ignore', output, output], timeout: 25 * 60 * 1000,
     })
@@ -84,6 +71,22 @@ function execute(label, executable, args, cwd, log, extra = {}) {
     console.error(fs.readFileSync(log, 'utf8').split(/\r?\n/).slice(-24).join('\n'))
     throw new Error(`${label} failed; deployment is forbidden. See ${log}`)
   }
+}
+function candidateReadback(build, source) {
+  const inventoryPath = path.join(source, '.delivery/candidate-inputs.json')
+  if (!fs.existsSync(inventoryPath)) return []
+  const inventory = JSON.parse(fs.readFileSync(inventoryPath, 'utf8'))
+  const committed = new Map(git(['ls-tree', '-r', '-z', 'HEAD'], source).split('\0').filter(Boolean).map(line => {
+    const match = line.match(/^\d{6} blob ([a-f0-9]{40})\t([\s\S]+)$/)
+    if (!match) throw new Error('Unexpected committed source entry')
+    return [match[2], match[1]]
+  }))
+  return inventory.entries.map(entry => {
+    if (committed.get(entry.path) !== entry.gitBlobSha1) throw new Error('Candidate inventory does not bind this exact committed input: ' + entry.path)
+    const checkoutSha256 = hashFile(safePath(source, entry.path)), buildSha256 = hashFile(safePath(build, entry.path))
+    if (checkoutSha256 !== buildSha256) throw new Error('Build bytes differ from the native checkout: ' + entry.path)
+    return { path: entry.path, gitBlobSha1: entry.gitBlobSha1, checkoutSha256, buildSha256 }
+  })
 }
 function nodeTestResult(log) {
   const body = fs.readFileSync(log, 'utf8').replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, '')
@@ -117,6 +120,7 @@ async function main() {
   const report = { schemaVersion: 1, runId, sourceCommit, pipelineCommit, startedAt: new Date().toISOString(), passed: false, modules: ['M1', 'M2', 'M3', 'D'], checks: {}, exclusions: {}, logs,
     trustedTooling: { buildScriptSha256: hashFile(__filename), ciTreeSha256: hashTree(path.join(p.root, 'scripts/ci')), deliveryTreeSha256: hashTree(path.join(p.root, 'scripts/delivery')) } }
   try {
+    report.candidateInputReadback = candidateReadback(build, source)
     const coverage = path.join(build, 'scripts/check-api-coverage.py')
     if (fs.existsSync(coverage)) {
       const log = path.join(logs, 'api-coverage.log')
@@ -195,7 +199,7 @@ async function main() {
     const baseline = baselineRecord.commit
     const manifest = { schemaVersion: 1, artifactId, sourceCommit, pipelineCommit, businessBaselineCommit: baseline,
       runId, createdAt: new Date().toISOString(), candidateProductionChanges: baselineRecord.productionChanges || [], humanApproval: 'not granted by automation',
-      verification: { passed: true, report: 'verification.json', scope: 'actual module unit tests, frontend tests/typecheck/build; database integration suites explicitly excluded, HTTP follows deployment' },
+      verification: { passed: true, report: 'verification.json', scope: 'actual module unit tests, selected dedicated CI lifecycle/concurrency integration when present, frontend/agent tests/typecheck/build; remaining historical DB suites explicitly listed as excluded; HTTP follows deployment' },
       components: { m1: { path: 'm1/app.jar', sha256: hashFile(path.join(artifact, 'm1/app.jar')) }, workflow: { path: 'workflow/app.jar', sha256: hashFile(path.join(artifact, 'workflow/app.jar')) },
         web: { path: 'web', indexSha256: hashFile(path.join(artifact, 'web/index.html')), treeSha256: hashTree(path.join(artifact, 'web')) }, source: { path: 'source', treeSha256: hashTree(path.join(artifact, 'source')) } } }
     fs.writeFileSync(path.join(artifact, 'verification.json'), JSON.stringify(report, null, 2))
@@ -208,4 +212,4 @@ async function main() {
   finally { fs.writeFileSync(path.join(logs, 'verification.json'), JSON.stringify(report, null, 2)) }
 }
 if (require.main === module) main().catch(error => { console.error(error.message); process.exitCode = 1 })
-module.exports = { unitSuites, sureFire, copyTracked, nodeTestResult }
+module.exports = { unitSuites, sureFire, copyTracked, nodeTestResult, candidateReadback, execute }

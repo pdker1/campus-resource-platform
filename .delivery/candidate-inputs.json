@@ -696,8 +696,8 @@
     },
     {
       "path": "scripts/ci/build.cjs",
-      "workspaceSha256": "4a8dbf7357ac9b2554979ac84d60755ff93fa7f965b096e65752caeb01333a34",
-      "gitBlobSha1": "b1425e1b65a83d946afd9993109f6ffc82881a19"
+      "workspaceSha256": "654537eef439f4d6d66bf514465e1ae49dc651c9eb32e1c45c193c87590edce3",
+      "gitBlobSha1": "cf9557c529b3c06b552b12c19b6701076eb323f6"
     },
     {
       "path": "scripts/ci/controller.cjs",
@@ -748,6 +748,11 @@
       "path": "scripts/ci/tests/build-boundaries.test.cjs",
       "workspaceSha256": "6301ab76d761c83cced4c405e45eb1a4c3935bbf64bfe2993ad1a1f129b421dc",
       "gitBlobSha1": "024f75171e7362c69dcc96cf220856e506655c2e"
+    },
+    {
+      "path": "scripts/ci/tests/build-execution.test.cjs",
+      "workspaceSha256": "9b1f91204653547cf3b6157fd5e51131e9a535494ca94b1623ad5e7e95de6052",
+      "gitBlobSha1": "120cc7ae9d776f1d894d85ad00c1605622c1d7a6"
     },
     {
       "path": "scripts/ci/tests/deploy-policy.test.cjs",
