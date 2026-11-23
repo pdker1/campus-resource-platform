@@ -3,7 +3,7 @@ const path = require('node:path')
 const crypto = require('node:crypto')
 const { spawnSync } = require('node:child_process')
 const p = require('./platform.cjs')
-const { hashFile, hashTree, safePath } = require('./artifact-integrity.cjs')
+const { hashFile, hashTree, safePath, assertCandidateTooling } = require('./artifact-integrity.cjs')
 
 function options(argv) {
   const out = {}
@@ -120,6 +120,7 @@ async function main() {
   const report = { schemaVersion: 1, runId, sourceCommit, pipelineCommit, startedAt: new Date().toISOString(), passed: false, modules: ['M1', 'M2', 'M3', 'D'], checks: {}, exclusions: {}, logs,
     trustedTooling: { buildScriptSha256: hashFile(__filename), ciTreeSha256: hashTree(path.join(p.root, 'scripts/ci')), deliveryTreeSha256: hashTree(path.join(p.root, 'scripts/delivery')) } }
   try {
+    report.trustedTooling.boundCandidateInputs = assertCandidateTooling(source, p.root)
     report.candidateInputReadback = candidateReadback(build, source)
     const coverage = path.join(build, 'scripts/check-api-coverage.py')
     if (fs.existsSync(coverage)) {
@@ -193,6 +194,7 @@ async function main() {
       if (!evidence || evidence.checks.length < 1) throw new Error('Real DSH invocation did not produce actual passing checks')
       report.checks.campusAgentDsh = { tests: evidence.checks.length, scope: 'actual local Cordis/DSH plugin invocation without a cloud model' }
     }
+    assertCandidateTooling(source, p.root)
     report.passed = true; report.finishedAt = new Date().toISOString()
     const baselinePath = path.join(source, '.delivery/business-baseline.json')
     const baselineRecord = fs.existsSync(baselinePath) ? JSON.parse(fs.readFileSync(baselinePath, 'utf8')) : { commit: '524ce61d9575b4d1ed932db1dbefde6faf3223b4' }

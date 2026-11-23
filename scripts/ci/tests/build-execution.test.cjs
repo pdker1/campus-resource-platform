@@ -4,7 +4,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const p = require('../platform.cjs')
 const build = require('../build.cjs')
-const { hashFile } = require('../artifact-integrity.cjs')
+const { hashFile, assertCandidateTooling } = require('../artifact-integrity.cjs')
 function temporary() { fs.mkdirSync(p.delivery, { recursive: true }); return fs.mkdtempSync(path.join(p.delivery, 'build-execution-test-')) }
 
 test('the actual PowerShell child executor works without any main-scope build or report variables', () => {
@@ -37,4 +37,14 @@ test('real Git input readback binds normalized blobs and actual copied bytes, in
   inventory.entries[0].gitBlobSha1 = 'a'.repeat(40)
   fs.writeFileSync(path.join(source, '.delivery/candidate-inputs.json'), JSON.stringify(inventory))
   assert.throws(() => build.candidateReadback(output, source), /exact committed input/)
+})
+
+test('a complete candidate cannot borrow changed external control tools from a later workspace edit', () => {
+  const directory = temporary(), source = path.join(directory, 'source'), control = path.join(directory, 'control'), file = 'scripts/ci/fixture.cjs'
+  fs.mkdirSync(path.join(source, '.delivery'), { recursive: true }); fs.mkdirSync(path.dirname(path.join(control, file)), { recursive: true })
+  fs.writeFileSync(path.join(control, file), 'original fixture')
+  fs.writeFileSync(path.join(source, '.delivery/candidate-inputs.json'), JSON.stringify({ sourceInputs: ['docs'], entries: [{ path: file, workspaceSha256: hashFile(path.join(control, file)) }] }))
+  assert.equal(assertCandidateTooling(source, control), 1)
+  fs.writeFileSync(path.join(control, file), 'changed fixture')
+  assert.throws(() => assertCandidateTooling(source, control), /changed after this candidate/)
 })

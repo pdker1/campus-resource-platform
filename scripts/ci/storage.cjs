@@ -25,8 +25,10 @@ function assertState(state) {
 function save(state) { runtime.write(stateFile, state) }
 function secure(file) {
   if (process.platform !== 'win32') { fs.chmodSync(file, 0o600); return }
-  const script = "$sid=[System.Security.Principal.WindowsIdentity]::GetCurrent().User;$acl=New-Object System.Security.AccessControl.FileSecurity;$acl.SetAccessRuleProtection($true,$false);$acl.SetOwner($sid);$acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule($sid,'FullControl','Allow')));Set-Acl -LiteralPath $env:CI_STORAGE_SECRET_PATH -AclObject $acl"
-  runtime.execute('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { env: runtime.isolatedEnvironment({ CI_STORAGE_SECRET_PATH: file }) })
+  // Update only the existing DACL. Replacing a whole descriptor can request unrelated owner/audit privileges on a host runner.
+  const script = "$sid=[System.Security.Principal.WindowsIdentity]::GetCurrent().User;$sections=[System.Security.AccessControl.AccessControlSections]::Access;$acl=[System.IO.File]::GetAccessControl($env:CI_STORAGE_SECRET_PATH,$sections);$acl.SetAccessRuleProtection($true,$false);foreach($rule in @($acl.GetAccessRules($true,$false,[System.Security.Principal.SecurityIdentifier]))){$acl.RemoveAccessRuleSpecific($rule)};$acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule($sid,'FullControl','Allow')));[System.IO.File]::SetAccessControl($env:CI_STORAGE_SECRET_PATH,$acl);$check=[System.IO.File]::GetAccessControl($env:CI_STORAGE_SECRET_PATH,$sections);$rules=@($check.GetAccessRules($true,$true,[System.Security.Principal.SecurityIdentifier]));if(-not $check.AreAccessRulesProtected -or $rules.Count -ne 1 -or $rules[0].IdentityReference.Value -ne $sid.Value -or $rules[0].AccessControlType -ne 'Allow' -or (($rules[0].FileSystemRights -band [System.Security.AccessControl.FileSystemRights]::FullControl) -ne [System.Security.AccessControl.FileSystemRights]::FullControl)){throw 'CI private DACL verification failed'}"
+  try { runtime.execute('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { env: runtime.isolatedEnvironment({ CI_STORAGE_SECRET_PATH: file }) }) }
+  catch { throw Error('CI secret DACL protection failed; ownership probing and database access have not been authorized') }
 }
 function writeSecret(secret) {
   const temporary = secretFile + '.' + crypto.randomUUID() + '.tmp'
@@ -143,4 +145,4 @@ async function ensure() {
   } finally { if (JSON.parse(fs.readFileSync(lock, 'utf8')).token === token) fs.unlinkSync(lock) }
 }
 if (require.main === module) ensure().then(result => console.log(JSON.stringify({ ready: true, ports: result.ports, stateFile, secretFile, credentialsPrinted: false }))).catch(error => { console.error('CI storage refused: ' + error.message); process.exitCode = 1 })
-module.exports = { ensure, ports, stateFile, secretFile, assertState, parseReply }
+module.exports = { ensure, ports, stateFile, secretFile, assertState, parseReply, secure }

@@ -546,8 +546,8 @@
     },
     {
       "path": "docs/development/工程交付/14.本机Git平台与交付流水线.md",
-      "workspaceSha256": "62e0cc4e7c1a1cdab5b93d0a02284de28403f332a89022766ca2d3f919b5df68",
-      "gitBlobSha1": "bb09b22549bcf44f7078ca124c7e390e18ccc6bb"
+      "workspaceSha256": "e231010da57d8347e5d78e42a3511c3520d38552368b5f3dc6db67868f39f6a4",
+      "gitBlobSha1": "771709edf5454a0b4a6333e149f54cf1ca3b44d5"
     },
     {
       "path": "docs/development/工程交付/数据初始化与版本演进.md",
@@ -691,18 +691,18 @@
     },
     {
       "path": "scripts/ci/artifact-integrity.cjs",
-      "workspaceSha256": "b49e908e6e97f3e05f0f5ec6296801f3cf62ff8a26b0af7a869c4d2828406c51",
-      "gitBlobSha1": "f29bb7b7d2da8c4f38fea914f7d7dd780760d3b2"
+      "workspaceSha256": "c664d211d0035d9d0875c1ca66452854a6e51ed421799da21d94479b89b1ff95",
+      "gitBlobSha1": "f27107c39b53c00e1a9dfc5bfae71a3ebe844bdd"
     },
     {
       "path": "scripts/ci/build.cjs",
-      "workspaceSha256": "654537eef439f4d6d66bf514465e1ae49dc651c9eb32e1c45c193c87590edce3",
-      "gitBlobSha1": "cf9557c529b3c06b552b12c19b6701076eb323f6"
+      "workspaceSha256": "8baada64541332849e9bc997ccce1590b4d01177b1e946bb27e5ff563a02f2bc",
+      "gitBlobSha1": "83eca71f0d21704f77bfac6749ee9e8389da4f60"
     },
     {
       "path": "scripts/ci/controller.cjs",
-      "workspaceSha256": "2c4b654713a140878d0c9e03ff148edb6e578347b59d623bb059040e3cb58b13",
-      "gitBlobSha1": "47d50bded2e94917e2252a3b3fbefcba9cbc7dae"
+      "workspaceSha256": "85f5972d2b8777dd389601e88fcd9d5e0703d9ea2a4b455a61c2d63e07a3a31e",
+      "gitBlobSha1": "ae22f50b6f4177e2fc8e85c06faa71d1dbe3030f"
     },
     {
       "path": "scripts/ci/deploy-policy.cjs",
@@ -741,8 +741,8 @@
     },
     {
       "path": "scripts/ci/storage.cjs",
-      "workspaceSha256": "9f17dd365fe8ac3420c7b8279d3011d8d7d8f899df5c7faa49d1315cf65ec166",
-      "gitBlobSha1": "52f092f6492563c28c4f86531076d09e5c5c0049"
+      "workspaceSha256": "07cfb1bf58bf8fcda9833f165a7e27b76c53b1036bc83ab7e857bb4d6a9b190b",
+      "gitBlobSha1": "ccee6a821b27ec5c32eb2096a0a6ec17873ff531"
     },
     {
       "path": "scripts/ci/tests/build-boundaries.test.cjs",
@@ -751,8 +751,8 @@
     },
     {
       "path": "scripts/ci/tests/build-execution.test.cjs",
-      "workspaceSha256": "9b1f91204653547cf3b6157fd5e51131e9a535494ca94b1623ad5e7e95de6052",
-      "gitBlobSha1": "120cc7ae9d776f1d894d85ad00c1605622c1d7a6"
+      "workspaceSha256": "102e2a475adcbbbd22230f2682f9fc1c768fc84a673276d25b4009726d0bcc4d",
+      "gitBlobSha1": "26b3cbde29e1291b7ecb9a4af193ca77cc3df3f8"
     },
     {
       "path": "scripts/ci/tests/deploy-policy.test.cjs",
@@ -766,8 +766,8 @@
     },
     {
       "path": "scripts/ci/tests/storage.test.cjs",
-      "workspaceSha256": "507d6bacdb62641087c1a3735c3329089b4dda14928a0c685dfd5f945496feec",
-      "gitBlobSha1": "f42cf6bb77bfe37bf95f796bcddff71d64291be3"
+      "workspaceSha256": "e32d2a6884675e3ad065ef08d3b34330c08860d2a23f3f8d5a2b918350c09a84",
+      "gitBlobSha1": "df6412782b17f54d0e5e93d2ce154b12721f499c"
     },
     {
       "path": "scripts/ci/verify-controller-replay.cjs",

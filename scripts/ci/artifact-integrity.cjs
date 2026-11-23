@@ -46,5 +46,14 @@ function attestationPayload(a) {
   return JSON.stringify({ schemaVersion: 1, manifestSha256: a.manifestSha256, sourceCommit: a.sourceCommit,
     pipelineCommit: a.pipelineCommit, runId: a.runId, verificationPassed: true, purpose: a.purpose })
 }
+function assertCandidateTooling(source, controlRoot) {
+  const inventory = path.join(source, '.delivery/candidate-inputs.json')
+  if (!fs.existsSync(inventory)) return 0
+  const value = JSON.parse(fs.readFileSync(safePath(source, '.delivery/candidate-inputs.json'), 'utf8'))
+  if (!value.sourceInputs?.includes('docs')) return 0 // Historical/focused rehearsal artifacts use separately versioned control tools.
+  const entries = value.entries.filter(entry => /^(scripts\/(ci|delivery)\/|deploy\/ci\/)/.test(entry.path))
+  for (const entry of entries) if (hashFile(safePath(controlRoot, entry.path)) !== entry.workspaceSha256) throw new Error('Trusted delivery tooling changed after this candidate snapshot: ' + entry.path)
+  return entries.length
+}
 
-module.exports = { hashFile, hashTree, safePath, attestationPayload }
+module.exports = { hashFile, hashTree, safePath, attestationPayload, assertCandidateTooling }
