@@ -15,7 +15,8 @@ public class BookingNotificationServiceImpl implements BookingNotificationServic
     private final MockEmailMapper mail;
     private final ReservationMapper reservations;
     private final AccountMapper accounts;
-    public BookingNotificationServiceImpl(MockEmailMapper mail,ReservationMapper reservations,AccountMapper accounts) { this.mail=mail;this.reservations=reservations;this.accounts=accounts; }
+    private final BookingEmailDeliveryService deliveries;
+    public BookingNotificationServiceImpl(MockEmailMapper mail,ReservationMapper reservations,AccountMapper accounts,BookingEmailDeliveryService deliveries) { this.mail=mail;this.reservations=reservations;this.accounts=accounts;this.deliveries=deliveries; }
     public boolean exists(long reservation,String template) { return mail.bookingExists(reservation,template)>0; }
     @Transactional(propagation=Propagation.MANDATORY)
     public void send(Reservation r,String template,Instant at) {
@@ -28,5 +29,6 @@ public class BookingNotificationServiceImpl implements BookingNotificationServic
         if("RESOURCE_CANCELLED".equals(template) || "QUALIFICATION_CANCELLED".equals(template)) body+=r.getSignedAt()==null?"预约已取消，座位已释放，不记录违约。":"预约已取消，请结束使用座位；保留签到事实，不记录违约。";
         else body+="NO_SHOW_CANCELLED".equals(template)?"未在开始后15分钟内签到，预约已取消，座位已释放，并记录一次违约。":subject+"，请按规定完成签到。";
         mail.insertBooking(Long.parseLong(student.getAccountId()),student.getEmail(),r.getId(),template,subject,body,Digests.sha256("BOOKING:"+r.getId()+":"+template),at);
+        deliveries.enqueue(r.getId(),template);
     }
 }

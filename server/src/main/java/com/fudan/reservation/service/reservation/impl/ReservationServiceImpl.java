@@ -16,6 +16,7 @@ import com.fudan.reservation.service.resource.ResourceService;
 import com.fudan.reservation.service.reservation.*;
 import com.fudan.reservation.service.violation.ViolationService;
 import com.fudan.reservation.service.notification.BookingNotificationService;
+import com.fudan.reservation.service.system.ReservationPolicyService;
 import com.fudan.reservation.util.*;
 import com.fudan.reservation.vo.account.IdentityView;
 import com.fudan.reservation.vo.resource.RoomView;
@@ -46,12 +47,16 @@ public class ReservationServiceImpl implements ReservationService {
     private final ObjectMapper json;
     private final Clock clock;
     private final TransactionTemplate transactions;
+    private final ReservationPolicyService policies;
+    private final ManagementAccess access;
     public ReservationServiceImpl(ReservationMapper reservations,AccountMapper accounts,StudentMapper students,RoomMapper rooms,SeatMapper seats,
             ResourceService resources,AccountSessionManager sessions,ReservationDueService due,ViolationService violations,
-            BookingNotificationService notifications,RoomCodeService codes,ObjectMapper json,Clock clock,PlatformTransactionManager manager) {
+            BookingNotificationService notifications,RoomCodeService codes,ObjectMapper json,Clock clock,PlatformTransactionManager manager,ReservationPolicyService policies,ManagementAccess access) {
         this.reservations=reservations;this.accounts=accounts;this.students=students;this.rooms=rooms;this.seats=seats;
         this.resources=resources;this.sessions=sessions;this.due=due;this.violations=violations;this.notifications=notifications;
         this.codes=codes;this.json=json;this.clock=clock;this.transactions=new TransactionTemplate(manager);
+        this.policies=policies;
+        this.access=access;
     }
     private IdentityView student() {
         LoginAccount account=sessions.currentAccount();
@@ -63,13 +68,14 @@ public class ReservationServiceImpl implements ReservationService {
     }
     private void admin() { if(!"ADMIN".equals(sessions.currentAccount().getAccountType())) throw new BusinessException(ErrorCode.FORBIDDEN); }
     private long id(String value) { Long id=Identifiers.optional(value);if(id==null) throw new BusinessException(ErrorCode.INVALID_PARAMETER);return id; }
-    public CalendarView calendar() {student();CalendarView result=new CalendarView();result.setServerTime(clock.instant());result.setAvailableDates(ReservationTime.dates(result.getServerTime()));return result;}
+    public CalendarView calendar() {student();CalendarView result=new CalendarView();result.setServerTime(clock.instant());result.setAvailableDates(ReservationTime.dates(result.getServerTime()));result.setMaxSingleHours(policies.currentMaxHours());return result;}
     public RestrictionView restriction() {return violations.restriction(id(student().getStudentId()),clock.instant());}
     public List<RoomAvailability> availability(AvailabilityQuery q) {
         power(q.getHasPower());
         IdentityView student=student();LocalDate date=ReservationTime.date(q.getUsageDate());
         Instant start=ReservationTime.instant(q.getStartAt()),end=ReservationTime.instant(q.getEndAt()),now=clock.instant();
         ReservationTime.interval(date,start,end,now);
+        ReservationDuration.require(start,end,policies.currentMaxHours());
         StudentRoomQuery candidate=new StudentRoomQuery();candidate.setCampusId(q.getCampusId());candidate.setBuildingId(q.getBuildingId());candidate.setBuildingFloorId(q.getBuildingFloorId());candidate.setStudyRoomId(q.getStudyRoomId());
         List<RoomView> visible=resources.studentRooms(candidate);
         if(visible.isEmpty()) return Collections.emptyList();
@@ -91,6 +97,7 @@ public class ReservationServiceImpl implements ReservationService {
         IdentityView student=student();RoomView room=resources.studentRoom(roomId);
         LocalDate date=ReservationTime.date(q.getUsageDate());Instant start=ReservationTime.instant(q.getStartAt()),end=ReservationTime.instant(q.getEndAt());
         ReservationTime.interval(date,start,end,clock.instant());
+        ReservationDuration.require(start,end,policies.currentMaxHours());
         List<SeatAvailability> list=reservations.seats(Collections.singletonList(id(roomId)));
         List<Reservation> occupied=reservations.occupied(Collections.singletonList(id(roomId)),id(student.getStudentId()),start,end);
         for(SeatAvailability seat:list) {
@@ -110,13 +117,15 @@ public class ReservationServiceImpl implements ReservationService {
             if(list.isEmpty()) throw new BusinessException(ErrorCode.NOT_FOUND);
         }
         List<Reservation> occupied=reservations.occupied(Collections.singletonList(id(roomId)),id(student.getStudentId()),ReservationTime.hour(date,0),ReservationTime.hour(date,24));
-        TimeOptionsView result=new TimeOptionsView();result.setStudyRoomId(roomId);result.setSeatId(q.getSeatId());result.setUsageDate(date);
+        int maxHours=policies.currentMaxHours();
+        TimeOptionsView result=new TimeOptionsView();result.setStudyRoomId(roomId);result.setSeatId(q.getSeatId());result.setUsageDate(date);result.setMaxSingleHours(maxHours);
         List<Integer> starts=new ArrayList<>(),ends=new ArrayList<>();
         for(int start=room.getOpenHour();start<room.getCloseHour();start++) {
             Instant at=ReservationTime.hour(date,start);if(!at.isAfter(now)) continue;
             boolean found=false;
             for(int end=start+1;end<=room.getCloseHour();end++) {
                 Instant until=ReservationTime.hour(date,end);boolean can=false;
+                if(!ReservationDuration.allows(at,until,maxHours)) break;
                 for(SeatAvailability seat:list) if(free(room,seat,student,at,until,date,power(q.getHasPower()),occupied)) {can=true;break;}
                 if(!can) break;
                 found=true;if(q.getStartHour()!=null && q.getStartHour()==start) ends.add(end);
@@ -153,20 +162,21 @@ public class ReservationServiceImpl implements ReservationService {
     }
     public PageResult<ReservationView> mine(ReservationQuery q) {
         long student=id(student().getStudentId());validateQuery(q,false);
-        List<ReservationView> list=reservations.list(q,student,null,null,((long)q.getPageNo()-1)*q.getPageSize()).stream().map(this::base).collect(Collectors.toList());
-        return new PageResult<>(list,reservations.count(q,student,null,null),q.getPageNo(),q.getPageSize());
+        List<ReservationView> list=reservations.list(q,student,null,null,((long)q.getPageNo()-1)*q.getPageSize(),null).stream().map(this::base).collect(Collectors.toList());
+        return new PageResult<>(list,reservations.count(q,student,null,null,null),q.getPageNo(),q.getPageSize());
     }
     public ReservationView mine(String reservationId) {
         IdentityView student=student();ReservationView result=reservations.view(id(reservationId));
         if(result==null || !result.getStudentId().equals(student.getStudentId())) throw new BusinessException(ErrorCode.NOT_FOUND);return result;
     }
     public PageResult<AdminReservationView> adminList(ReservationQuery q) {
-        admin();validateQuery(q,true);String pattern=q.getKeyword()==null?null:"%"+q.getKeyword().replace("!","!!").replace("%","!%").replace("_","!_")+"%";
+        admin();access.require("reservation.read");validateQuery(q,true);String pattern=q.getKeyword()==null?null:"%"+q.getKeyword().replace("!","!!").replace("%","!%").replace("_","!_")+"%";
         Long exact=null;try {exact=Identifiers.optional(q.getKeyword());} catch(BusinessException ignored) { /* 非ID关键词仍匹配文字字段。 */ }
         Long student=Identifiers.optional(q.getStudentId());
-        return new PageResult<>(reservations.list(q,student,pattern,exact,((long)q.getPageNo()-1)*q.getPageSize()),reservations.count(q,student,pattern,exact),q.getPageNo(),q.getPageSize());
+        List<Long> scope=access.roomIds("reservation.read");
+        return new PageResult<>(reservations.list(q,student,pattern,exact,((long)q.getPageNo()-1)*q.getPageSize(),scope),reservations.count(q,student,pattern,exact,scope),q.getPageNo(),q.getPageSize());
     }
-    public AdminReservationView adminDetail(String reservationId) {admin();AdminReservationView view=reservations.adminView(id(reservationId));if(view==null) throw new BusinessException(ErrorCode.NOT_FOUND);return view;}
+    public AdminReservationView adminDetail(String reservationId) {admin();access.require("reservation.read");AdminReservationView view=reservations.adminView(id(reservationId));if(view==null) throw new BusinessException(ErrorCode.NOT_FOUND);access.requireRoom("reservation.read",id(view.getStudyRoomId()));return view;}
     public Creation create(String rawKey,ReservationCreateInput input) {
         IdentityView student=student();long studentId=id(student.getStudentId()),seatId=id(input.getSeatId());
         LocalDate date=ReservationTime.date(input.getUsageDate());Instant start=ReservationTime.instant(input.getStartAt()),end=ReservationTime.instant(input.getEndAt());
@@ -183,6 +193,8 @@ public class ReservationServiceImpl implements ReservationService {
             due.catchUpFor(studentId,seatId,clock.instant());
             try {
                 return write(() -> {
+                    // 参数共享锁与管理员更新串行化；只限制新单，原幂等回放不重新判时长。
+                    int maxHours=policies.lockedMaxHours();
                     StudyRoom room=rooms.share(observed.getStudyRoomId());Seat seat=seats.share(seatId);
                     LoginAccount account=accounts.lock(id(student.getAccountId()));StudentProfile profile=students.lock(studentId);
                     verifyCurrent(account,profile,student);
@@ -192,6 +204,7 @@ public class ReservationServiceImpl implements ReservationService {
                     if(Boolean.TRUE.equals(account.getMustChangePassword())) throw new BusinessException(ErrorCode.PASSWORD_CHANGE_REQUIRED);
                     if(violations.restriction(studentId,now).getIsSuspended()) throw new BusinessException(ErrorCode.SUSPENDED);
                     ReservationTime.interval(date,start,end,now);
+                    ReservationDuration.require(start,end,maxHours);
                     if(room==null || seat==null || "ARCHIVED".equals(seat.getResourceStatus()) || "ARCHIVED".equals(room.getResourceStatus())
                             || "DEPARTMENT".equals(room.getRoomType()) && !room.getDepartmentId().equals(profile.getDepartmentId())) throw new BusinessException(ErrorCode.NOT_FOUND);
                     if(!"ENABLED".equals(room.getResourceStatus()) || !"ENABLED".equals(seat.getResourceStatus()) || start.isBefore(ReservationTime.hour(date,room.getOpenHour())) || end.isAfter(ReservationTime.hour(date,room.getCloseHour()))) throw new BusinessException(ErrorCode.INVALID_INTERVAL);

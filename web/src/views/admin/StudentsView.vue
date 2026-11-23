@@ -6,6 +6,8 @@ import 'element-plus/es/components/dialog/style/css'
 import 'element-plus/es/components/table/style/css'
 import 'element-plus/es/components/pagination/style/css'
 import BrandHeader from '@/components/BrandHeader.vue'
+import { useSessionStore } from '@/stores/session'
+const session=useSessionStore()
 import ManagementStateDialog, {type StateTarget} from '@/components/ManagementStateDialog.vue'
 import { departments } from '@/api/resource'
 import { students, student, createStudent, importStudents, resetStudentPassword } from '@/api/student'
@@ -102,7 +104,7 @@ onUnmounted(()=>tableMedia?.removeEventListener('change',syncTableLayout))
   <BrandHeader />
   <main class="page-container auth-page resource-page">
     <RouterLink to="/admin" class="card-link">← 返回管理工作台</RouterLink>
-    <div class="account-heading"><div><p class="eyebrow">STUDENT DIRECTORY</p><h1>学生名单</h1></div><div class="account-links"><ElButton :disabled="!dictReady || loading" @click="open('import')">CSV整批导入</ElButton><ElButton type="primary" :disabled="!dictReady || loading" @click="open('create')">新增学生</ElButton></div></div>
+    <div class="account-heading"><div><p class="eyebrow">STUDENT DIRECTORY</p><h1>学生名单</h1></div><div class="account-links"><ElButton :disabled="!dictReady || loading" v-if="session.has('student.manage')" @click="open('import')">CSV整批导入</ElButton><ElButton type="primary" :disabled="!dictReady || loading" v-if="session.has('student.manage')" @click="open('create')">新增学生</ElButton></div></div>
     <section class="account-panel">
       <form class="resource-filters" @submit.prevent="search">
         <label>学号或姓名<input v-model="filters.keyword" placeholder="输入学号或姓名关键词" /></label>
@@ -115,7 +117,7 @@ onUnmounted(()=>tableMedia?.removeEventListener('change',syncTableLayout))
         <ElTableColumn prop="loginName" label="学号" min-width="150" /><ElTableColumn prop="name" label="姓名" min-width="120" /><ElTableColumn prop="departmentName" label="所属院系" min-width="180" /><ElTableColumn prop="email" label="邮箱" min-width="210" />
         <ElTableColumn label="资格" width="100"><template #default="scope">{{ scope.row.qualificationStatus==='ENABLED'?'正常':'已停用' }}</template></ElTableColumn>
         <ElTableColumn label="密码状态" min-width="130"><template #default="scope">{{ scope.row.mustChangePassword?'需主动改密':'已设置' }}</template></ElTableColumn>
-        <ElTableColumn label="操作" width="230" :fixed="wideTable?'right':false"><template #default="scope"><div class="student-row-actions"><ElButton link type="primary" @click="showDetail(scope.row.id)">查看</ElButton><ElButton link type="primary" @click="open('reset',scope.row.id)">重置密码</ElButton><ElButton v-if="scope.row.qualificationStatus==='ENABLED'" link type="danger" @click="openDisable(scope.row.id)">停用资格</ElButton><RouterLink :to="{path:'/admin/violations',query:{studentId:scope.row.id}}" class="text-button">违约与停约</RouterLink></div></template></ElTableColumn>
+        <ElTableColumn label="操作" width="230" :fixed="wideTable?'right':false"><template #default="scope"><div class="student-row-actions"><ElButton link type="primary" @click="showDetail(scope.row.id)">查看</ElButton><ElButton v-if="session.has('student.manage')" link type="primary" @click="open('reset',scope.row.id)">重置密码</ElButton><ElButton v-if="session.has('student.manage')&&scope.row.qualificationStatus==='ENABLED'" link type="danger" @click="openDisable(scope.row.id)">停用资格</ElButton><RouterLink v-if="session.has('violation.read')" :to="{path:'/admin/violations',query:{studentId:scope.row.id}}" class="text-button">违约与停约</RouterLink></div></template></ElTableColumn>
       </ElTable>
       <ElPagination v-model:current-page="page" :page-size="20" :total="total" :disabled="loading" layout="prev, pager, next, total" @current-change="load" />
     </section>

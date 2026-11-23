@@ -5,6 +5,7 @@ import com.fudan.reservation.service.reservation.ReservationService;
 import com.fudan.reservation.vo.reservation.AdminReservationView;
 import org.springframework.web.bind.annotation.*;
 import javax.validation.Valid;
+@com.fudan.reservation.security.ManagementPermission("reservation.read")
 @RestController
 @RequestMapping("/api/v1/admin/reservations")
 public class AdminReservationController {

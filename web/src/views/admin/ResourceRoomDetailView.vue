@@ -6,6 +6,7 @@ import 'element-plus/es/components/button/style/css'
 import 'element-plus/es/components/dialog/style/css'
 import 'element-plus/es/components/table/style/css'
 import BrandHeader from '@/components/BrandHeader.vue'
+import { useSessionStore } from '@/stores/session'
 import SeatMapCanvas from '@/components/SeatMapCanvas.vue'
 import ManagementStateDialog, {type StateTarget} from '@/components/ManagementStateDialog.vue'
 import { adminRoom, adminSeats, createSeat } from '@/api/resource'
@@ -14,6 +15,8 @@ import { roomDisplayName } from '@/utils/presentation'
 import { hourLabel, publicSeatCode, statusLabel, roomAvailabilityLabel } from '@/utils/resource'
 import type { Room, Seat, ResourceStatus, SeatCreateInput } from '@/types/resource'
 
+const session=useSessionStore()
+const writable=computed(()=>session.has('resource.manage',String(route.params.id)))
 const route=useRoute(), room=ref<Room | null>(null), seats=ref<Seat[]>([])
 const loading=ref(false), error=ref(''), message=ref(''), status=ref<ResourceStatus | ''>(''), mode=ref<'grid' | 'table'>('grid')
 const dialog=ref(false), saving=ref(false), saveError=ref(''), uncertain=ref(false)
@@ -79,7 +82,7 @@ onMounted(load)
       </section>
       <p v-if="room.maintenanceBlocked" class="notice">当前空间因维修限制不可预约，解除人工停用仍会保留维修限制，需由对应工单验收解除。</p>
       <section class="account-panel seat-section">
-        <div class="account-heading"><h2>座位登记清单</h2><ElButton type="primary" :disabled="room.resourceStatus==='ARCHIVED'" @click="openCreate">登记座位</ElButton></div>
+        <div class="account-heading"><h2>座位登记清单</h2><ElButton v-if="writable" type="primary" :disabled="room.resourceStatus==='ARCHIVED'" @click="openCreate">登记座位</ElButton></div>
         <div class="seat-toolbar"><label>状态<select v-model="status" @change="load"><option value="">全部状态</option><option value="ENABLED">启用</option><option value="DISABLED">停用</option><option value="ARCHIVED">已注销</option></select></label><div><button class="text-button" :aria-pressed="mode==='grid'" @click="mode='grid'">座位一览</button><button class="text-button" :aria-pressed="mode==='table'" @click="mode='table'">明细表格</button></div><span class="muted">共 {{ seats.length }} 个登记座位</span></div>
         <p v-if="message" class="form-success" role="status">{{ message }}</p>
         <p v-if="seats.length===0" class="empty-state">当前条件下暂无座位</p>
@@ -88,11 +91,11 @@ onMounted(load)
           <ElTableColumn prop="seatCode" label="座位号" min-width="150" /><ElTableColumn prop="rowNo" label="行号" /><ElTableColumn prop="columnNo" label="列号" />
           <ElTableColumn label="插座属性"><template #default="scope">{{ scope.row.hasPower?'有插座':'无插座' }}</template></ElTableColumn>
           <ElTableColumn label="资源状态"><template #default="scope">{{ statusLabel(scope.row.resourceStatus) }}</template></ElTableColumn>
-          <ElTableColumn label="操作" min-width="160"><template #default="scope"><template v-if="scope.row.resourceStatus!=='ARCHIVED'&&room.resourceStatus!=='ARCHIVED'"><ElButton link @click="openState(scope.row.id,scope.row.resourceStatus==='ENABLED'?'DISABLED':'ENABLED')">{{ scope.row.resourceStatus==='ENABLED'?'停用':'恢复' }}</ElButton><ElButton link type="danger" @click="openState(scope.row.id,'ARCHIVED')">注销</ElButton></template></template></ElTableColumn>
+          <ElTableColumn label="操作" min-width="160"><template #default="scope"><template v-if="writable&&scope.row.resourceStatus!=='ARCHIVED'&&room.resourceStatus!=='ARCHIVED'"><ElButton link @click="openState(scope.row.id,scope.row.resourceStatus==='ENABLED'?'DISABLED':'ENABLED')">{{ scope.row.resourceStatus==='ENABLED'?'停用':'恢复' }}</ElButton><ElButton link type="danger" @click="openState(scope.row.id,'ARCHIVED')">注销</ElButton></template></template></ElTableColumn>
         </ElTable>
       </section>
     </template>
-    <ElDialog v-model="seatDetailOpen" title="座位资料" width="min(520px,94vw)"><template v-if="seatDetail"><h3>{{seatDetail.seatCode}}</h3><dl class="identity-grid"><div><dt>行列</dt><dd>第{{seatDetail.rowNo}}行 · 第{{seatDetail.columnNo}}列</dd></div><div><dt>插座</dt><dd>{{seatDetail.hasPower?'有插座':'无插座'}}</dd></div><div><dt>状态</dt><dd>{{statusLabel(seatDetail.resourceStatus)}}</dd></div></dl><div v-if="seatDetail.resourceStatus!=='ARCHIVED'&&room?.resourceStatus!=='ARCHIVED'" class="button-row"><ElButton @click="seatDetailOpen=false;openState(seatDetail.id,seatDetail.resourceStatus==='ENABLED'?'DISABLED':'ENABLED')">{{seatDetail.resourceStatus==='ENABLED'?'停用':'恢复'}}</ElButton><ElButton type="danger" @click="seatDetailOpen=false;openState(seatDetail.id,'ARCHIVED')">注销</ElButton></div></template></ElDialog>
+    <ElDialog v-model="seatDetailOpen" title="座位资料" width="min(520px,94vw)"><template v-if="seatDetail"><h3>{{seatDetail.seatCode}}</h3><dl class="identity-grid"><div><dt>行列</dt><dd>第{{seatDetail.rowNo}}行 · 第{{seatDetail.columnNo}}列</dd></div><div><dt>插座</dt><dd>{{seatDetail.hasPower?'有插座':'无插座'}}</dd></div><div><dt>状态</dt><dd>{{statusLabel(seatDetail.resourceStatus)}}</dd></div></dl><div v-if="writable&&seatDetail.resourceStatus!=='ARCHIVED'&&room?.resourceStatus!=='ARCHIVED'" class="button-row"><ElButton @click="seatDetailOpen=false;openState(seatDetail.id,seatDetail.resourceStatus==='ENABLED'?'DISABLED':'ENABLED')">{{seatDetail.resourceStatus==='ENABLED'?'停用':'恢复'}}</ElButton><ElButton type="danger" @click="seatDetailOpen=false;openState(seatDetail.id,'ARCHIVED')">注销</ElButton></div></template></ElDialog>
     <ManagementStateDialog v-model="stateOpen" :target="stateTarget" @saved="stateSaved" />
     <ElDialog v-model="dialog" title="登记座位" width="min(580px,94vw)" :show-close="!saving" :close-on-click-modal="false" :close-on-press-escape="!saving">
       <form class="auth-form" @submit.prevent="save">

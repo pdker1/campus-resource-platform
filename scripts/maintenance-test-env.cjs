@@ -8,7 +8,7 @@ const { setTimeout: delay } = require('node:timers/promises')
 const root = path.resolve(__dirname, '..')
 const runtime = path.join(root, '.run', 'maintenance-network')
 const statePath = path.join(runtime, 'state.json')
-const ports = { mysql: 13306, redis: 16379, m1: 18080, web: 18081, m3: 18082 }
+const ports = { mysql: 13306, redis: 16379, m1: 18080, web: 18081, m3: 18082, inbox: 12525, mailWeb: 18025 }
 const binaries = {
   mysql: process.env.INTEGRATION_MYSQL_EXE || 'mysql',
   mysqld: process.env.INTEGRATION_MYSQLD_EXE || 'mysqld',
@@ -62,6 +62,26 @@ function workflowEnvironment(state, baseUrl) {
     WORKFLOW_DATABASE_NAME: state.databases.m3, WORKFLOW_DATABASE_USERNAME: 'm3_integration', WORKFLOW_DATABASE_PASSWORD: state.m3Password,
     WORKFLOW_M1_BASE_URL: baseUrl, WORKFLOW_SERVICE_TOKEN: state.serviceToken,
   }
+}
+
+function reservationEnvironment(state) {
+  return {
+    DB_HOST: '127.0.0.1', DB_PORT: String(ports.mysql), M1_WORKFLOW_SERVICE_TOKEN: state.serviceToken,
+    DB_NAME: state.databases.m1, DB_USERNAME: 'm1_integration', DB_PASSWORD: state.m1Password,
+    REDIS_HOST: '127.0.0.1', REDIS_PORT: String(ports.redis), REDIS_PASSWORD: state.redisPassword,
+    SPRING_DATASOURCE_URL: `jdbc:mysql://127.0.0.1:${ports.mysql}/${state.databases.m1}?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&characterEncoding=UTF-8`,
+    SPRING_DATASOURCE_USERNAME: 'm1_integration', SPRING_DATASOURCE_PASSWORD: state.m1Password,
+    SPRING_REDIS_HOST: '127.0.0.1', SPRING_REDIS_PORT: String(ports.redis), SPRING_REDIS_PASSWORD: state.redisPassword,
+    SPRING_REDIS_URL: '', BOOKING_EMAIL_ENABLED: 'true', BOOKING_EMAIL_HOST: '127.0.0.1',
+    BOOKING_EMAIL_PORT: String(ports.inbox), BOOKING_EMAIL_FROM: 'reservation@example.invalid',
+    BOOKING_EMAIL_USERNAME: '', BOOKING_EMAIL_PASSWORD: '', BOOKING_EMAIL_START_TLS_REQUIRED: 'false',
+  }
+}
+
+function reservationArguments() {
+  return ['-Dfile.encoding=UTF-8', '-jar', path.join(runtime, 'm1.jar'), '--spring.profiles.active=local',
+    '--server.address=127.0.0.1', `--server.port=${ports.m1}`, '--reservation.scheduling-enabled=false',
+    '--reservation.redis-key-prefix=reservation:maintenance-integration:', `--logging.file.name=${path.join(runtime, 'm1.log')}`]
 }
 
 function sql(state, statement, database, credentials = {}) {
@@ -131,7 +151,7 @@ function captureListener(state, name) {
   const normalizedCommand = (controller.commandLine || '').replaceAll('\\', '/').toLowerCase()
   const requiredPath = name === 'mysql' ? path.join(runtime, 'mysql-data')
     : name === 'redis' ? path.join(runtime, 'redis.conf')
-    : name === 'web' ? root : path.join(runtime, `${name}.jar`)
+    : name === 'web' ? root : ['inbox', 'mailWeb'].includes(name) ? path.join(runtime, 'mailbox') : path.join(runtime, `${name}.jar`)
   if (!normalizedCommand.includes(requiredPath.replaceAll('\\', '/').toLowerCase())) {
     throw new Error(`The ${name} command does not reference this isolated runtime.`)
   }
@@ -295,26 +315,20 @@ async function up() {
   if (sql(state, `SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='${state.databases.m1}' AND table_name='room_maintenance_source';`) !== '1') {
     throw new Error('The existing isolated M1 database needs the documented room-maintenance migration before startup.')
   }
+  // Explicitly selected isolated database only; all migrations retain existing records and grants.
+  for (const filename of ['20261123-management-access.sql', '20261123-reservation-policy.sql', '20261123-booking-email-delivery.sql']) {
+    sql(state, fs.readFileSync(path.join(root, 'scripts/sql/migrations', filename), 'utf8'), state.databases.m1)
+  }
+  await startInbox(state)
   const m1Jar = path.join(runtime, 'build/server/target/reservation-server-0.1.0-SNAPSHOT.jar')
   const m3Jar = path.join(runtime, 'build/workflow/target/reservation-workflow-0.1.0-SNAPSHOT.jar')
   for (const jar of [m1Jar, m3Jar]) if (!fs.existsSync(jar)) throw new Error(`Build ${jar} first.`)
-  const common = { DB_HOST: '127.0.0.1', DB_PORT: String(ports.mysql), M1_WORKFLOW_SERVICE_TOKEN: state.serviceToken }
   if (!await ensureOwnedPort(state, 'm1')) {
     const snapshot = path.join(runtime, 'm1.jar')
     fs.copyFileSync(m1Jar, snapshot)
     state.m1JarSha256 = crypto.createHash('sha256').update(fs.readFileSync(snapshot)).digest('hex')
     save(state)
-    await launch(state, 'm1', binaries.java, [
-    '-Dfile.encoding=UTF-8', '-jar', snapshot, '--spring.profiles.active=local', '--server.address=127.0.0.1',
-    `--server.port=${ports.m1}`, '--reservation.scheduling-enabled=false',
-    '--reservation.redis-key-prefix=reservation:maintenance-integration:',
-    `--logging.file.name=${path.join(runtime, 'm1.log')}`,
-  ], { ...common, DB_NAME: state.databases.m1, DB_USERNAME: 'm1_integration', DB_PASSWORD: state.m1Password,
-    REDIS_HOST: '127.0.0.1', REDIS_PORT: String(ports.redis), REDIS_PASSWORD: state.redisPassword,
-    SPRING_DATASOURCE_URL: `jdbc:mysql://127.0.0.1:${ports.mysql}/${state.databases.m1}?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&characterEncoding=UTF-8`,
-    SPRING_DATASOURCE_USERNAME: 'm1_integration', SPRING_DATASOURCE_PASSWORD: state.m1Password,
-    SPRING_REDIS_HOST: '127.0.0.1', SPRING_REDIS_PORT: String(ports.redis), SPRING_REDIS_PASSWORD: state.redisPassword,
-    SPRING_REDIS_URL: '' })
+    await launch(state, 'm1', binaries.java, reservationArguments(), reservationEnvironment(state))
   }
   await waitFor('M1 HTTP', async () => (await fetch(`http://127.0.0.1:${ports.m1}/actuator/health`)).ok)
   if (!await ensureOwnedPort(state, 'm3')) {
@@ -342,22 +356,84 @@ async function up() {
       '-e', '.run/maintenance-network/nginx-error.log'])
   }
   console.log(`Test UI http://127.0.0.1:${ports.web}/login. M1 :${ports.m1}, M3 :${ports.m3}.`)
+  console.log(`Loopback-only SMTP inbox http://127.0.0.1:${ports.mailWeb}/ (synthetic example.invalid recipients only).`)
+}
+
+async function startInbox(state) {
+  const smtpRunning = await ensureOwnedPort(state, 'inbox')
+  const webRunning = await ensureOwnedPort(state, 'mailWeb')
+  if (smtpRunning !== webRunning) throw new Error('The isolated mailbox listeners are incomplete. Inspect its logs before retrying.')
+  if (smtpRunning) return
+  const directory = path.join(runtime, 'mailbox')
+  fs.mkdirSync(directory, { recursive: true })
+  await launch(state, 'inbox', process.execPath, [path.join(root, 'scripts/local-smtp-inbox.cjs'), directory])
+  state.processes.mailWeb = { ...state.processes.inbox }
+  save(state)
+  await waitFor('Mailbox HTTP', () => listening(ports.mailWeb))
+  captureListener(state, 'mailWeb')
+}
+
+async function restartInbox(state) {
+  for (const name of ['inbox', 'mailWeb']) {
+    if (!await ensureOwnedPort(state, name)) throw new Error('Both recorded mailbox listeners are required for restart.')
+  }
+  stopOwned(state, 'inbox')
+  delete state.processes.mailWeb
+  save(state)
+  await waitFor('Mailbox SMTP shutdown', async () => !await listening(ports.inbox))
+  await waitFor('Mailbox HTTP shutdown', async () => !await listening(ports.mailWeb))
+  await startInbox(state)
+}
+
+async function refreshFrontend() {
+  const state=readState()
+  if (!await ensureOwnedPort(state,'web')) throw new Error('The recorded isolated Nginx listener must be running.')
+  const source=path.join(runtime,'frontend-build'), destination=path.join(runtime,'web')
+  const entry=fs.readFileSync(path.join(source,'index.html'))
+  // Keep old fingerprinted assets for open browser tabs; publish the entry only after new assets exist.
+  for (const name of fs.readdirSync(source)) {
+    if (name !== 'index.html') fs.cpSync(path.join(source,name),path.join(destination,name),{recursive:true})
+  }
+  const temporary=path.join(destination,`.index-${crypto.randomUUID()}.html`)
+  fs.writeFileSync(temporary,entry)
+  fs.renameSync(temporary,path.join(destination,'index.html'))
+  state.frontendEntrySha256=crypto.createHash('sha256').update(entry).digest('hex')
+  save(state)
+  console.log('Refreshed the isolated frontend snapshot; application and storage processes remain running.')
 }
 
 async function down() {
   const state = readState()
-  for (const name of ['web', 'm3', 'm1', 'redis', 'mysql']) await ensureOwnedPort(state, name)
+  for (const name of ['web', 'm3', 'm1', 'inbox', 'mailWeb', 'redis', 'mysql']) await ensureOwnedPort(state, name)
   if (await ensureOwnedPort(state, 'web')) run(binaries.nginx, ['-p', `${root.replaceAll('\\', '/')}/`,
     '-c', 'deploy/local-integration/nginx.conf', '-e', '.run/maintenance-network/nginx-error.log', '-s', 'quit'])
   delete state.processes.web
   save(state)
-  for (const name of ['m3', 'm1', 'redis']) stopOwned(state, name)
+  for (const name of ['m3', 'm1', 'inbox', 'redis']) stopOwned(state, name)
+  delete state.processes.mailWeb
+  save(state)
   if (await listening(ports.mysql)) {
     sql(state, 'SHUTDOWN;')
     await waitFor('MySQL shutdown', async () => !await listening(ports.mysql))
   }
   stopOwned(state, 'mysql')
   console.log('Stopped processes recorded by this isolated environment. Its data remains available for the next run.')
+}
+
+async function refresh() {
+  const state = readState()
+  await requireTestEnvironment(state)
+  for (const name of ['inbox', 'mailWeb']) await ensureOwnedPort(state, name)
+  run(binaries.nginx, ['-p', `${root.replaceAll('\\', '/')}/`, '-c', 'deploy/local-integration/nginx.conf',
+    '-e', '.run/maintenance-network/nginx-error.log', '-s', 'quit'])
+  await waitFor('Web shutdown', async () => !await listening(ports.web))
+  delete state.processes.web
+  save(state)
+  for (const name of ['m3', 'm1']) {
+    stopOwned(state, name)
+    await waitFor(`${name} shutdown`, async () => !await listening(ports[name]))
+  }
+  await up()
 }
 
 async function restartWorkflow(state, baseUrl = `http://127.0.0.1:${ports.m1}`) {
@@ -369,13 +445,24 @@ async function restartWorkflow(state, baseUrl = `http://127.0.0.1:${ports.m1}`) 
   await waitFor('M3 HTTP', async () => (await fetch(`http://127.0.0.1:${ports.m3}/actuator/health`)).ok)
 }
 
+async function restartReservation(state) {
+  await requireTestEnvironment(state)
+  for (const name of ['inbox', 'mailWeb']) if (!await ensureOwnedPort(state, name)) throw new Error('Mailbox is not ready.')
+  stopOwned(state, 'm1')
+  await waitFor('M1 shutdown', async () => !await listening(ports.m1))
+  await launch(state, 'm1', binaries.java, reservationArguments(), reservationEnvironment(state))
+  await waitFor('M1 HTTP', async () => (await fetch(`http://127.0.0.1:${ports.m1}/actuator/health`)).ok)
+}
+
 module.exports = { root, runtime, statePath, ports, binaries, readState, run, sql,
   assertListenerIdentity, ensureOwnedPort, requireTestEnvironment, restartWorkflow,
-  isolatedEnvironment, workflowEnvironment }
+  isolatedEnvironment, workflowEnvironment, reservationEnvironment, reservationArguments,
+  startInbox, restartInbox, restartReservation }
 
 if (require.main === module) {
-  const actions = { storage, up, down }
+  const actions = { storage, up, down, refresh, 'frontend-refresh': refreshFrontend,
+    inbox: () => startInbox(readState()), 'inbox-refresh': () => restartInbox(readState()) }
   const action = actions[process.argv[2]]
-  if (!action) { console.error('Usage: node scripts/maintenance-test-env.cjs storage|up|down'); process.exitCode = 1 }
+  if (!action) { console.error('Usage: node scripts/maintenance-test-env.cjs ' + Object.keys(actions).join('|')); process.exitCode = 1 }
   else action().catch(error => { console.error(error.message); process.exitCode = 1 })
 }

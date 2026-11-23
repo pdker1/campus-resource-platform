@@ -20,16 +20,19 @@ public interface MockEmailMapper {
     int insertBooking(@Param("account") long account,@Param("email") String email,@Param("reservation") long reservation,@Param("template") String template,@Param("subject") String subject,@Param("body") String body,@Param("event") byte[] event,@Param("at") Instant at);
     @Select("SELECT COUNT(*) FROM mock_email WHERE reservation_id=#{reservation} AND template_code=#{template}")
     int bookingExists(@Param("reservation") long reservation,@Param("template") String template);
-    String FILTER = "<where><if test='accountId != null'>recipient_account_id=#{accountId}</if>"
-            + "<if test='reservationId != null'>AND reservation_id=#{reservationId}</if>"
-            + "<if test='template != null'>AND template_code=#{template}</if></where>";
-    String COLUMNS = "CAST(id AS CHAR) id,CAST(recipient_account_id AS CHAR) recipient_account_id,recipient_email,"
-            + "CAST(reservation_id AS CHAR) reservation_id,template_code,subject,occurred_at,created_at";
-    @Select("<script>SELECT " + COLUMNS + " FROM mock_email " + FILTER + " ORDER BY occurred_at DESC,id DESC LIMIT #{limit} OFFSET #{offset}</script>")
+    String FILTER = "<where><if test='accountId != null'>m.recipient_account_id=#{accountId}</if>"
+            + "<if test='reservationId != null'>AND m.reservation_id=#{reservationId}</if>"
+            + "<if test='template != null'>AND m.template_code=#{template}</if></where>";
+    String COLUMNS = "CAST(m.id AS CHAR) id,CAST(m.recipient_account_id AS CHAR) recipient_account_id,m.recipient_email,"
+            + "CAST(m.reservation_id AS CHAR) reservation_id,m.template_code,m.subject,m.occurred_at,m.created_at,"
+            + "COALESCE(d.status,'MOCK_ONLY') delivery_status,d.attempt_count delivery_attempt_count,d.attempt_limit delivery_attempt_limit,"
+            + "d.next_attempt_at delivery_next_attempt_at,d.accepted_at delivery_accepted_at,d.last_error_code delivery_last_error_code";
+    String JOIN = " FROM mock_email m LEFT JOIN booking_email_delivery d ON d.mock_email_id=m.id ";
+    @Select("<script>SELECT " + COLUMNS + JOIN + FILTER + " ORDER BY m.occurred_at DESC,m.id DESC LIMIT #{limit} OFFSET #{offset}</script>")
     List<MailSummary> list(@Param("accountId") Long accountId, @Param("reservationId") Long reservationId,
                            @Param("template") String template, @Param("limit") int limit, @Param("offset") long offset);
-    @Select("<script>SELECT COUNT(*) FROM mock_email " + FILTER + "</script>")
+    @Select("<script>SELECT COUNT(*) FROM mock_email m " + FILTER + "</script>")
     long count(@Param("accountId") Long accountId, @Param("reservationId") Long reservationId, @Param("template") String template);
-    @Select("SELECT " + COLUMNS + ",body FROM mock_email WHERE id=#{id}")
+    @Select("SELECT " + COLUMNS + ",m.body" + JOIN + "WHERE m.id=#{id}")
     MailDetail detail(long id);
 }

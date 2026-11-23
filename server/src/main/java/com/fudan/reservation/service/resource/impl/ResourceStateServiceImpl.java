@@ -21,10 +21,12 @@ import java.util.*;
 import java.util.stream.Collectors;
 @Service
 public class ResourceStateServiceImpl implements ResourceStateService {
+    private final com.fudan.reservation.security.ManagementAccess access;
     private final RoomMapper rooms;private final SeatMapper seats;private final AccountMapper accounts;private final ReservationMapper reservations;
     private final AccountSessionManager sessions;private final OperationLogMapper audit;private final ReservationDueService due;
     private final ReservationCancellationService cancellations;private final Clock clock;private final TransactionTemplate tx;
-    public ResourceStateServiceImpl(RoomMapper rooms,SeatMapper seats,AccountMapper accounts,ReservationMapper reservations,AccountSessionManager sessions,OperationLogMapper audit,ReservationDueService due,ReservationCancellationService cancellations,Clock clock,PlatformTransactionManager manager) {
+    public ResourceStateServiceImpl(RoomMapper rooms,SeatMapper seats,AccountMapper accounts,ReservationMapper reservations,AccountSessionManager sessions,OperationLogMapper audit,ReservationDueService due,ReservationCancellationService cancellations,Clock clock,PlatformTransactionManager manager,com.fudan.reservation.security.ManagementAccess access) {
+        this.access=access;
         this.rooms=rooms;this.seats=seats;this.accounts=accounts;this.reservations=reservations;this.sessions=sessions;this.audit=audit;this.due=due;this.cancellations=cancellations;this.clock=clock;this.tx=new TransactionTemplate(manager);tx.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
     }
     public RoomView roomStatus(String id,String status) {change(id,null,status);return rooms.view(number(id));}
@@ -36,7 +38,7 @@ public class ResourceStateServiceImpl implements ResourceStateService {
     private void change(String roomId,String seatId,String status) {
         LoginAccount admin=sessions.currentAccount();if(!"ADMIN".equals(admin.getAccountType()))throw new BusinessException(ErrorCode.FORBIDDEN);
         if(!Arrays.asList("ENABLED","DISABLED","ARCHIVED").contains(status))throw new BusinessException(ErrorCode.INVALID_PARAMETER);
-        long room=number(roomId);Long seat=seatId==null?null:number(seatId);
+        long room=number(roomId);access.requireRoom("resource.manage",room);Long seat=seatId==null?null:number(seatId);
         while(true) {
             for(StudentProfile target:reservations.affectedStudents(seat==null?room:null,seat))due.catchUpFor(target.getId(),null,clock.instant());
             try {tx.execute(transaction->{

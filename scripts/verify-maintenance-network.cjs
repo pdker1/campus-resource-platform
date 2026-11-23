@@ -53,10 +53,11 @@ function createFixture(now) {
     SET time_zone='+00:00';
     START TRANSACTION;
     INSERT INTO login_account(account_type,login_name,email,password_hash,must_change_password)
-      VALUES ('ADMIN',${quote(marker + '-a')},${quote(marker + '-a@example.edu')},${quote(hash)},0);
+      VALUES ('ADMIN',${quote(marker + '-a')},${quote(marker + '-a@example.invalid')},${quote(hash)},0);
     SET @admin=LAST_INSERT_ID();
+    INSERT INTO management_account_role(account_id,role_id) SELECT @admin,id FROM management_role WHERE code='SYSTEM_ADMIN';
     INSERT INTO login_account(account_type,login_name,email,password_hash,must_change_password)
-      VALUES ('STUDENT',${quote(marker + '-s')},${quote(marker + '-s@example.edu')},${quote(hash)},0);
+      VALUES ('STUDENT',${quote(marker + '-s')},${quote(marker + '-s@example.invalid')},${quote(hash)},0);
     SET @account=LAST_INSERT_ID();
     INSERT INTO student_profile(account_id,name,department_id) VALUES(@account,'维修联调学生',(SELECT MIN(id) FROM department));
     SET @student=LAST_INSERT_ID();

@@ -25,6 +25,7 @@ import java.util.regex.*;
 
 @Service
 public class ResourceServiceImpl implements ResourceService {
+    private final com.fudan.reservation.security.ManagementAccess access;
     private final DictionaryMapper dictionary;
     private final RoomMapper rooms;
     private final SeatMapper seats;
@@ -34,7 +35,8 @@ public class ResourceServiceImpl implements ResourceService {
     private final ObjectMapper json;
 
     public ResourceServiceImpl(DictionaryMapper dictionary,RoomMapper rooms,SeatMapper seats,AccountMapper accounts,
-                               AccountSessionManager sessions,OperationLogMapper audit,ObjectMapper json) {
+                               AccountSessionManager sessions,OperationLogMapper audit,ObjectMapper json,com.fudan.reservation.security.ManagementAccess access) {
+        this.access=access;
         this.dictionary=dictionary; this.rooms=rooms; this.seats=seats; this.accounts=accounts;
         this.sessions=sessions; this.audit=audit; this.json=json;
     }
@@ -50,24 +52,25 @@ public class ResourceServiceImpl implements ResourceService {
     public List<DepartmentView> departments() { return dictionary.departments(); }
 
     public PageResult<RoomView> rooms(RoomQuery query) {
-        requireAdmin();
+        requireAdmin(); access.require("resource.read");
+        java.util.List<Long> scope=access.roomIds("resource.read");
         Long campus=Identifiers.optional(query.getCampusId()),building=Identifiers.optional(query.getBuildingId());
         Long floor=Identifiers.optional(query.getBuildingFloorId()), department=Identifiers.optional(query.getDepartmentId());
         validateLocation(campus,building,floor);
         if(department!=null) requireDepartment(department);
         String keyword=literalPattern(query.getKeyword());
-        long total=rooms.count(keyword,query.getRoomType(),campus,building,floor,department,query.getResourceStatus());
+        long total=rooms.count(keyword,query.getRoomType(),campus,building,floor,department,query.getResourceStatus(),scope);
         return new PageResult<>(rooms.list(keyword,query.getRoomType(),campus,building,floor,department,query.getResourceStatus(),query.getPageSize(),
-                ((long)query.getPageNo()-1)*query.getPageSize()),total,query.getPageNo(),query.getPageSize());
+                ((long)query.getPageNo()-1)*query.getPageSize(),scope),total,query.getPageNo(),query.getPageSize());
     }
     private static String literalPattern(String keyword) {
         return keyword==null?null:"%"+keyword.replace("!","!!").replace("%","!%").replace("_","!_")+"%";
     }
-    public RoomView room(String id) { requireAdmin(); return requireRoom(number(id)); }
+    public RoomView room(String id) { requireAdmin(); access.requireRoom("resource.read",number(id)); return requireRoom(number(id)); }
 
     @Transactional
     public RoomView createRoom(RoomCreateInput input) {
-        requireAdmin();
+        requireAdmin(); access.requireGlobal("resource.manage");
         validateHours(input.getOpenHour(),input.getCloseHour());
         Long floor=Identifiers.optional(input.getBuildingFloorId()), department=Identifiers.optional(input.getDepartmentId());
         if(floor==null) throw invalid("buildingFloorId","所有空间须选择所属校区、楼宇及楼层");
@@ -88,6 +91,7 @@ public class ResourceServiceImpl implements ResourceService {
     }
     @Transactional
     public RoomView updatePolicy(String id,PolicyInput input) {
+        access.requireRoom("resource.manage",number(id));
         if(input.getOpenHour()==null && input.getCloseHour()==null) throw invalid("openHour","请至少提供开放时间或关闭时间一项");
         StudyRoom room=rooms.lock(number(id));
         if(room==null) throw new BusinessException(ErrorCode.NOT_FOUND);
@@ -111,16 +115,17 @@ public class ResourceServiceImpl implements ResourceService {
         Map<String,Integer> value=new LinkedHashMap<>(); value.put("openHour",open); value.put("closeHour",close); return value;
     }
     public List<SeatView> seats(String roomId,String status) {
-        requireAdmin(); long id=number(roomId); requireRoom(id);
+        requireAdmin(); long id=number(roomId); access.requireRoom("resource.read",id); requireRoom(id);
         if(status!=null && !Arrays.asList("ENABLED","DISABLED","ARCHIVED").contains(status)) throw invalid("resourceStatus","资源状态不正确");
         return seats.list(id,status);
     }
     public SeatView seat(String id) {
         requireAdmin(); SeatView seat=seats.view(number(id));
-        if(seat==null) throw new BusinessException(ErrorCode.NOT_FOUND); return seat;
+        if(seat==null) throw new BusinessException(ErrorCode.NOT_FOUND); access.requireRoom("resource.read",Long.parseLong(seat.getStudyRoomId())); return seat;
     }
     @Transactional
     public SeatView createSeat(String roomId,SeatCreateInput input) {
+        access.requireRoom("resource.manage",number(roomId));
         // 先锁空间，再插入座位，防止未来的空间注销与登记交错。
         StudyRoom room=rooms.lock(number(roomId)); requireAdmin();
         if(room==null) throw new BusinessException(ErrorCode.NOT_FOUND);

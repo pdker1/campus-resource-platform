@@ -95,7 +95,7 @@ useVisiblePolling(load)
       <p v-if="order.lastSyncedAt" class="muted">最近核对 {{ beijingTime(order.lastSyncedAt) }} · {{ order.maintenanceBlocked ? '空间仍有维修限制' : '本次核对空间无维修限制' }}，实时可用性请查看空间。</p>
       <div class="button-row">
         <RouterLink :to="`${admin ? '/admin' : '/student'}/rooms/${order.roomId}`" class="btn ghost">查看空间</RouterLink>
-        <ElButton v-if="admin && nextRepairAction(order)" type="primary" :disabled="busy || loading" @click="choose(order)">{{ order.syncStatus === 'REJECTED' ? '核对处理结果' : repairActionLabels[nextRepairAction(order)!] }}</ElButton>
+        <ElButton v-if="admin && session.has('repair.process',order.roomId) && nextRepairAction(order)" type="primary" :disabled="busy || loading" @click="choose(order)">{{ order.syncStatus === 'REJECTED' ? '核对处理结果' : repairActionLabels[nextRepairAction(order)!] }}</ElButton>
       </div>
     </section>
     <ElPagination v-if="total" v-model:current-page="page" :total="total" :page-size="20" :disabled="busy || loading" layout="prev,pager,next,total" @current-change="load" />

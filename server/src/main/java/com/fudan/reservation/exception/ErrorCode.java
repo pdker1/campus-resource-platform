@@ -28,7 +28,8 @@ public enum ErrorCode {
     SUSPENDED(13005, HttpStatus.FORBIDDEN, "当前处于违约停约，不能新增预约"),
     CANCELLATION_CLOSED(13006, HttpStatus.CONFLICT, "预约开始后不能主动取消"),
     SIGN_IN_CLOSED(13007, HttpStatus.CONFLICT, "当前不能签到，请核对窗口与教室开放状态"),
-    INVALID_ROOM_CODE(13008, HttpStatus.BAD_REQUEST, "当前教室签到码错误");
+    INVALID_ROOM_CODE(13008, HttpStatus.BAD_REQUEST, "当前教室签到码错误"),
+    RESERVATION_DURATION_EXCEEDED(13009, HttpStatus.CONFLICT, "单笔预约超过当前时长上限");
 
     private final int code;
     private final HttpStatus status;

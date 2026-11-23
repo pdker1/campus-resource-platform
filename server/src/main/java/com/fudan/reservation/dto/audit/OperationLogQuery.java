@@ -6,9 +6,9 @@ import com.fudan.reservation.validation.CharacterLength;
 public class OperationLogQuery extends com.fudan.reservation.dto.common.PageQuery {
     @Pattern(regexp = "ADMIN|EMAIL_SELF_SERVICE")
     private String operationSource;
-    @Pattern(regexp = "ADMIN_RESET_PASSWORD|EMAIL_RESET_PASSWORD|DISABLE_STUDENT|DISABLE_RESOURCE|ARCHIVE_RESOURCE|REVOKE_VIOLATION|UPDATE_ROOM_RULES")
+    @Pattern(regexp = "ADMIN_RESET_PASSWORD|EMAIL_RESET_PASSWORD|DISABLE_STUDENT|DISABLE_RESOURCE|ARCHIVE_RESOURCE|REVOKE_VIOLATION|UPDATE_ROOM_RULES|MANAGE_ACCESS|UPDATE_SYSTEM_SETTINGS|RETRY_BOOKING_EMAIL")
     private String actionType;
-    @Pattern(regexp = "ACCOUNT|STUDENT|ROOM|SEAT|VIOLATION")
+    @Pattern(regexp = "ACCOUNT|STUDENT|ROOM|SEAT|VIOLATION|MANAGEMENT_ROLE|SYSTEM_SETTINGS|MOCK_EMAIL")
     private String objectType;
     @Pattern(regexp = "[1-9][0-9]{0,18}")
     private String objectId;

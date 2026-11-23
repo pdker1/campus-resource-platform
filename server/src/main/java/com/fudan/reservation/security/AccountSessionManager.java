@@ -16,7 +16,9 @@ import java.util.Map;
 public class AccountSessionManager implements AccountAccessVerifier {
     private final AccountMapper accounts;
     private final RedisSecurityStore store;
-    public AccountSessionManager(AccountMapper accounts, RedisSecurityStore store) { this.accounts = accounts; this.store = store; }
+    private final AccessGrantResolver grants;
+    public AccountSessionManager(AccountMapper accounts, RedisSecurityStore store, AccessGrantResolver grants) { this.accounts = accounts; this.store = store; this.grants=grants; }
+    public IdentityView identity(long id) { return grants.enrich(accounts.identity(id)); }
 
     public SessionView create(LoginAccount account, IdentityView identity) {
         long expiry = System.currentTimeMillis() + 28800000L;
@@ -28,7 +30,7 @@ public class AccountSessionManager implements AccountAccessVerifier {
             throw failure;
         }
         SessionView session = new SessionView();
-        session.setToken(token); session.setTokenType("Bearer"); session.setIdentity(identity); return session;
+        session.setToken(token); session.setTokenType("Bearer"); session.setIdentity(grants.enrich(identity)); return session;
     }
     public LoginAccount currentAccount() {
         String token = StpUtil.getTokenValue();

@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict')
 const { test } = require('node:test')
 const path = require('node:path')
-const { assertListenerIdentity, requireTestEnvironment, runtime, isolatedEnvironment, workflowEnvironment } = require('../maintenance-test-env.cjs')
+const { assertListenerIdentity, requireTestEnvironment, runtime, isolatedEnvironment, workflowEnvironment, reservationEnvironment, reservationArguments } = require('../maintenance-test-env.cjs')
 
 const expected = {
   pid: 100, executable: 'test.exe', started: 'start-controller', instanceId: 'this-test-instance',
@@ -35,9 +35,20 @@ test('child processes inherit system essentials and reject external Spring, data
     SPRING_REDIS_URL: 'redis://outside', SPRING_APPLICATION_JSON: '{"server":{"port":8080}}',
     JAVA_TOOL_OPTIONS: '-Dspring.datasource.url=outside', JDK_JAVA_OPTIONS: '--external-option',
     SPRING_CONFIG_LOCATION: 'outside.yml', CLASSPATH: 'outside-classes',
-    DB_HOST: 'outside', REDIS_HOST: 'outside', WORKFLOW_DB_HOST: 'outside' }
+    DB_HOST: 'outside', REDIS_HOST: 'outside', WORKFLOW_DB_HOST: 'outside',
+    BOOKING_EMAIL_HOST: 'outside', BOOKING_EMAIL_PASSWORD: 'outside', NODE_OPTIONS: '--require outside' }
   const actual = isolatedEnvironment({ DB_HOST: '127.0.0.1', DB_PORT: '13306' }, injected)
   assert.deepEqual(actual, { PATH: 'test-system-path', SystemRoot: 'test-windows', TEMP: 'test-temp', DB_HOST: '127.0.0.1', DB_PORT: '13306' })
+})
+
+test('M1 first start and restart explicitly use isolated DB, Redis, and loopback-only SMTP', () => {
+  const actual = reservationEnvironment({ databases: { m1: 'fudan_reservation_integration' }, m1Password: 'synthetic', redisPassword: 'synthetic', serviceToken: 'synthetic' })
+  assert.equal(actual.BOOKING_EMAIL_HOST, '127.0.0.1')
+  assert.equal(actual.BOOKING_EMAIL_PORT, '12525')
+  assert.equal(actual.BOOKING_EMAIL_USERNAME, '')
+  assert.equal(actual.SPRING_REDIS_URL, '')
+  assert.match(actual.SPRING_DATASOURCE_URL, /^jdbc:mysql:\/\/127\.0\.0\.1:13306\/fudan_reservation_integration\?/)
+  assert.ok(reservationArguments().includes('--server.address=127.0.0.1'))
 })
 
 test('workflow first start and restart use the same explicit isolated configuration', () => {

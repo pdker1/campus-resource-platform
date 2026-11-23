@@ -6,6 +6,7 @@ param(
     [string]$NginxExe = '',
     [switch]$Offline,
     [switch]$SkipBuild,
+    [switch]$Refresh,
     [switch]$Verify
 )
 $ErrorActionPreference = 'Stop'
@@ -40,7 +41,8 @@ try {
         & npm.cmd --prefix web run build -- --outDir $frontendOutput --emptyOutDir
         if ($LASTEXITCODE -ne 0) { throw 'Frontend build failed' }
     }
-    & node scripts/maintenance-test-env.cjs up
+    if ($Refresh) { & node scripts/maintenance-test-env.cjs refresh }
+    else { & node scripts/maintenance-test-env.cjs up }
     if ($LASTEXITCODE -ne 0) { throw 'Isolated test deployment failed' }
     if ($Verify) {
         & node scripts/verify-maintenance-network.cjs

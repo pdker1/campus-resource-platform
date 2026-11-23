@@ -45,6 +45,9 @@ export async function request<T>(config: AxiosRequestConfig): Promise<T> {
     } else error = new ApiError('请求未完成')
     const session = useSessionStore()
     if (shouldClearSession(error.status, error.code) && session.token === tokenAtStart) session.clear('expired')
+    if (error.status === 403 && error.code === 10003 && config.url !== '/auth/me' && session.token === tokenAtStart) {
+      void session.refresh().catch(() => { /* The original permission error remains visible. */ })
+    }
     throw error
   }
 }

@@ -42,7 +42,7 @@ class M1ClientTest {
         server.expect(requestTo(base + "/api/v1/admin/rooms/10"))
                 .andRespond(withSuccess("{\"code\":0,\"data\":{\"id\":\"10\",\"resourceStatus\":\"ARCHIVED\"}}", MediaType.APPLICATION_JSON));
         WorkflowException error = assertThrows(WorkflowException.class,
-                () -> client.validateRoom("10", new M1Client.UserIdentity("1", "ADMIN", "admin"), "Bearer admin"));
+                () -> client.validateRoom("10", new M1Client.UserIdentity("1", "ADMIN", "admin", java.util.Collections.singletonMap("repair.process",new M1Client.RoomScope(true,java.util.Collections.emptySet()))), "Bearer admin"));
         assertEquals(409, error.status);
         assertEquals(12003, error.code);
         server.verify();

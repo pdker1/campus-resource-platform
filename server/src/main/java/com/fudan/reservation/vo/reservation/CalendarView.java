@@ -1,6 +1,9 @@
 package com.fudan.reservation.vo.reservation;
 
 public class CalendarView {
+    private int maxSingleHours;
+    public int getMaxSingleHours() { return maxSingleHours; }
+    public void setMaxSingleHours(int value) { maxSingleHours = value; }
     private java.time.Instant serverTime;
     private java.util.List<java.time.LocalDate> availableDates;
     public java.time.Instant getServerTime() { return serverTime; }

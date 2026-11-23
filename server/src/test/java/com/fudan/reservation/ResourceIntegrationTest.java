@@ -55,6 +55,7 @@ class ResourceIntegrationTest {
         String hash=passwords.hash("fudan123");
         db.update("INSERT INTO login_account(account_type,login_name,email,password_hash,must_change_password) VALUES ('ADMIN',?,'resource-admin@example.edu',?,0)",marker+"a",hash);
         adminId=db.queryForObject("SELECT id FROM login_account WHERE login_name=? AND account_type='ADMIN'",Long.class,marker+"a");
+        db.update("INSERT INTO management_account_role(account_id,role_id) SELECT ?,id FROM management_role WHERE code='SYSTEM_ADMIN'",adminId);
         db.update("INSERT INTO login_account(account_type,login_name,email,password_hash,must_change_password) VALUES ('STUDENT',?,'resource-student@example.edu',?,0)",marker+"s",hash);
         studentAccount=db.queryForObject("SELECT id FROM login_account WHERE login_name=? AND account_type='STUDENT'",Long.class,marker+"s");
         db.update("INSERT INTO student_profile(account_id,name,department_id) VALUES (?,'资源测试',?)",studentAccount,department);
@@ -71,6 +72,7 @@ class ResourceIntegrationTest {
             db.update("DELETE FROM study_room WHERE id=?",id);
         }
         db.update("DELETE FROM student_profile WHERE account_id=?",studentAccount);
+        db.update("DELETE FROM management_account_role WHERE account_id=?",adminId);
         db.update("DELETE FROM login_account WHERE id IN (?,?)",adminId,studentAccount);
         Set<String> keys=redis.keys(PREFIX+"*");if(keys!=null && !keys.isEmpty()) redis.delete(keys);
     }

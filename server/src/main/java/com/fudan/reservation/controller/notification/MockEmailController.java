@@ -8,6 +8,7 @@ import com.fudan.reservation.vo.notification.*;
 import org.springframework.web.bind.annotation.*;
 import javax.validation.Valid;
 
+@com.fudan.reservation.security.ManagementPermission("notification.read")
 @RestController
 @RequestMapping("/api/v1/admin/mock-emails")
 public class MockEmailController {

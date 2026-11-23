@@ -55,4 +55,7 @@ INSERT INTO department(name) VALUES
   ('终身教育集团(终身教育学院)');
 INSERT INTO login_account(account_type,login_name,email,password_hash,must_change_password)
 VALUES ('ADMIN','admin','admin@example.edu','pbkdf2-sha256$600000$gKL/BH1cMM02VNZ81kYPlg==$Bnkt8tQIaKxhkzoLr+N06JgckLhuGEya5No+JEDJu4Y=',0);
+INSERT INTO reservation_policy(policy_key,max_single_hours,version) VALUES ('GLOBAL',4,0);
+INSERT INTO management_role(code,name,scope_type,builtin) VALUES ('SYSTEM_ADMIN','系统管理员','ALL_ROOMS',1);
+INSERT INTO management_account_role(account_id,role_id) SELECT a.id,r.id FROM login_account a CROSS JOIN management_role r WHERE a.account_type='ADMIN' AND r.code='SYSTEM_ADMIN';
 COMMIT;

@@ -27,19 +27,17 @@ public class RepairRepository {
         return rows.isEmpty() ? null : rows.get(0);
     }
 
-    public RepairPage list(String owner, int pageNo, int pageSize) {
-        String filter = owner == null ? "" : " WHERE created_by=?";
-        long total;
-        List<RepairOrder> items;
-        long offset = ((long) pageNo - 1) * pageSize;
-        if (owner == null) {
-            total = jdbc.queryForObject("SELECT COUNT(*) FROM workflow_repair_order", Long.class);
-            items = jdbc.query("SELECT * FROM workflow_repair_order ORDER BY created_at DESC,work_order_id DESC LIMIT ? OFFSET ?", mapper, pageSize, offset);
-        } else {
-            total = jdbc.queryForObject("SELECT COUNT(*) FROM workflow_repair_order" + filter, Long.class, owner);
-            items = jdbc.query("SELECT * FROM workflow_repair_order" + filter + " ORDER BY created_at DESC,work_order_id DESC LIMIT ? OFFSET ?", mapper, owner, pageSize, offset);
+    public RepairPage list(String owner,List<String> roomIds,int pageNo,int pageSize) {
+        String filter=" WHERE 1=1";java.util.List<Object> args=new java.util.ArrayList<>();
+        if(owner!=null) {filter+=" AND created_by=?";args.add(owner);}
+        if(roomIds!=null) {
+            if(roomIds.isEmpty())filter+=" AND 1=0";
+            else {filter+=" AND room_id IN ("+String.join(",",java.util.Collections.nCopies(roomIds.size(),"?"))+")";args.addAll(roomIds);}
         }
-        return new RepairPage(items, total, pageNo, pageSize);
+        long total=jdbc.queryForObject("SELECT COUNT(*) FROM workflow_repair_order"+filter,Long.class,args.toArray());
+        args.add(pageSize);args.add(((long)pageNo-1)*pageSize);
+        List<RepairOrder> items=jdbc.query("SELECT * FROM workflow_repair_order"+filter+" ORDER BY created_at DESC,work_order_id DESC LIMIT ? OFFSET ?",mapper,args.toArray());
+        return new RepairPage(items,total,pageNo,pageSize);
     }
 
     public void insert(RepairOrder order) {

@@ -21,12 +21,12 @@ public interface RoomMapper extends BaseMapper<StudyRoom> {
             + "<if test='type != null'> AND r.room_type=#{type} </if>"
             + "<if test='campus != null'> AND b.campus_id=#{campus} </if><if test='building != null'> AND f.building_id=#{building} </if>"
             + "<if test='floor != null'> AND r.building_floor_id=#{floor} </if>"
-            + "<if test='department != null'> AND r.department_id=#{department} </if><if test='status != null'> AND r.resource_status=#{status} </if></where>";
+            + "<if test='department != null'> AND r.department_id=#{department} </if><if test='status != null'> AND r.resource_status=#{status} </if><if test='scope != null'><choose><when test='scope.size() > 0'>AND r.id IN <foreach collection='scope' item='allowed' open='(' separator=',' close=')'>#{allowed}</foreach></when><otherwise>AND 1=0</otherwise></choose></if></where>";
     @Select("<script>SELECT "+COLUMNS+JOINS+FILTER+" ORDER BY r.id LIMIT #{limit} OFFSET #{offset}</script>")
     List<RoomView> list(@Param("keyword") String keyword,@Param("type") String type,@Param("campus") Long campus,@Param("building") Long building,@Param("floor") Long floor,
-                        @Param("department") Long department,@Param("status") String status,@Param("limit") int limit,@Param("offset") long offset);
+                        @Param("department") Long department,@Param("status") String status,@Param("limit") int limit,@Param("offset") long offset,@Param("scope") List<Long> scope);
     @Select("<script>SELECT COUNT(*) "+JOINS+FILTER+"</script>")
-    long count(@Param("keyword") String keyword,@Param("type") String type,@Param("campus") Long campus,@Param("building") Long building,@Param("floor") Long floor,@Param("department") Long department,@Param("status") String status);
+    long count(@Param("keyword") String keyword,@Param("type") String type,@Param("campus") Long campus,@Param("building") Long building,@Param("floor") Long floor,@Param("department") Long department,@Param("status") String status,@Param("scope") List<Long> scope);
     @Select("SELECT "+COLUMNS+JOINS+"WHERE r.id=#{id}") RoomView view(long id);
     @Select("SELECT * FROM study_room WHERE id=#{id} FOR SHARE") StudyRoom share(long id);
     @Select("SELECT * FROM study_room WHERE id=#{id} FOR UPDATE") StudyRoom lock(long id);

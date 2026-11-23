@@ -27,4 +27,22 @@ public class MailSummary {
     public void setOccurredAt(java.time.Instant value) { this.occurredAt = value; }
     public java.time.Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(java.time.Instant value) { this.createdAt = value; }
+    private String deliveryStatus;
+    public String getDeliveryStatus() { return deliveryStatus; }
+    public void setDeliveryStatus(String value) { deliveryStatus=value; }
+    private Integer deliveryAttemptCount;
+    public Integer getDeliveryAttemptCount() { return deliveryAttemptCount; }
+    public void setDeliveryAttemptCount(Integer value) { deliveryAttemptCount=value; }
+    private Integer deliveryAttemptLimit;
+    public Integer getDeliveryAttemptLimit() { return deliveryAttemptLimit; }
+    public void setDeliveryAttemptLimit(Integer value) { deliveryAttemptLimit=value; }
+    private java.time.Instant deliveryNextAttemptAt;
+    public java.time.Instant getDeliveryNextAttemptAt() { return deliveryNextAttemptAt; }
+    public void setDeliveryNextAttemptAt(java.time.Instant value) { deliveryNextAttemptAt=value; }
+    private java.time.Instant deliveryAcceptedAt;
+    public java.time.Instant getDeliveryAcceptedAt() { return deliveryAcceptedAt; }
+    public void setDeliveryAcceptedAt(java.time.Instant value) { deliveryAcceptedAt=value; }
+    private String deliveryLastErrorCode;
+    public String getDeliveryLastErrorCode() { return deliveryLastErrorCode; }
+    public void setDeliveryLastErrorCode(String value) { deliveryLastErrorCode=value; }
 }

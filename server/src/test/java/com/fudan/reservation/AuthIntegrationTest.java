@@ -53,6 +53,7 @@ class AuthIntegrationTest {
         }
         studentId=db.queryForObject("SELECT id FROM login_account WHERE account_type='STUDENT' AND login_name=?",Long.class,studentName);
         adminId=db.queryForObject("SELECT id FROM login_account WHERE account_type='ADMIN' AND login_name=?",Long.class,adminName);
+        db.update("INSERT INTO management_account_role(account_id,role_id) SELECT ?,id FROM management_role WHERE code='SYSTEM_ADMIN'",adminId);
         db.update("INSERT INTO student_profile(account_id,name,department_id) VALUES (?,'集成测试',?)",studentId,departmentId);
     }
     @AfterEach void cleanup() throws Exception {
@@ -60,6 +61,7 @@ class AuthIntegrationTest {
         db.update("DELETE FROM mock_email WHERE recipient_account_id IN (?,?)",studentId,adminId);
         db.update("DELETE FROM operation_log WHERE operator_account_id IN (?,?)",studentId,adminId);
         db.update("DELETE FROM student_profile WHERE account_id=?",studentId);
+        db.update("DELETE FROM management_account_role WHERE account_id=?",adminId);
         db.update("DELETE FROM login_account WHERE id IN (?,?)",studentId,adminId);
         Set<String> keys=redis.keys(PREFIX+"*");
         if (keys!=null && !keys.isEmpty()) redis.delete(keys);

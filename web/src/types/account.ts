@@ -2,6 +2,8 @@ import type { Id } from './api'
 
 export type AccountType = 'STUDENT' | 'ADMIN'
 export interface Identity {
+  permissions: string[]
+  permissionScopes: Record<string, { allRooms: boolean; roomIds: string[] }>
   accountId: Id
   accountType: AccountType
   loginName: string
@@ -18,6 +20,9 @@ export interface PasswordResult { passwordChanged: boolean; loginRequired: boole
 export interface MailSummary {
   id: Id; recipientAccountId: Id; recipientEmail: string; reservationId: Id | null
   templateCode: string; subject: string; occurredAt: string; createdAt: string
+  deliveryStatus: 'MOCK_ONLY' | 'PENDING' | 'SENDING' | 'ACCEPTED' | 'RETRY' | 'FAILED' | 'UNCERTAIN' | 'SUPPRESSED'
+  deliveryAttemptCount: number | null; deliveryAttemptLimit: number | null
+  deliveryNextAttemptAt: string | null; deliveryAcceptedAt: string | null; deliveryLastErrorCode: string | null
 }
 export interface MailDetail extends MailSummary { body: string }
 export interface OperationLog {

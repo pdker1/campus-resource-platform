@@ -5,6 +5,7 @@ import 'element-plus/es/components/button/style/css'
 import 'element-plus/es/components/dialog/style/css'
 import 'element-plus/es/components/pagination/style/css'
 import BrandHeader from '@/components/BrandHeader.vue'
+import { useSessionStore } from '@/stores/session'
 import LibraryArtwork from '@/components/LibraryArtwork.vue'
 import UiIcon from '@/components/UiIcon.vue'
 import {roomTheme,roomLocation,roomDisplayName} from '@/utils/presentation'
@@ -16,6 +17,7 @@ import { adminRoomQuery, locationOptions, clearLocationDescendants, sortedLocati
 import { hourLabel, statusLabel, effectiveRoomStatus, roomAvailabilityLabel } from '@/utils/resource'
 import type { Dictionaries, Room, RoomCreateInput, ResourceStatus } from '@/types/resource'
 
+const session=useSessionStore()
 const dict=ref<Dictionaries>({campuses:[],buildings:[],floors:[],departments:[]})
 const dictReady=ref(false), loading=ref(false), error=ref(''), message=ref(''), page=ref(1), total=ref(0), rows=ref<Room[]>([])
 const filters=reactive({keyword:'',roomType:'' as Room['roomType'] | '',campusId:'',buildingId:'',floorId:'',departmentId:'',status:'' as ResourceStatus | ''})
@@ -87,7 +89,7 @@ onMounted(load)
   <BrandHeader />
   <main class="page-container auth-page resource-page">
     <RouterLink to="/admin" class="card-link">← 返回管理工作台</RouterLink>
-    <div class="account-heading"><div><p class="eyebrow">RESOURCE MANAGEMENT</p><h1>自习资源</h1></div><ElButton type="primary" :disabled="!dictReady || loading" @click="openCreate">登记空间</ElButton></div>
+    <div class="account-heading"><div><p class="eyebrow">RESOURCE MANAGEMENT</p><h1>自习资源</h1></div><ElButton v-if="session.identity?.permissionScopes['resource.manage']?.allRooms" type="primary" :disabled="!dictReady || loading" @click="openCreate">登记空间</ElButton></div>
     <nav class="resource-tabs"><span class="active">空间与座位</span><RouterLink to="/admin/resources/dictionaries">预置资料 · 只读</RouterLink></nav>
     <section class="account-panel">
       <form class="resource-query-form" @submit.prevent="search">
@@ -109,7 +111,7 @@ onMounted(load)
       <p v-else-if="!error&&!rows.length" class="empty-state">当前条件下暂无空间。</p>
       <p v-if="error" class="form-error" role="alert">{{ error }} <button class="text-button" @click="load">重新加载</button></p>
       <p v-if="message" class="form-success" role="status">{{ message }}</p>
-      <div class="admin-room-grid"><article v-for="room in rows" :key="room.id" class="admin-room-card"><div class="admin-room-art" :class="roomTheme(room)"><LibraryArtwork/><span class="badge" :class="effectiveRoomStatus(room)==='ENABLED'?'green':'muted'">{{roomAvailabilityLabel(room)}}</span></div><div class="admin-room-body"><div class="room-location">{{room.roomType==='PUBLIC'?'公共自习室':'院系专属空间（含实验室）'}}</div><h3>{{roomDisplayName(room)}}</h3><p>{{roomLocation(room)}}</p><p class="muted">人工状态 {{statusLabel(room.resourceStatus)}}</p><div class="admin-room-numbers"><span><strong>{{seatCounts[room.id]?.total??'—'}}</strong>登记座位</span><span><strong>{{seatCounts[room.id]?.enabled??'—'}}</strong>启用座位</span><span><strong>{{hourLabel(room.openHour)}}—{{hourLabel(room.closeHour)}}</strong>每日开放</span></div><div class="row-actions"><RouterLink :to="`/admin/rooms/${room.id}`" class="btn text">查看资料 / 座位管理</RouterLink><button class="btn text" :disabled="room.resourceStatus==='ARCHIVED'" @click="openPolicy(room.id)">开放设置</button><template v-if="room.resourceStatus!=='ARCHIVED'"><button class="btn text danger-text" @click="openState(room.id,room.resourceStatus==='ENABLED'?'DISABLED':'ENABLED')">{{room.resourceStatus==='ENABLED'?'人工停用':'解除人工停用'}}</button><button class="btn text subtle" @click="openState(room.id,'ARCHIVED')">注销</button></template></div></div></article></div>
+      <div class="admin-room-grid"><article v-for="room in rows" :key="room.id" class="admin-room-card"><div class="admin-room-art" :class="roomTheme(room)"><LibraryArtwork/><span class="badge" :class="effectiveRoomStatus(room)==='ENABLED'?'green':'muted'">{{roomAvailabilityLabel(room)}}</span></div><div class="admin-room-body"><div class="room-location">{{room.roomType==='PUBLIC'?'公共自习室':'院系专属空间（含实验室）'}}</div><h3>{{roomDisplayName(room)}}</h3><p>{{roomLocation(room)}}</p><p class="muted">人工状态 {{statusLabel(room.resourceStatus)}}</p><div class="admin-room-numbers"><span><strong>{{seatCounts[room.id]?.total??'—'}}</strong>登记座位</span><span><strong>{{seatCounts[room.id]?.enabled??'—'}}</strong>启用座位</span><span><strong>{{hourLabel(room.openHour)}}—{{hourLabel(room.closeHour)}}</strong>每日开放</span></div><div class="row-actions"><RouterLink :to="`/admin/rooms/${room.id}`" class="btn text">查看资料 / 座位管理</RouterLink><button v-if="session.has('resource.manage',room.id)" class="btn text" :disabled="room.resourceStatus==='ARCHIVED'" @click="openPolicy(room.id)">开放设置</button><template v-if="session.has('resource.manage',room.id)&&room.resourceStatus!=='ARCHIVED'"><button class="btn text danger-text" @click="openState(room.id,room.resourceStatus==='ENABLED'?'DISABLED':'ENABLED')">{{room.resourceStatus==='ENABLED'?'人工停用':'解除人工停用'}}</button><button class="btn text subtle" @click="openState(room.id,'ARCHIVED')">注销</button></template></div></div></article></div>
       <ElPagination v-if="!dirty" v-model:current-page="page" :page-size="20" :total="total" :disabled="loading" layout="prev, pager, next, total" @current-change="load" />
     </section>
     <ManagementStateDialog v-model="stateOpen" :target="stateTarget" @saved="stateSaved" />

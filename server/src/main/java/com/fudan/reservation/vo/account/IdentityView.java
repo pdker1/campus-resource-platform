@@ -3,6 +3,12 @@ package com.fudan.reservation.vo.account;
 
 
 public class IdentityView {
+    private java.util.List<String> permissions = new java.util.ArrayList<>();
+    private java.util.Map<String,com.fudan.reservation.security.AccessGrantResolver.Scope> permissionScopes = new java.util.LinkedHashMap<>();
+    public java.util.List<String> getPermissions() { return permissions; }
+    public void setPermissions(java.util.List<String> value) { permissions=value; }
+    public java.util.Map<String,com.fudan.reservation.security.AccessGrantResolver.Scope> getPermissionScopes() { return permissionScopes; }
+    public void setPermissionScopes(java.util.Map<String,com.fudan.reservation.security.AccessGrantResolver.Scope> value) { permissionScopes=value; }
     private String accountId;
     private String accountType;
     private String loginName;

@@ -7,6 +7,7 @@ import com.fudan.reservation.vo.audit.OperationLogView;
 import org.springframework.web.bind.annotation.*;
 import javax.validation.Valid;
 
+@com.fudan.reservation.security.ManagementPermission("audit.read")
 @RestController
 @RequestMapping("/api/v1/admin/operation-logs")
 public class OperationLogController {

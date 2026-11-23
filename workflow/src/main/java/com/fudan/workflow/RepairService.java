@@ -32,6 +32,7 @@ public class RepairService {
         if (key == null || !key.matches("(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")) {
             throw invalid("创建报修需要UUID格式的Idempotency-Key");
         }
+        if(user.isAdmin())user.requireRoom("repair.process",input.roomId);
         String title = text(input.title, 120);
         String description = text(input.description, 2000);
         String normalizedKey = key.toLowerCase(java.util.Locale.ROOT);
@@ -67,7 +68,7 @@ public class RepairService {
 
     public RepairPage list(M1Client.UserIdentity user, int pageNo, int pageSize) {
         if (pageNo < 1 || pageSize < 1 || pageSize > 100) throw invalid("分页参数不正确");
-        return orders.list(user.isAdmin() ? null : user.accountId, pageNo, pageSize);
+        return orders.list(user.isAdmin() ? null : user.accountId, user.isAdmin()?user.roomIds("repair.read"):null, pageNo, pageSize);
     }
 
     public RepairOrder detail(String id, M1Client.UserIdentity user) {
@@ -75,17 +76,20 @@ public class RepairService {
         if (!user.isAdmin() && !user.accountId.equals(order.createdBy)) {
             throw new WorkflowException(404, 10004, "工单不存在或无权访问");
         }
+        if(user.isAdmin())user.requireRoom("repair.read",order.roomId);
         return order;
     }
 
     public RepairOrder start(String id, M1Client.UserIdentity user) {
         requireAdmin(user);
+        user.requireRoom("repair.process",requireOrder(id,false).roomId);
         prepare(id, "CREATED", "IN_REPAIR");
         return sync(id, user);
     }
 
     public RepairOrder completion(String id, M1Client.UserIdentity user) {
         requireAdmin(user);
+        user.requireRoom("repair.process",requireOrder(id,false).roomId);
         return transactions.execute(transaction -> {
             RepairOrder order = requireOrder(id, true);
             if ("AWAITING_ACCEPTANCE".equals(order.status) || "ACCEPTED".equals(order.status)) return order;
@@ -97,6 +101,7 @@ public class RepairService {
 
     public RepairOrder acceptance(String id, M1Client.UserIdentity user) {
         requireAdmin(user);
+        user.requireRoom("repair.process",requireOrder(id,false).roomId);
         prepare(id, "AWAITING_ACCEPTANCE", "ACCEPTED");
         return sync(id, user);
     }
@@ -117,6 +122,7 @@ public class RepairService {
 
     public RepairOrder sync(String id, M1Client.UserIdentity user) {
         requireAdmin(user);
+        user.requireRoom("repair.process",requireOrder(id,false).roomId);
         RepairOrder order = requireOrder(id, false);
         String target = order.pendingTarget;
         if (target == null) return order;
@@ -168,7 +174,7 @@ public class RepairService {
     }
 
     private void requireAdmin(M1Client.UserIdentity user) {
-        if (!user.isAdmin()) throw new WorkflowException(403, 10003, "仅管理员可处理报修");
+        user.require("repair.process");
     }
 
     private WorkflowException invalid(String message) { return new WorkflowException(400, 10001, message); }

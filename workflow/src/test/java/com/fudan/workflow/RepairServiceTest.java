@@ -16,7 +16,7 @@ class RepairServiceTest {
     M1Client m1;
     RepairService service;
     RepairOrder order;
-    final M1Client.UserIdentity admin = new M1Client.UserIdentity("1", "ADMIN", "admin");
+    final M1Client.UserIdentity admin = new M1Client.UserIdentity("1", "ADMIN", "admin", java.util.Collections.singletonMap("repair.process",new M1Client.RoomScope(true,java.util.Collections.emptySet())));
 
     @BeforeEach
     void prepare() {
@@ -50,6 +50,31 @@ class RepairServiceTest {
             order.lastSyncError = call.getArgument(2);
             return null;
         }).when(repository).rejected(eq(order.id), anyString(), anyString(), anyLong());
+    }
+
+    @Test void anAdminAccountTypeWithoutGrantsCannotProcessDirectWorkflowRequests() {
+        M1Client.UserIdentity unassigned=new M1Client.UserIdentity("8","ADMIN","unassigned");
+        WorkflowException denied=assertThrows(WorkflowException.class,()->service.start(order.id,unassigned));
+        assertEquals(403,denied.status);verify(repository,never()).pending(anyString(),anyString(),anyLong());verifyNoInteractions(m1);
+    }
+
+    @Test void globalReadDoesNotWidenTheAssignedRepairProcessScope() {
+        java.util.Map<String,M1Client.RoomScope> grants=new java.util.HashMap<>();
+        grants.put("repair.read",new M1Client.RoomScope(true,java.util.Collections.emptySet()));
+        grants.put("repair.process",new M1Client.RoomScope(false,java.util.Collections.singleton("20")));
+        M1Client.UserIdentity operator=new M1Client.UserIdentity("8","ADMIN","manager",grants);
+        assertEquals(order.id,service.detail(order.id,operator).id);
+        assertThrows(WorkflowException.class,()->service.start(order.id,operator));
+        assertThrows(WorkflowException.class,()->service.completion(order.id,operator));
+        assertThrows(WorkflowException.class,()->service.acceptance(order.id,operator));
+        assertThrows(WorkflowException.class,()->service.sync(order.id,operator));
+        verify(repository,never()).pending(anyString(),anyString(),anyLong());verifyNoInteractions(m1);
+    }
+
+    @Test void scopedWorkflowListsPassRoomLimitsToThePersistentQuery() {
+        M1Client.UserIdentity scoped=new M1Client.UserIdentity("8","ADMIN","reader",java.util.Collections.singletonMap("repair.read",new M1Client.RoomScope(false,java.util.Collections.singleton("10"))));
+        service.list(scoped,1,20);verify(repository).list(isNull(),eq(java.util.Collections.singletonList("10")),eq(1),eq(20));
+        assertThrows(WorkflowException.class,()->service.detail(order.id,new M1Client.UserIdentity("9","ADMIN","none")));
     }
 
     @Test

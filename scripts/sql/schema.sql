@@ -3,7 +3,7 @@
 -- 执行前选择一个空的目标数据库；本脚本不指定库名，不创建或清空数据库。
 -- 不包含物理外键、触发器、业务种子资料或连接凭据。
 -- 具体时刻统一保存 UTC；预约使用日期与开放小时按北京时间解释。
--- 2026-11-03 已确认取消单笔、连续及每日累计时长上限；保留整点、同日、开放区间及占用防重。
+-- 2026-11-23：全局单笔上限默认4小时、可调1—24；连续及每日累计仍不限，保留整点、同日、开放及占用防重。
 -- 密码采用 PBKDF2-HMAC-SHA256：600000 次迭代、每次设置独立生成 16 字节随机盐、派生 32 字节。
 -- 算法、参数、盐及结果结构化编码至 password_hash，编码总长不超过 255 字符；不保存明文。
 -- 本脚本仅定义结构；既定管理员与只读字典由独立脚本手动首次装载，学生、空间及座位样例另用独立脚本。
@@ -15,6 +15,22 @@
 -- 本阶段仅生成脚本，尚未在本地服务执行。
 SET NAMES utf8mb4;
 SET time_zone = '+00:00';
+
+-- 全局预约参数；GLOBAL初始行由base-data.sql或本轮增量迁移显式装载。
+CREATE TABLE `reservation_policy` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '自增主键',
+  `policy_key` VARCHAR(16) COLLATE utf8mb4_0900_bin NOT NULL COMMENT '唯一全局参数行 GLOBAL',
+  `max_single_hours` TINYINT NOT NULL DEFAULT 4 COMMENT '新建单笔预约最多小时数，1—24整数',
+  `version` BIGINT NOT NULL DEFAULT 0 COMMENT '并发更新版本，响应为十进制字符串',
+  `updated_by` BIGINT NULL DEFAULT NULL COMMENT '最近修改的系统管理员账号，初始值为空，逻辑关联login_account',
+  `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时刻，UTC',
+  `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '最近参数变更时刻，UTC',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_reservation_policy_key` (`policy_key`),
+  CONSTRAINT `ck_reservation_policy_global` CHECK (policy_key = 'GLOBAL'),
+  CONSTRAINT `ck_reservation_policy_hours` CHECK (max_single_hours BETWEEN 1 AND 24),
+  CONSTRAINT `ck_reservation_policy_version` CHECK (version >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='全局单笔预约上限，不追溯已有预约';
 
 -- 2026-11-23：M3来源维修写回，人工资源状态独立保存。
 CREATE TABLE `room_maintenance_source` (
@@ -312,12 +328,74 @@ CREATE TABLE `operation_log` (
   KEY `idx_operation_log_time` (`occurred_at`, `id`),
   KEY `idx_operation_log_object` (`object_type`, `object_id`, `occurred_at`),
   KEY `idx_operation_log_operator_time` (`operator_account_id`, `occurred_at`),
-  CONSTRAINT `ck_operation_log_action` CHECK (action_type IN ('ADMIN_RESET_PASSWORD','EMAIL_RESET_PASSWORD','DISABLE_STUDENT','DISABLE_RESOURCE','ARCHIVE_RESOURCE','REVOKE_VIOLATION','UPDATE_ROOM_RULES')),
+  CONSTRAINT `ck_operation_log_action` CHECK (action_type IN ('ADMIN_RESET_PASSWORD','EMAIL_RESET_PASSWORD','DISABLE_STUDENT','DISABLE_RESOURCE','ARCHIVE_RESOURCE','REVOKE_VIOLATION','UPDATE_ROOM_RULES','MANAGE_ACCESS','UPDATE_SYSTEM_SETTINGS','RETRY_BOOKING_EMAIL')),
   CONSTRAINT `ck_operation_log_source` CHECK ((action_type = 'EMAIL_RESET_PASSWORD' AND operation_source = 'EMAIL_SELF_SERVICE' AND object_type = 'ACCOUNT' AND object_id = operator_account_id) OR (action_type <> 'EMAIL_RESET_PASSWORD' AND operation_source = 'ADMIN')),
-  CONSTRAINT `ck_operation_log_object` CHECK ((action_type IN ('ADMIN_RESET_PASSWORD','EMAIL_RESET_PASSWORD') AND object_type = 'ACCOUNT') OR (action_type = 'DISABLE_STUDENT' AND object_type = 'STUDENT') OR (action_type IN ('DISABLE_RESOURCE','ARCHIVE_RESOURCE') AND object_type IN ('ROOM','SEAT')) OR (action_type = 'REVOKE_VIOLATION' AND object_type = 'VIOLATION') OR (action_type = 'UPDATE_ROOM_RULES' AND object_type = 'ROOM')),
+  CONSTRAINT `ck_operation_log_object` CHECK ((action_type IN ('ADMIN_RESET_PASSWORD','EMAIL_RESET_PASSWORD') AND object_type = 'ACCOUNT') OR (action_type = 'DISABLE_STUDENT' AND object_type = 'STUDENT') OR (action_type IN ('DISABLE_RESOURCE','ARCHIVE_RESOURCE') AND object_type IN ('ROOM','SEAT')) OR (action_type = 'REVOKE_VIOLATION' AND object_type = 'VIOLATION') OR (action_type = 'UPDATE_ROOM_RULES' AND object_type = 'ROOM') OR (action_type = 'MANAGE_ACCESS' AND object_type IN ('ACCOUNT','MANAGEMENT_ROLE')) OR (action_type = 'UPDATE_SYSTEM_SETTINGS' AND object_type = 'SYSTEM_SETTINGS') OR (action_type = 'RETRY_BOOKING_EMAIL' AND object_type = 'MOCK_EMAIL')),
   CONSTRAINT `ck_operation_log_object_id` CHECK (object_id > 0),
   CONSTRAINT `ck_operation_log_object_label` CHECK (CHAR_LENGTH(TRIM(object_label)) > 0),
   CONSTRAINT `ck_operation_log_reason` CHECK (action_type NOT IN ('ADMIN_RESET_PASSWORD','REVOKE_VIOLATION') OR (reason IS NOT NULL AND CHAR_LENGTH(TRIM(reason)) > 0)),
   CONSTRAINT `ck_operation_log_details` CHECK (details IS NULL OR JSON_TYPE(details) = 'OBJECT'),
   CONSTRAINT `ck_operation_log_result` CHECK (result_status = 'SUCCESS')
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='必要操作记录';
+
+
+-- Management grants use logical references only. No ADMIN fallback exists in application code.
+CREATE TABLE IF NOT EXISTS management_role (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  code VARCHAR(48) COLLATE utf8mb4_0900_bin NOT NULL,
+  name VARCHAR(50) NOT NULL,
+  scope_type VARCHAR(20) COLLATE utf8mb4_0900_bin NOT NULL,
+  builtin TINYINT NOT NULL DEFAULT 0,
+  version BIGINT NOT NULL DEFAULT 0,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY(id), UNIQUE KEY uk_management_role_code(code),
+  CONSTRAINT ck_management_role_scope CHECK(scope_type IN ('ALL_ROOMS','ASSIGNED_ROOMS')),
+  CONSTRAINT ck_management_role_builtin CHECK(builtin IN (0,1) AND (builtin=0 OR (code='SYSTEM_ADMIN' AND scope_type='ALL_ROOMS'))),
+  CONSTRAINT ck_management_role_version CHECK(version>=0),
+  CONSTRAINT ck_management_role_name CHECK(CHAR_LENGTH(TRIM(name))>0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='管理角色与按角色确定的教室范围';
+CREATE TABLE IF NOT EXISTS management_role_permission (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  role_id BIGINT NOT NULL,
+  permission_key VARCHAR(64) COLLATE utf8mb4_0900_bin NOT NULL,
+  PRIMARY KEY(id), UNIQUE KEY uk_management_role_permission(role_id,permission_key)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='自定义角色的有限能力键';
+CREATE TABLE IF NOT EXISTS management_account_role (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  account_id BIGINT NOT NULL,
+  role_id BIGINT NOT NULL,
+  PRIMARY KEY(id), UNIQUE KEY uk_management_account_role(account_id,role_id), KEY idx_management_account_role_role(role_id,account_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='仅管理账号可分配角色，应用校验逻辑关联';
+CREATE TABLE IF NOT EXISTS management_account_room (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  account_id BIGINT NOT NULL,
+  room_id BIGINT NOT NULL,
+  PRIMARY KEY(id), UNIQUE KEY uk_management_account_room(account_id,room_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='管理账号被分配的教室，按权限合并角色范围';
+
+-- Booking notifications only. Existing mock emails and recovery codes are not backfilled.
+SET NAMES utf8mb4;
+SET time_zone = '+00:00';
+CREATE TABLE IF NOT EXISTS booking_email_delivery (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  mock_email_id BIGINT NOT NULL COMMENT 'Logical reference to the booking mock_email audit event',
+  status VARCHAR(16) COLLATE utf8mb4_0900_bin NOT NULL DEFAULT 'PENDING',
+  attempt_count INT UNSIGNED NOT NULL DEFAULT 0,
+  attempt_limit INT UNSIGNED NOT NULL DEFAULT 5,
+  next_attempt_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  lease_token CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  lease_until DATETIME(3) NULL,
+  accepted_at DATETIME(3) NULL COMMENT 'SMTP server acceptance, not recipient read confirmation',
+  last_error_code VARCHAR(40) NULL COMMENT 'Controlled code without SMTP response text or recipient data',
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_booking_email_delivery_event (mock_email_id),
+  KEY idx_booking_email_delivery_due (status,next_attempt_at,id),
+  KEY idx_booking_email_delivery_lease (status,lease_until,id),
+  CONSTRAINT ck_booking_email_delivery_status CHECK (status IN ('PENDING','SENDING','ACCEPTED','RETRY','FAILED','UNCERTAIN','SUPPRESSED')),
+  CONSTRAINT ck_booking_email_delivery_limit CHECK (attempt_limit > 0),
+  CONSTRAINT ck_booking_email_delivery_lease CHECK ((status='SENDING' AND lease_token IS NOT NULL AND lease_until IS NOT NULL) OR (status<>'SENDING' AND lease_token IS NULL AND lease_until IS NULL)),
+  CONSTRAINT ck_booking_email_delivery_accepted CHECK ((status='ACCEPTED' AND accepted_at IS NOT NULL) OR (status<>'ACCEPTED' AND accepted_at IS NULL))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Booking notification SMTP outbox';

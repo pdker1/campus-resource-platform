@@ -1,12 +1,6 @@
-import axios from 'axios'
+import { request } from './client'
+import type { ReservationPolicy } from '@/types/system'
 
-export interface ProcessHealth { status: string }
-
-/** 运维存活探针不属于业务API，采用Actuator原生响应。 */
-export async function checkProcessHealth(): Promise<ProcessHealth> {
-  const { data } = await axios.get<unknown>('/actuator/health', { timeout: 5_000 })
-  if (typeof data !== 'object' || data === null || !('status' in data) || typeof data.status !== 'string') {
-    throw new Error('健康探针响应格式异常')
-  }
-  return { status: data.status }
-}
+export const reservationPolicy = () => request<ReservationPolicy>({ url: '/admin/system/reservation-policy' })
+export const updateReservationPolicy = (maxSingleHours: number, expectedVersion: string) =>
+  request<ReservationPolicy>({ url: '/admin/system/reservation-policy', method: 'PATCH', data: { maxSingleHours, expectedVersion } })

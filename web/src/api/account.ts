@@ -15,3 +15,6 @@ export const resetPassword = (accountType: AccountType, loginName: string, code:
 export const listMail = (pageNo: number, pageSize = 20) => request<PageResult<MailSummary>>({ url: '/admin/mock-emails', params: { pageNo, pageSize } })
 export const readMail = (id: string) => request<MailDetail>({ url: `/admin/mock-emails/${id}` })
 export const listLogs = (pageNo: number, pageSize = 20) => request<PageResult<OperationLog>>({ url: '/admin/operation-logs', params: { pageNo, pageSize } })
+
+export const retryMail = (id: string, reason: string, acceptDuplicateRisk: boolean) =>
+  request<MailDetail>({ method: 'POST', url: `/admin/mock-emails/${id}/delivery-retries`, data: { reason, acceptDuplicateRisk } })

@@ -48,6 +48,8 @@ class ReservationIntegrationTest {
     final LocalDate day=LocalDate.of(2031,5,6);
     Instant at(int hour) {return day.atStartOfDay(ZoneId.of("Asia/Shanghai")).plusHours(hour).toInstant();}
     @BeforeEach void setup() throws Exception {
+        // 原预约回归保留宽时长前置；全局默认4与调参边界由专门的参数集成测试验证。
+        db.update("UPDATE reservation_policy SET max_single_hours=24 WHERE policy_key='GLOBAL'");
         now=at(8);when(clock.instant()).thenAnswer(i->now);when(clock.getZone()).thenReturn(ZoneOffset.UTC);
         marker="it-book-"+UUID.randomUUID().toString().substring(0,8);
         department=db.queryForObject("SELECT MIN(id) FROM department",Long.class);
@@ -59,7 +61,9 @@ class ReservationIntegrationTest {
     }
     long account(String type,String name,String hash) {
         db.update("INSERT INTO login_account(account_type,login_name,email,password_hash,must_change_password) VALUES(?,?,'booking@example.edu',?,0)",type,name,hash);
-        return db.queryForObject("SELECT id FROM login_account WHERE account_type=? AND login_name=?",Long.class,type,name);
+        long id=db.queryForObject("SELECT id FROM login_account WHERE account_type=? AND login_name=?",Long.class,type,name);
+        if("ADMIN".equals(type)) db.update("INSERT INTO management_account_role(account_id,role_id) SELECT ?,id FROM management_role WHERE code='SYSTEM_ADMIN'",id);
+        return id;
     }
     long student(long account) {db.update("INSERT INTO student_profile(account_id,name,department_id) VALUES(?,'预约测试',?)",account,department);return db.queryForObject("SELECT id FROM student_profile WHERE account_id=?",Long.class,account);}
     long room(String suffix,long dep) {db.update("INSERT INTO study_room(name,room_type,department_id,building_floor_id,location_description,open_hour,close_hour) VALUES(?,'DEPARTMENT',?,(SELECT MIN(id) FROM building_floor),'实验室',0,24)",marker+suffix,dep);return db.queryForObject("SELECT id FROM study_room WHERE name=?",Long.class,marker+suffix);}
@@ -76,8 +80,10 @@ class ReservationIntegrationTest {
         db.update("DELETE FROM seat WHERE study_room_id IN (?,?)",room,otherRoom);
         db.update("DELETE FROM study_room WHERE id IN (?,?)",room,otherRoom);
         db.update("DELETE FROM student_profile WHERE id IN (?,?)",s1,s2);
+        db.update("DELETE FROM management_account_role WHERE account_id IN (?,?,?)",adminId,a1,a2);
         db.update("DELETE FROM login_account WHERE id IN (?,?,?)",adminId,a1,a2);
         Set<String> keys=redis.keys(PREFIX+"*");if(keys!=null&&!keys.isEmpty())redis.delete(keys);
+        db.update("UPDATE reservation_policy SET max_single_hours=4 WHERE policy_key='GLOBAL'");
     }
     String input(Object... args) throws Exception {Map<String,Object> data=new LinkedHashMap<>();for(int i=0;i<args.length;i+=2)data.put(args[i].toString(),args[i+1]);return json.writeValueAsString(data);}
     JsonNode body(MvcResult r) throws Exception {return json.readTree(r.getResponse().getContentAsByteArray());}

@@ -1,6 +1,9 @@
 package com.fudan.reservation.vo.reservation;
 
 public class TimeOptionsView {
+    private int maxSingleHours;
+    public int getMaxSingleHours() { return maxSingleHours; }
+    public void setMaxSingleHours(int value) { maxSingleHours = value; }
     private String studyRoomId;
     private String seatId;
     private java.time.LocalDate usageDate;

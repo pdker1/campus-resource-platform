@@ -47,6 +47,6 @@ public interface ReservationMapper extends BaseMapper<Reservation> {
     List<SeatAvailability> seats(@Param("rooms") List<Long> rooms);
     ReservationView view(long id);
     AdminReservationView adminView(long id);
-    List<AdminReservationView> list(@Param("q") ReservationQuery query,@Param("student") Long student,@Param("pattern") String pattern,@Param("exact") Long exact,@Param("offset") long offset);
-    long count(@Param("q") ReservationQuery query,@Param("student") Long student,@Param("pattern") String pattern,@Param("exact") Long exact);
+    List<AdminReservationView> list(@Param("q") ReservationQuery query,@Param("student") Long student,@Param("pattern") String pattern,@Param("exact") Long exact,@Param("offset") long offset,@Param("scopeRoomIds") List<Long> scopeRoomIds);
+    long count(@Param("q") ReservationQuery query,@Param("student") Long student,@Param("pattern") String pattern,@Param("exact") Long exact,@Param("scopeRoomIds") List<Long> scopeRoomIds);
 }

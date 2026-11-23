@@ -6,6 +6,7 @@ import LibraryArtwork from '@/components/LibraryArtwork.vue'
 import UiIcon from '@/components/UiIcon.vue'
 import { login } from '@/api/account'
 import { useSessionStore } from '@/stores/session'
+import { managementLanding } from '@/utils/permissions'
 import { characterLength, feedback } from '@/utils/auth-feedback'
 
 const route = useRoute()
@@ -29,7 +30,7 @@ async function submit() {
     const result = await login(role, loginName.value, password.value)
     session.establish(result.token, result.identity)
     password.value=''
-    await router.replace(result.identity.accountType==='ADMIN'?'/admin':'/student/rooms')
+    await router.replace(result.identity.accountType==='ADMIN'?managementLanding(result.identity):'/student/rooms')
   } catch (failure) { error.value=feedback(failure) }
   finally { loading.value=false }
 }

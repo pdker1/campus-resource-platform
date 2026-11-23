@@ -33,7 +33,7 @@ mvn.cmd -o '-Dmaven.repo.local=D:\project\big_pj\.tools\m2' -f workflow/pom.xml 
 
 ## HTTP入口
 
-浏览器请求使用原M1登录的`Authorization: Bearer ...`，每次经M1的`/api/v1/auth/me`重新核验。学生创建前调用M1的本人资源读取接口核对空间存在及院系访问范围，管理员使用管理资源读取接口。学生只可查看本人工单，管理员可创建并处理工单。
+浏览器请求使用原M1登录的`Authorization: Bearer ...`，每次经M1的`/api/v1/auth/me`重新核验。学生创建前调用M1的本人资源读取接口核对空间存在及院系访问范围，管理账号使用管理资源读取接口。学生只可查看本人工单；管理读取要求`repair.read`，创建及处理要求`repair.process`，并分别复核该项权限的教室范围。仅有`ADMIN`账号类型不能放行。角色/教室变更对现有Token下次请求生效，见[管理授权及两教室验收](../docs/development/10.管理角色与教室授权.md)。
 
 | 请求 | 输入/结果 |
 |---|---|

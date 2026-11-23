@@ -6,6 +6,7 @@ import com.fudan.reservation.service.statistics.StatisticsService;
 import com.fudan.reservation.vo.statistics.*;
 import org.springframework.web.bind.annotation.*;
 
+@com.fudan.reservation.security.ManagementPermission("statistics.read")
 @RestController
 @RequestMapping("/api/v1/admin/statistics")
 public class StatisticsController {

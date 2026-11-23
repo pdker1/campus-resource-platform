@@ -87,3 +87,17 @@ reservation:
 logging:
   file:
     name: ${LOG_PATH:logs}/reservation-server.log
+
+booking-email:
+  enabled: ${BOOKING_EMAIL_ENABLED:false}
+  dispatch-enabled: ${BOOKING_EMAIL_DISPATCH_ENABLED:true}
+  host: ${BOOKING_EMAIL_HOST:127.0.0.1}
+  port: ${BOOKING_EMAIL_PORT:12525}
+  from: ${BOOKING_EMAIL_FROM:reservation@example.invalid}
+  username: ${BOOKING_EMAIL_USERNAME:}
+  password: ${BOOKING_EMAIL_PASSWORD:}
+  start-tls-required: ${BOOKING_EMAIL_START_TLS_REQUIRED:true}
+  max-attempts: 5
+  batch-size: 10
+  scan-delay-ms: 5000
+  retry-delay-seconds: 15

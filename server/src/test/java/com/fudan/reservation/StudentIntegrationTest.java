@@ -48,6 +48,7 @@ class StudentIntegrationTest {
         departmentName=db.queryForObject("SELECT name FROM department WHERE id=?",String.class,department);
         db.update("INSERT INTO login_account(account_type,login_name,email,password_hash,must_change_password) VALUES ('ADMIN',?,'student-test-admin@example.edu',?,0)",marker+"admin",passwords.hash(PASSWORD));
         adminId=db.queryForObject("SELECT id FROM login_account WHERE login_name=? AND account_type='ADMIN'",Long.class,marker+"admin");
+        db.update("INSERT INTO management_account_role(account_id,role_id) SELECT ?,id FROM management_role WHERE code='SYSTEM_ADMIN'",adminId);
         admin=login("ADMIN",marker+"admin",PASSWORD);
     }
     @AfterEach void cleanup() throws Exception {
@@ -58,6 +59,7 @@ class StudentIntegrationTest {
             db.update("DELETE FROM operation_log WHERE object_type='ACCOUNT' AND object_id IN ("+marks+")",values);
             db.update("DELETE FROM mock_email WHERE recipient_account_id IN ("+marks+")",values);
             db.update("DELETE FROM student_profile WHERE account_id IN ("+marks+")",values);
+            db.update("DELETE FROM management_account_role WHERE account_id IN ("+marks+")",values);
             db.update("DELETE FROM login_account WHERE id IN ("+marks+")",values);
         }
         Set<String> keys=redis.keys(PREFIX+"*");if(keys!=null && !keys.isEmpty())redis.delete(keys);

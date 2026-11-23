@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
-import java.util.Collections;
+import java.util.*;
 
 @Component
 public class M1Client {
@@ -39,10 +39,20 @@ public class M1Client {
             throw new WorkflowException(403, 10003, "当前身份无权使用报修功能");
         }
         String name = data.path("name").asText("");
-        return new UserIdentity(account, type, name.isEmpty() ? data.path("loginName").asText() : name);
+        Map<String,RoomScope> permissions=new LinkedHashMap<>();
+        JsonNode scopes=data.path("permissionScopes");
+        data.path("permissions").forEach(key->{
+            JsonNode scope=scopes.path(key.asText());
+            if(scope.isObject() && scope.path("allRooms").isBoolean() && scope.path("roomIds").isArray()) {
+                Set<String> ids=new LinkedHashSet<>();scope.path("roomIds").forEach(id->ids.add(id.asText()));
+                permissions.put(key.asText(),new RoomScope(scope.path("allRooms").asBoolean(),ids));
+            }
+        });
+        return new UserIdentity(account,type,name.isEmpty()?data.path("loginName").asText():name,permissions);
     }
 
     public void validateRoom(String roomId, UserIdentity user, String authorization) {
+        if(user.isAdmin())user.requireRoom("repair.process",roomId);
         String scope = user.isAdmin() ? "admin" : "student";
         JsonNode room = userGet("/api/v1/" + scope + "/rooms/" + roomId, authorization);
         if (!roomId.equals(room.path("id").asText()) || room.path("resourceStatus").asText().isEmpty()) {
@@ -142,12 +152,27 @@ public class M1Client {
         public final String accountId;
         public final String accountType;
         public final String name;
+        public final Map<String,RoomScope> permissions;
         public UserIdentity(String accountId, String accountType, String name) {
-            this.accountId = accountId;
-            this.accountType = accountType;
-            this.name = name;
+            this(accountId,accountType,name,Collections.emptyMap());
         }
+        public UserIdentity(String accountId,String accountType,String name,Map<String,RoomScope> permissions) {
+            this.accountId=accountId;this.accountType=accountType;this.name=name;this.permissions=permissions;
+        }
+        public void require(String permission) {
+            if(!isAdmin() || !permissions.containsKey(permission))throw new WorkflowException(403,10003,"当前账号没有此管理权限");
+        }
+        public void requireRoom(String permission,String room) {
+            require(permission);RoomScope scope=permissions.get(permission);
+            if(!scope.allRooms && !scope.roomIds.contains(room))throw new WorkflowException(403,10003,"教室不在当前管理范围");
+        }
+        public List<String> roomIds(String permission) { require(permission);RoomScope scope=permissions.get(permission);return scope.allRooms?null:new ArrayList<>(scope.roomIds); }
         public boolean isAdmin() { return "ADMIN".equals(accountType); }
+    }
+
+    public static class RoomScope {
+        public final boolean allRooms;public final Set<String> roomIds;
+        public RoomScope(boolean allRooms,Set<String> roomIds) {this.allRooms=allRooms;this.roomIds=roomIds;}
     }
 
     public static class RemoteState {

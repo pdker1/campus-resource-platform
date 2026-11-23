@@ -67,7 +67,7 @@ public class AccountServiceImpl implements AccountService {
         return new BusinessException(ErrorCode.RATE_LIMITED, "操作过于频繁，请稍后重试",
                 Collections.singletonMap("retryAfterSeconds", seconds));
     }
-    @Override public IdentityView me() { return accounts.identity(sessions.currentAccount().getId()); }
+    @Override public IdentityView me() { return sessions.identity(sessions.currentAccount().getId()); }
     @Override public void logout() { sessions.logout(); }
 
     @Override public PasswordResult changePassword(PasswordChangeInput input) {

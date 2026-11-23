@@ -1,6 +1,6 @@
-# 本机隔离维修联调环境
+# 本机隔离联调环境
 
-本环境用于 M3 报修服务经真实 HTTP 联动 M1 预约服务，并提供可手工操作的正式前端。环境数据与凭据保存在被 Git 忽略的 `.run/maintenance-network/`，使用独立 MySQL / Redis 进程和两套业务数据库。
+本环境用于 M3 报修服务经真实 HTTP 联动 M1 预约服务，以及预约上限、管理授权和本机 SMTP 投递验收，并提供可手工操作的正式前端。环境数据与凭据保存在被 Git 忽略的 `.run/maintenance-network/`，使用独立 MySQL / Redis 进程和两套业务数据库。
 
 本轮交付范围为 Windows 本机回环网络上的隔离联调，服务和页面供本机访问。跨机器部署、CI 平台接入及正式环境发布沿后续部署任务另行配置与验证。
 
@@ -11,6 +11,7 @@
 | M3 报修服务 | 127.0.0.1:18082 |
 | 独立 MySQL / Redis | 127.0.0.1:13306 / 127.0.0.1:16379 |
 | M1 / M3 数据库 | fudan_reservation_integration / fudan_workflow_integration |
+| 本机测试 SMTP / 收件页面 | 127.0.0.1:12525 / http://127.0.0.1:18025/ |
 
 ## 启动与自动验收
 
@@ -27,9 +28,11 @@
   -Offline -Verify
 ```
 
-已有隔离构建时加 `-SkipBuild`。Java 构建使用 `.run/maintenance-network/build-source/<标识>/<模块>/` 源码副本，制品存入 `.run/maintenance-network/build/<模块>/target/`；前端构建输出到 `.run/maintenance-network/frontend-build/`。这些构建不写入默认 `server/target`、`workflow/target` 或 `web/dist`。
+已有隔离构建时加 `-SkipBuild`。已有运行实例需加载新制品时加 `-Refresh`，只重启清单中归属正确的应用和前端，保留数据库及 Redis。Java 构建使用 `.run/maintenance-network/build-source/<标识>/<模块>/` 源码副本，制品存入 `.run/maintenance-network/build/<模块>/target/`；前端构建输出到 `.run/maintenance-network/frontend-build/`。这些构建不写入默认 `server/target`、`workflow/target` 或 `web/dist`。
 
-脚本核对实际监听 PID、进程可执行文件、启动时刻与实例归属，Nginx 同时核对控制进程及监听进程关系；专用端口被未登记或身份不符的进程占用时停止并报告。存储准备、网络验收还核对 MySQL 实际数据目录。它为首次空库装载当前结构和样例，后续启动保留该环境数据；已存在但缺少维修表的测试库会提示按[本次迁移](../../scripts/migrate-room-maintenance.ps1)升级。
+只有前端变化时，可先按该隔离输出路径构建，再运行`node scripts/maintenance-test-env.cjs frontend-refresh`。此入口核实本环境Nginx归属，复制新资源后原子替换入口，保留打开窗口仍可能使用的旧指纹资源；不重启M1、M3或存储。浏览器中正在进行的人工验收应先结束，再刷新页面使用新版本。
+
+脚本核对实际监听 PID、进程可执行文件、启动时刻与实例归属，Nginx 同时核对控制进程及监听进程关系；专用端口被未登记或身份不符的进程占用时停止并报告。存储准备、网络验收还核对 MySQL 实际数据目录。它为首次空库装载当前结构和样例，后续启动保留该环境数据；已存在但缺少维修表的测试库会提示按[本次迁移](../../scripts/migrate-room-maintenance.ps1)升级。已初始化的专用 M1 库会按顺序执行管理授权、预约上限和邮件队列的独立迁移；不会重放样例或覆盖已调整参数、撤销的授权。
 
 运行时使用 `.run/maintenance-network/` 中的 Jar 和前端快照，后续源码打包不会替换当前页面资源。运行清单记录两个 Jar 和前端入口的 SHA-256。这里的构建、部署、验收命令可由之后选定的 CI 平台调用，本轮验证范围为本机隔离环境。
 
@@ -64,3 +67,30 @@ node scripts/maintenance-test-env.cjs down
 发生结果待核对时，管理员在原工单使用“核对并重试同步”。明确拒绝会保留原因，核对仅查询 M1 已有结果，避免不断重发已拒绝操作。创建请求结果待确认时，学生在原表单使用“核对本次提交”，沿用原创建标识和内容。完整状态及错误约定见[本轮契约](../../docs/development/08.M3维修联动.md#跨进程接口)。
 
 应用日志、存储日志和本次网络检查结果都在 `.run/maintenance-network/`。凭据清单保存在本机忽略目录。原有 8081 本机部署入口按[既有部署说明](../README.md)使用，其代理已增加 `/api/v1/workflow/` 到 8082 的转发。
+
+## 预约邮件实际收件与故障复验
+
+普通应用默认关闭真实 SMTP。本隔离启动脚本仅对自己的 M1 实例打开预约邮件，并固定连接本机 `127.0.0.1:12525`。收件器只接受 `example.invalid` 测试地址，保存 EML 和索引，不转发到任何外部服务器；网页 `http://127.0.0.1:18025/` 可直接核对收件。找回码及账号通知仍只形成站内审计记录。
+
+该演示 M1 的业务到期扫描保持关闭，保留前一阶段夹具的可核对状态；−15 / +10 / +15 三个时间节点通过下面的独立时钟用例重跑。演示实例中的真实 HTTP 资源关闭或资格停用会立即形成预约取消事件，其 SMTP 投递线程自动运行，无需人工调用发送接口。
+
+```powershell
+node scripts/verify-booking-email.cjs
+node scripts/verify-booking-email-network.cjs
+```
+
+执行前按上面的启动命令配置 MySQL / Java 可执行路径；直接运行 Node 时沿用 `INTEGRATION_MYSQL_EXE`、`INTEGRATION_JAVA_EXE` 环境变量。两个命令依次运行，不并行。前者在专用 `fudan_reservation_email_it` 库、独立 Redis 前缀和关闭业务调度的 Spring 测试上下文里，通过受控业务 Clock 验证三个时间节点和 SMTP 故障。后者通过真实 M1 HTTP 取消独立预约、丢弃本机 SMTP 最终确认、实际重启 M1 并核对 UNCERTAIN 持久化，再显式接受重复风险重试。故障只针对当次随机收件人前缀，结束后恢复正常接收。
+
+验证结果分别写入 `email-verification.json`、`smtp-network-verification.json`，收件证据在 `mailbox/index.json` 和对应 EML。`smtp-test-accounts.json` 提供后者的专用账号及邮件标识，用于登录管理邮件页面复核。SMTP 已接收与本机实际收到分别核对，均不代表学生已读。详细状态语义见[预约邮件真实投递](../../docs/development/11.预约邮件真实投递.md)。
+
+## 参数、权限及人工样例
+
+```powershell
+node scripts/verify-stage3-policy-access.cjs
+```
+
+该命令在同一隔离实例通过真实 HTTP 验证四小时边界、调高调低与原单重放、学生条件与教室范围取交集、运营只读、直接访问 M3 的处理范围及现有会话重新分配教室后立即生效。结束时恢复全局上限为4，保留两处启用公共空间与专用账号。去敏报告在 `.run/maintenance-network/stage3-policy-access-verification.json`；系统管理员、学生、运营只读、教室管理员的随机凭据及 A / B 教室标识仅在 `.run/stage3-manual-accounts.json`，历史每次运行按前缀归档到 `.run/maintenance-network/stage3-runs/`。
+
+系统管理员从管理工作台可打开「系统参数」与「角色与管理账号」。教室管理员最终仅分配 A，具有全校维修读取能力但只能处理 A；运营账号可读两处空间和统计，修改及敏感邮件记录均被拒绝。样例中的长预约用于核对调低上限后原单继续保留，不表示允许按当前上限再次新建同样长的预约。具体页面与拒绝条件见[预约上限](../../docs/development/09.全局单笔预约上限.md)和[管理授权](../../docs/development/10.管理角色与教室授权.md)。
+
+最终刷新与运行状态分别记录在 `.run/maintenance-network/stage3-data-preservation.json`、`stage3-runtime-verification.json`：前者核对原有23张表的全部行保持不变，后者核对监听归属、健康状态及构建 / 运行快照 / 实际页面入口的哈希一致。它们是本机验证结果，不代表外部平台或生产邮箱已经配置。

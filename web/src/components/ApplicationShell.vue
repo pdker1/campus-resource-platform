@@ -8,6 +8,7 @@ import UniversityBrand from './UniversityBrand.vue'
 import UiIcon from './UiIcon.vue'
 import {useSessionStore} from '@/stores/session'
 import {logout} from '@/api/account'
+import {managementPages} from '@/utils/permissions'
 import {adminRooms} from '@/api/resource'
 import {roomDisplayName} from '@/utils/presentation'
 import {feedback} from '@/utils/auth-feedback'
@@ -15,8 +16,8 @@ import type {Room} from '@/types/resource'
 const route=useRoute(),router=useRouter(),session=useSessionStore()
 const admin=computed(()=>session.identity?.accountType==='ADMIN'),now=ref(Date.now()),busy=ref(false),error=ref('')
 const clock=computed(()=>new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now.value).replaceAll('/','-'))
-const menu=[{to:'/admin',icon:'chart',label:'运营概览'},{to:'/admin/rooms',icon:'book',label:'自习资源'},{to:'/admin/repairs',icon:'settings',label:'报修与维修'},{to:'/admin/students',icon:'people',label:'学生名单'},{to:'/admin/reservations',icon:'calendar',label:'预约管理'},{to:'/admin/violations',icon:'shield',label:'违约处理'},{to:'/admin/mock-emails',icon:'mail',label:'模拟邮件'},{to:'/admin/operation-logs',icon:'shield',label:'操作记录'}]
-const current=computed(()=>menu.find(item=>active(item.to))?.label || route.meta.title)
+const menu=computed(()=>managementPages.filter(item=>session.has(item.permission)))
+const current=computed(()=>menu.value.find(item=>active(item.to))?.label || route.meta.title)
 function active(path:string){return path==='/admin'?route.path===path:route.path.startsWith(path)||path==='/admin/rooms'&&route.path.startsWith('/admin/resources')}
 async function signOut(){if(busy.value)return;busy.value=true;error.value='';try{const wasAdmin=admin.value;await logout();session.clear();await router.replace({name:'login',query:wasAdmin?{role:'admin'}:{}})}catch(failure){error.value=feedback(failure)}finally{busy.value=false}}
 const profileOpen=ref(false)
@@ -28,8 +29,8 @@ onMounted(()=>{timer=setInterval(()=>now.value=Date.now(),1000)});onUnmounted(()
 </script>
 <template>
   <div v-if="admin" class="admin-layout">
-    <aside class="admin-sidebar"><UniversityBrand to="/admin"/><div class="admin-label">ADMINISTRATION</div><nav aria-label="管理导航"><RouterLink v-for="item in menu" :key="item.to" :to="item.to" :class="{active:active(item.to)}"><UiIcon :name="item.icon"/><span>{{item.label}}</span></RouterLink></nav><div class="admin-side-bottom"><a href="/login" target="_blank" rel="noopener"><UiIcon name="arrow"/>学生端 · 新窗口</a><span class="admin-avatar"><UiIcon name="user"/><span>系统管理员<small>全校资源管理权限</small></span></span></div></aside>
-    <div class="admin-main"><header class="admin-topbar"><span>管理工作台 <i>/</i> {{current}}</span><div><span class="admin-current-time"><UiIcon name="clock"/>{{clock}}</span><button class="icon-btn" aria-label="打开教室展示" @click="chooseDisplay"><UiIcon name="screen"/></button><RouterLink to="/account/password" class="btn ghost">修改密码</RouterLink><button class="btn ghost" :disabled="busy" @click="signOut">退出登录</button></div></header><main id="main" class="admin-content"><p v-if="error" class="form-error" role="alert">{{error}}</p><slot/></main></div>
+    <aside class="admin-sidebar"><UniversityBrand to="/admin"/><div class="admin-label">ADMINISTRATION</div><nav aria-label="管理导航"><RouterLink v-for="item in menu" :key="item.to" :to="item.to" :class="{active:active(item.to)}"><UiIcon :name="item.icon"/><span>{{item.label}}</span></RouterLink></nav><div class="admin-side-bottom"><a href="/login" target="_blank" rel="noopener"><UiIcon name="arrow"/>学生端 · 新窗口</a><span class="admin-avatar"><UiIcon name="user"/><span>{{session.identity?.loginName}}<small>按当前角色与教室授权</small></span></span></div></aside>
+    <div class="admin-main"><header class="admin-topbar"><span>管理工作台 <i>/</i> {{current}}</span><div><span class="admin-current-time"><UiIcon name="clock"/>{{clock}}</span><button v-if="session.has('resource.read')" class="icon-btn" aria-label="打开教室展示" @click="chooseDisplay"><UiIcon name="screen"/></button><RouterLink to="/account/password" class="btn ghost">修改密码</RouterLink><button class="btn ghost" :disabled="busy" @click="signOut">退出登录</button></div></header><main id="main" class="admin-content"><p v-if="error" class="form-error" role="alert">{{error}}</p><slot/></main></div>
   </div>
   <template v-else>
     <div class="utility"><span>FUDAN UNIVERSITY <i/>让每一份专注，都有归处</span><span><UiIcon name="clock"/>{{clock}}</span></div>
