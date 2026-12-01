@@ -4,15 +4,34 @@
 
 ## 1. 工程范围
 
-| 目录 | 当前职责 |
-|---|---|
-| [web](web/) | 学生端、管理端、教室签到屏，同源调用两项后端服务 |
-| [server](server/) | M1 预约、房间状态与小时占用，以及身份、资源、通知和管理审计。M1 公开接口与实现按[覆盖检查](scripts/check-api-coverage.py)核对 |
-| [workflow](workflow/README.md) | M2 申请审批、M3 维修与派单，独立数据库、跨服务回执核对和超时处理 |
-| [deploy](deploy/README.md) / [scripts](scripts/) | 本机开发、隔离联调和[独立测试部署与人工发布](docs/development/工程交付/02.独立环境发布与回退.md) |
-| [prototype](prototype/README.md) | 早期交互设计与演示资料 |
+新接手先从 [AGENTS.md](AGENTS.md) 了解协作与验收，按 [CLAUDE.md](CLAUDE.md) 查项目规范，再从下表选本次任务的入口。
+
+| 位置 | 负责什么，什么时候读 | 先打开 |
+|---|---|---|
+| `docs/` | 查已确认的需求、架构取舍、实施与复验、工程规范或课程交付。 | [按任务阅读](docs/README.md#按任务阅读) |
+| `web/` | Vue 学生端、管理端和签到屏。排查页面时从路由定位 `src/views/`，再查 `src/api/` 发出的请求，前端回归在 `tests/`。 | [页面路由](web/src/router/index.ts) · [API 入口](web/src/api/README.md) |
+| `server/` | M1 座位预约、签到、占用与资源状态，以及 D 的身份、资源、通知和管理审计。改业务时从接口进入 Java 服务和存储，再定位同模块集成测试。 | [应用入口](server/src/main/java/com/fudan/reservation/Application.java) · [M1 接口覆盖检查](scripts/check-api-coverage.py) |
+| `workflow/` | 独立 Spring Boot 服务。M2 管整室申请审批，M3 管维修工单，用自己的库记录流程，跨服务调用 M1 核实授权、写回占用或维修来源。 | [服务说明](workflow/README.md) · [工作流数据库结构](workflow/src/main/resources/schema.sql) |
+| `plugins/` | 会话业务代理通过公开 API 操作 M1、M2、M3。修改中文对话或 DSH 接入时从插件说明进入。 | [campus-agent 运行与测试](plugins/campus-agent/README.md) |
+| `prototype/` | 早期交互原型及演示资料。对照原始页面时读这里，现行页面实现见 `web/`。 | [原型说明](prototype/README.md) |
+| `deploy/` | 查服务怎么接在一起。`nginx/` 放反向代理配置，`redis/` 放持久化配置示例，`local-integration/` 描述隔离联调，`ci/` 放平台工具版本、Maven 配置及候选文件选择规则。 | [本机部署](deploy/README.md) · [隔离联调](deploy/local-integration/README.md) · [CI 工具版本](deploy/ci/platform-tools.lock.json) |
+| `scripts/` | 启动、迁移和验证的执行入口。`sql/` 放 M1 建表、种子和迁移 SQL，`ci/` 执行自动构建和门禁，`delivery/` 管理两库准备、版本发布与回退。 | [M1 库结构](scripts/sql/schema.sql) · [CI 构建](scripts/ci/build.cjs) · [发布与回退](docs/development/工程交付/02.独立环境发布与回退.md) |
+| `.gitea/` | 查哪些 Git 事件触发 CI、哪些作业依赖构建和测试结果。 | [Gitea 流水线定义](.gitea/workflows/delivery-ci.yaml) |
+| `.delivery/` | 查某个交付候选采用的业务基线和源码输入清单。组装脚本按 `deploy/ci/` 的选择规则生成，随候选进入 Git。 | [基线](.delivery/business-baseline.json) · [候选输入清单](.delivery/candidate-inputs.json) · [组装逻辑](scripts/ci/repository.cjs) |
+
+**本机目录**中，`.tools/` 和 `.run/` 由 [.gitignore](.gitignore) 排除，新检出时可以没有这两个目录。
+
+- `.tools/` 放本机工具与依赖缓存，例如 Maven 的 `m2/`、`npm-cache/`、Nginx 发行包和 `delivery-platform/` 下的 Gitea 工具。本机还留有早期生成模型或种子的辅助脚本。复现时按下节构建说明、[CI 工具安装脚本](scripts/ci/install-platform.ps1)或 [Nginx 部署说明](deploy/README.md)准备对应工具。
+- `.run/` 保存本机隔离环境的实例状态、日志、制品和验收报告，`deploy/runtime/` 保存开发 Nginx 的运行文件。排查某次运行时先从[实施与验证索引](docs/development/README.md)找到对应测试或脚本，再读该次报告。
+- `.git/` 保存当前检出的 Git 元数据。查工作区差异、提交及某文件的演进，用 `git status`、`git log` 和 `git show`。
 
 登录从 `/login` 开始。学生、管理员、指定教室展示使用同一前端；维修和整室审批请求经 Nginx 转到 workflow，身份、最终资源状态和座位可用性由 M1 核实。
+
+| 手上的问题 | 从实现走到验证 |
+|---|---|
+| 整室终审遇到已有个人预约 | [工作流审批](workflow/src/main/java/com/fudan/workflow/classroom/ClassroomService.java) → [M1 最终占用判定](server/src/main/java/com/fudan/reservation/service/resource/ClassroomBookingService.java) → [冲突集成用例](server/src/test/java/com/fudan/reservation/ClassroomBookingIntegrationTest.java) |
+| 管理端报修操作或状态显示有误 | [维修记录页面](web/src/views/RepairRecordsView.vue) → [工单服务](workflow/src/main/java/com/fudan/workflow/RepairService.java) → [前端动作规则用例](web/tests/repair.test.mjs)和[工单用例](workflow/src/test/java/com/fudan/workflow/RepairServiceTest.java) |
+| 隔离测试部署已启动，需核实跨模块行为 | [环境及端口说明](docs/development/工程交付/02.独立环境发布与回退.md) → [发布执行器](scripts/delivery/manager.cjs) → [跨模块 HTTP 验证](scripts/delivery/verify-module-network.cjs) |
 
 ## 2. 环境与安装
 
