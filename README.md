@@ -2,6 +2,19 @@
 
 项目包括 M1 座位预约、M2 整室申请、M3 物业报修与公共层 D。按任务从[项目文档](docs/README.md)进入，按模块查[实际实现与复验](docs/development/README.md)，课程交付与待本人完成的事项见[课程入口](docs/delivery/README.md)。
 
+## 第一次使用
+
+**体验完整业务。** 在 Windows 上准备 Java 8、Maven 3.9.16、Node.js 24.14.1、MySQL 8（客户端与服务端）、Redis 和 Nginx。以下命令假定可执行文件已加入 `PATH`，从项目根目录运行。首次安装需要能访问 npm 和 Maven 依赖源；工具装在其他目录时可[按示例传入实际路径](deploy/local-integration/README.md#启动与自动验收)。
+
+```powershell
+npm.cmd --prefix web ci
+./scripts/start-maintenance-test-env.ps1 -NginxExe (Get-Command nginx.exe -CommandType Application -ErrorAction Stop).Source -Verify
+```
+
+脚本在 `.run/maintenance-network/` 准备独立 MySQL、Redis、两套业务库和测试账号，启动两个 Java 服务及前端，并实际验证报修对座位预约的影响。看到 `Network verification passed` 后，打开 `http://127.0.0.1:18081/login`，用该目录中 `manual-test-accounts.json` 的 `student` 登录，从「我的预约」核对测试教室的预约取消记录。`network-verification.json` 记录对应的预约、工单和逐项结果。体验结束后运行 `node scripts/maintenance-test-env.cjs down` 关闭这组进程，数据保留供下次使用。
+
+**调试单个模块。** 修改 Vue 页面或 M1 基础接口，可从[开发启动](#3-开发启动)进入。需要真实登录、整室审批或维修写回时，使用上面的完整环境。
+
 ## 1. 工程范围
 
 新接手先从 [AGENTS.md](AGENTS.md) 了解协作与验收，按 [CLAUDE.md](CLAUDE.md) 查项目规范，再从下表选本次任务的入口。

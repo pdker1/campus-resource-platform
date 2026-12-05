@@ -117,6 +117,7 @@ async function deployVerified(verified, options, action = 'deploy') {
   return runtime.withLock(name, async () => {
     previous = runtime.load(name)
     if (action === 'rollback' && !compatible(previous)) throw Error('Rollback rejected: schema contract changed before the environment lock was acquired')
+    const emailEnvironment = runtime.readBookingEmailEnvironment(name)
     if (previous) for (const process of ['mysql', 'redis', 'web', 'workflow', 'm1']) runtime.inspect(previous, process)
     // All trust, compatibility, approval and ownership checks precede any stop or database mutation.
     approval.consume(human)
@@ -138,7 +139,7 @@ async function deployVerified(verified, options, action = 'deploy') {
         runId: verified.manifest.runId, tag: options.tag || null, manifestSha256: verified.manifestSha256,
         schemaFingerprint: verified.schemaFingerprint, deployedAt: new Date().toISOString(), action,
         actor: human ? human.payload.actor : { kind: name === 'production-rehearsal' ? 'REHEARSAL_AUTOMATION' : 'TRUSTED_CI_CONTROLLER' }, databasePolicy: 'forward-only; no automatic downgrade' }
-      await runtime.startApps(state, release, version)
+      await runtime.startApps(state, release, version, emailEnvironment)
       const response = await fetch(`http://127.0.0.1:${state.ports.web}/__delivery/version`, { signal: AbortSignal.timeout(5000) })
       if (!response.ok || (await response.json()).manifestSha256 !== verified.manifestSha256) throw Error('Deployed version endpoint mismatch')
       state.current = { ...version, release, manifest: verified.file, attestation: verified.attestationPath }

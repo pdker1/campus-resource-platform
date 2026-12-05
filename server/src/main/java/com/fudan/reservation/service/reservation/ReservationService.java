@@ -9,6 +9,7 @@ public interface ReservationService {
     List<RoomAvailability> availability(AvailabilityQuery query);
     SeatMapView seatMap(String room,IntervalQuery query);
     TimeOptionsView timeOptions(String room,TimeOptionsQuery query);
+    TimeOptionsView roomTimeOptions(RoomTimeOptionsQuery query);
     PageResult<ReservationView> mine(ReservationQuery query);
     ReservationView mine(String id);
     Creation create(String key,ReservationCreateInput input);

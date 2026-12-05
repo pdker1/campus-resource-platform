@@ -111,34 +111,48 @@ public class ReservationServiceImpl implements ReservationService {
         SeatMapView result=new SeatMapView();result.setRoom(room);result.setUsageDate(date);result.setStartAt(start);result.setEndAt(end);result.setSeats(list);return result;
     }
     public TimeOptionsView timeOptions(String roomId,TimeOptionsQuery q) {
-        power(q.getHasPower());
-        IdentityView student=student();RoomView room=resources.studentRoom(roomId);LocalDate date=ReservationTime.date(q.getUsageDate());Instant now=clock.instant();
-        if(!ReservationTime.dates(now).contains(date)) throw new BusinessException(ErrorCode.INVALID_INTERVAL);
-        if(q.getStartHour()!=null && (q.getStartHour()<0 || q.getStartHour()>23)) throw new BusinessException(ErrorCode.INVALID_PARAMETER);
-        List<SeatAvailability> list=reservations.seats(Collections.singletonList(id(roomId)));
-        if(q.getSeatId()!=null) {
-            id(q.getSeatId());list=list.stream().filter(s->s.getId().equals(q.getSeatId())).collect(Collectors.toList());
-            if(list.isEmpty()) throw new BusinessException(ErrorCode.NOT_FOUND);
-        }
-        List<Reservation> occupied=reservations.occupied(Collections.singletonList(id(roomId)),id(student.getStudentId()),ReservationTime.hour(date,0),ReservationTime.hour(date,24));
-        List<com.fudan.reservation.mapper.resource.ClassroomBookingStore.Block> classroomBlocks=classroomBookings.intervals(Collections.singletonList(id(roomId)),ReservationTime.hour(date,0),ReservationTime.hour(date,24));
-        int maxHours=policies.currentMaxHours();
-        TimeOptionsView result=new TimeOptionsView();result.setStudyRoomId(roomId);result.setSeatId(q.getSeatId());result.setUsageDate(date);result.setMaxSingleHours(maxHours);
-        List<Integer> starts=new ArrayList<>(),ends=new ArrayList<>();
-        for(int start=room.getOpenHour();start<room.getCloseHour();start++) {
-            Instant at=ReservationTime.hour(date,start);if(!at.isAfter(now)) continue;
-            boolean found=false;
-            for(int end=start+1;end<=room.getCloseHour();end++) {
-                Instant until=ReservationTime.hour(date,end);boolean can=false;
-                if(!ReservationDuration.allows(at,until,maxHours) || com.fudan.reservation.mapper.resource.ClassroomBookingStore.overlaps(classroomBlocks,id(roomId),at,until)) break;
-                for(SeatAvailability seat:list) if(free(room,seat,student,at,until,date,power(q.getHasPower()),occupied)) {can=true;break;}
-                if(!can) break;
-                found=true;if(q.getStartHour()!=null && q.getStartHour()==start) ends.add(end);
-            }
-            if(found) starts.add(start);
-        }
-        result.setStartHours(starts);result.setEndHours(ends);return result;
+        Boolean hasPower = power(q.getHasPower());
+        IdentityView identity = student();
+        RoomView room = resources.studentRoom(roomId);
+        TimeOptionsView result = options(Collections.singletonList(room), identity, q.getUsageDate(), q.getStartHour(), hasPower, q.getSeatId());
+        result.setStudyRoomId(roomId);
+        return result;
     }
+    public TimeOptionsView roomTimeOptions(RoomTimeOptionsQuery q) {
+        Boolean hasPower = power(q.getHasPower());
+        IdentityView identity = student();
+        return options(resources.studentRooms(q), identity, q.getUsageDate(), q.getStartHour(), hasPower, null);
+    }
+
+    private TimeOptionsView options(List<RoomView> visible, IdentityView identity, String usageDate, Integer startHour, Boolean hasPower, String seatId) {
+        Instant now = clock.instant();
+        LocalDate date = ReservationTime.date(usageDate);
+        if (!ReservationTime.dates(now).contains(date)) throw new BusinessException(ErrorCode.INVALID_INTERVAL);
+        if (startHour != null && (startHour < 0 || startHour > 23)) throw new BusinessException(ErrorCode.INVALID_PARAMETER);
+        TimeOptionsView result = new TimeOptionsView();
+        result.setUsageDate(date);
+        result.setMaxSingleHours(policies.currentMaxHours());
+        result.setSeatId(seatId);
+        if (visible.isEmpty()) {
+            result.setStartHours(Collections.emptyList());
+            result.setEndHours(Collections.emptyList());
+            return result;
+        }
+        List<Long> roomIds = visible.stream().map(room -> id(room.getId())).collect(Collectors.toList());
+        List<SeatAvailability> candidates = reservations.seats(roomIds);
+        if (seatId != null) {
+            id(seatId);
+            candidates = candidates.stream().filter(seat -> seatId.equals(seat.getId())).collect(Collectors.toList());
+            if (candidates.isEmpty()) throw new BusinessException(ErrorCode.NOT_FOUND);
+        }
+        long studentId = id(identity.getStudentId());
+        Instant start = ReservationTime.hour(date, 0), end = ReservationTime.hour(date, 24);
+        DailySeatHours hours = new DailySeatHours(date, studentId, reservations.occupied(roomIds, studentId, start, end),
+                classroomBookings.intervals(roomIds, start, end));
+        hours.fill(result, visible, candidates, startHour, hasPower, now);
+        return result;
+    }
+
     private Boolean power(String text) {
         if(text==null)return null;
         if(!"true".equals(text) && !"false".equals(text))throw new BusinessException(ErrorCode.INVALID_PARAMETER);

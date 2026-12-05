@@ -15,9 +15,61 @@ test('the isolated environments have separate physical storage and no original d
   for (const forbidden of [3306, 6379, 13306, 16379, 18080, 18081, 18082, 23306, 26379]) assert.ok(!ports.includes(forbidden))
   for (const name of Object.keys(runtime.environments)) assert.match(runtime.databaseBindings(name).workflow, /^fudan_workflow(?:_[A-Za-z0-9]+)*$/)
 })
+test('each environment supplies only its own booking mail settings to M1', () => {
+  assert.deepEqual(runtime.bookingEmailEnvironment('production'), { BOOKING_EMAIL_ENABLED: 'false' })
+  for (const name of ['test', 'production-rehearsal']) {
+    const mail = runtime.bookingEmailEnvironment(name, { enabled: true })
+    assert.equal(mail.BOOKING_EMAIL_HOST, '127.0.0.1')
+    assert.equal(mail.BOOKING_EMAIL_PORT, '12525')
+    assert.equal(mail.BOOKING_EMAIL_START_TLS_REQUIRED, 'false')
+    assert.throws(() => runtime.bookingEmailEnvironment(name, { enabled: true, host: 'external.example.invalid' }), /loopback/)
+  }
+  const production = { enabled: true, host: 'mail.example.invalid', port: 587, from: 'booking@example.invalid',
+    username: 'example', password: 'synthetic' }
+  const mail = runtime.bookingEmailEnvironment('production', production)
+  assert.equal(mail.BOOKING_EMAIL_USERNAME, production.username)
+  assert.equal(mail.BOOKING_EMAIL_PASSWORD, production.password)
+  assert.equal(mail.BOOKING_EMAIL_START_TLS_REQUIRED, 'true')
+  const state = { ports: runtime.environments.test, accounts: { workflow: 'wf' }, databases: { workflow: 'wf_test' } }
+  const wf = runtime.isolatedEnvironment(runtime.workflowEnvironment(state, { bookingEmail: production, serviceToken: 'workflow-only' }), mail)
+  assert.ok(!Object.keys(wf).some(key => key.startsWith('BOOKING_EMAIL_')))
+  assert.ok(!Object.values(wf).includes(production.password))
+  assert.throws(() => runtime.bookingEmailEnvironment('production', { ...production, startTlsRequired: false }), /STARTTLS/)
+  assert.throws(() => runtime.bookingEmailEnvironment('production', { ...production, port: 0 }),
+    { message: 'Invalid booking email transport settings' })
+})
 test('unknown environments and escaped artifact roots are rejected', () => {
   assert.throws(() => manager.argumentsOf(['deploy', '--environment', 'default']))
   assert.throws(() => runtime.confined(runtime.root, path.join(runtime.root, '..', 'maintenance-network')))
+})
+test('a cold install and subsequent deployment read the same isolated SMTP file before consuming approval', async t => {
+  let state = null, insideLock = false
+  const read = runtime.readBookingEmailEnvironment
+  const trace = []
+  t.mock.method(runtime, 'load', () => state)
+  t.mock.method(runtime, 'withLock', async (_, action) => {
+    insideLock = true
+    try { return await action() } finally { insideLock = false }
+  })
+  t.mock.method(approval, 'validate', () => ({ payload: {} }))
+  t.mock.method(approval, 'consume', () => trace.push('consumed'))
+  t.mock.method(runtime, 'prepare', () => { trace.push('prepared'); throw Error('unexpected preparation') })
+  t.mock.method(runtime, 'stopApps', () => trace.push('stopped'))
+  t.mock.method(runtime, 'readBookingEmailEnvironment', name => read(name, file => {
+    assert.ok(insideLock)
+    trace.push(file)
+    return '{"enabled":true,"password":"private-test-only",'
+  }))
+  const file = path.join(runtime.root, 'secrets/booking-email/production.json')
+  for (state of [null, { environment: 'production' }]) {
+    await assert.rejects(() => manager.deployVerified({ manifest: {} }, { environment: 'production' }),
+      { message: 'Invalid JSON in the private booking email configuration' })
+    assert.deepEqual(trace.splice(0), [file])
+  }
+  assert.throws(() => read('../production'), /Unknown delivery environment/)
+  assert.deepEqual(read('test', () => { throw Object.assign(Error(), { code: 'ENOENT' }) }), { BOOKING_EMAIL_ENABLED: 'false' })
+  assert.throws(() => read('test', () => { throw Object.assign(Error(), { code: 'EACCES' }) }), /Cannot read/)
+  assert.equal(read('test', () => '\uFEFF{"enabled":true}').BOOKING_EMAIL_ENABLED, 'true')
 })
 test('matching a PID alone is insufficient to stop or adopt another listener', () => {
   const state = { directory: path.join(runtime.root, 'environments/test'), instanceId: 'owned', processes: {

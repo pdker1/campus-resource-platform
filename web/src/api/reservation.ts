@@ -1,10 +1,12 @@
 import { request } from './client'
 import type { PageResult } from '@/types/api'
+import type { StudentRoomQuery } from '@/types/resource'
 import type { Calendar, Interval, AvailabilityQuery, RoomAvailability, TimeOptions, SeatMap, Reservation, AdminReservation, CreateReservation, Display, Restriction } from '@/types/reservation'
 export const calendar=()=>request<Calendar>({url:'/student/reservation-calendar'})
 export const availability=(params:AvailabilityQuery)=>request<RoomAvailability[]>({url:'/student/room-availability',params})
 export const seatMap=(room:string,params:Interval)=>request<SeatMap>({url:`/student/rooms/${room}/seat-map`,params})
 export const timeOptions=(room:string,params:{usageDate:string;startHour?:number;seatId?:string;hasPower?:boolean})=>request<TimeOptions>({url:`/student/rooms/${room}/time-options`,params})
+export const roomTimeOptions=(params:StudentRoomQuery & {usageDate:string;startHour?:number;hasPower?:boolean})=>request<TimeOptions>({url:'/student/room-time-options',params})
 export const createReservation=(key:string,data:CreateReservation)=>request<Reservation>({url:'/student/reservations',method:'POST',headers:{'Idempotency-Key':key},data})
 export const reservations=(params:{pageNo?:number;pageSize?:number;scope?:string;usageDate?:string})=>request<PageResult<Reservation>>({url:'/student/reservations',params})
 export const reservation=(id:string)=>request<Reservation>({url:`/student/reservations/${id}`})

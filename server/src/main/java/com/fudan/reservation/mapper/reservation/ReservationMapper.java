@@ -19,7 +19,16 @@ public interface ReservationMapper extends BaseMapper<Reservation> {
     List<Reservation> active(long student);
     @Select("<script>SELECT DISTINCT student_id FROM reservation WHERE status IN ('RESERVED','SIGNED') AND (student_id=#{student}<if test='seat != null'> OR seat_id=#{seat}</if>) ORDER BY student_id</script>")
     List<Long> relatedStudents(@Param("student") long student,@Param("seat") Long seat);
-    @Select("SELECT DISTINCT student_id FROM reservation WHERE status IN ('RESERVED','SIGNED') ORDER BY student_id") List<Long> activeStudents();
+    @Select({
+        "SELECT student_id FROM reservation WHERE status = 'RESERVED' AND start_at <= #{now}",
+        "UNION SELECT student_id FROM reservation WHERE status = 'SIGNED' AND end_at <= #{now}",
+        "UNION SELECT r.student_id FROM reservation r WHERE r.status IN ('RESERVED','SIGNED')",
+        "AND r.start_at <= DATE_ADD(#{now}, INTERVAL 15 MINUTE)",
+        "AND r.created_at <= DATE_SUB(r.start_at, INTERVAL 15 MINUTE)",
+        "AND NOT EXISTS (SELECT 1 FROM mock_email m WHERE m.reservation_id = r.id AND m.template_code = 'BEFORE_REMINDER')",
+        "ORDER BY student_id"
+    })
+    List<Long> dueCandidateStudents(@Param("now") Instant now);
     @Select("SELECT account_id FROM student_profile WHERE id=#{id}") Long accountId(long id);
     @Select("<script>SELECT * FROM reservation WHERE status IN ('RESERVED','SIGNED') <if test='room != null'>AND study_room_id=#{room}</if><if test='seat != null'>AND seat_id=#{seat}</if> ORDER BY student_id,id</script>")
     List<Reservation> affected(@Param("room") Long room,@Param("seat") Long seat);

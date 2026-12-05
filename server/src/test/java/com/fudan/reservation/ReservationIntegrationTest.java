@@ -143,6 +143,54 @@ class ReservationIntegrationTest {
         assertEquals(2,map.path("seats").get(1).path("columnNo").asInt());
         String text=map.toString();assertFalse(text.contains("studentId"));assertFalse(text.contains("loginName"));
     }
+    @Test void batchTimeOptionsUseOneSetOfReadsForTwelveRoomsAndRespectChangesInAccess() throws Exception {
+        db.update("INSERT INTO building_floor(building_id,floor_label) SELECT MIN(id),? FROM building",marker);
+        long floor = db.queryForObject("SELECT id FROM building_floor WHERE floor_label=?",Long.class,marker);
+        List<Long> roomIds = new ArrayList<>(Arrays.asList(room,otherRoom));
+        String range = "/student/room-time-options?buildingFloorId="+floor+"&usageDate="+day+"&startHour=10&hasPower=true";
+        try {
+            for (int n=2; n<12; n++) {
+                long added = room("batch"+n, department);
+                roomIds.add(added);
+                seat(added,"batch"+n,1);
+            }
+            for (long id : roomIds) db.update("UPDATE study_room SET building_floor_id=?,open_hour=10,close_hour=12 WHERE id=?",floor,id);
+            db.update("UPDATE study_room SET close_hour=16 WHERE id=?",otherRoom);
+            create(seat1,11,12,t2);
+            create(otherSeat,13,14,t1);
+            SortedSet<Integer> starts = new TreeSet<>(), ends = new TreeSet<>();
+            for (long id : roomIds) {
+                JsonNode single = data(getAs("/student/rooms/"+id+"/time-options?usageDate="+day+"&startHour=10&hasPower=true",t1));
+                single.path("startHours").forEach(value -> starts.add(value.asInt()));
+                single.path("endHours").forEach(value -> ends.add(value.asInt()));
+            }
+            clearInvocations(mapper);
+            MvcResult found = getAs(range,t1);
+            assertEquals(200,found.getResponse().getStatus());
+            JsonNode batch = data(found);
+            assertEquals(json.valueToTree(starts),batch.path("startHours"));
+            assertEquals(json.valueToTree(ends),batch.path("endHours"));
+            assertEquals(json.valueToTree(Arrays.asList(11,12,13)),batch.path("endHours"));
+            verify(mapper,times(1)).seats(argThat(ids -> ids.size()==12));
+            verify(mapper,times(1)).occupied(argThat(ids -> ids.size()==12),eq(s1),eq(at(0)),eq(at(24)));
+            verifyNoMoreInteractions(mapper);
+            db.update("INSERT INTO room_maintenance_source(study_room_id,work_order_id,source_module,state,started_at) VALUES(?,?,'M3','IN_REPAIR',?)",otherRoom,marker,Timestamp.from(now));
+            assertEquals(json.valueToTree(Arrays.asList(11,12)),data(getAs(range,t1)).path("endHours"));
+            db.update("DELETE FROM room_maintenance_source WHERE work_order_id=?",marker);
+            long foreign = db.queryForObject("SELECT MAX(id) FROM department",Long.class);
+            db.update("UPDATE study_room SET department_id=? WHERE id=?",foreign,otherRoom);
+            assertEquals(json.valueToTree(Arrays.asList(11,12)),data(getAs(range,t1)).path("endHours"));
+            assertEquals(404,getAs(range+"&studyRoomId="+otherRoom,t1).getResponse().getStatus());
+            assertEquals(400,getAs("/student/room-time-options?usageDate="+day+"&startHour=24",t1).getResponse().getStatus());
+        } finally {
+            db.update("DELETE FROM room_maintenance_source WHERE work_order_id=?",marker);
+            for (long id : roomIds.subList(2,roomIds.size())) {
+                db.update("DELETE FROM seat WHERE study_room_id=?",id);
+                db.update("DELETE FROM study_room WHERE id=?",id);
+            }
+            db.update("DELETE FROM building_floor WHERE id=?",floor);
+        }
+    }
     @Test void foreignDepartmentAndStudentHistoryAreNeverExposed() throws Exception {
         long other=db.queryForObject("SELECT MAX(id) FROM department",Long.class);db.update("UPDATE study_room SET department_id=? WHERE id=?",other,otherRoom);
         assertEquals(404,getAs("/student/rooms/"+otherRoom+"/time-options?usageDate="+day,t1).getResponse().getStatus());

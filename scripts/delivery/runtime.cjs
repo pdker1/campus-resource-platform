@@ -202,22 +202,57 @@ function databaseEnvironment(state, module, source) {
     DB_NAME: state.databases[module], MYSQL_EXE: binaries.mysql, DELIVERY_EXPECTED_DATADIR: path.join(state.directory, 'mysql-data'),
     DELIVERY_BOOTSTRAP_LOGIN: s.bootstrapLogin, DELIVERY_BOOTSTRAP_PASSWORD: s.bootstrapPassword, DELIVERY_BOOTSTRAP_EMAIL: s.bootstrapLogin + '@example.invalid', DELIVERY_SOURCE_ROOT: source })
 }
-async function startApps(state, release, version) {
+function bookingEmailEnvironment(name, settings = {}) {
+  if (!settings || typeof settings !== 'object' || Array.isArray(settings)) throw Error('Expected a booking email configuration object')
+  if (settings.enabled === undefined || settings.enabled === false) return { BOOKING_EMAIL_ENABLED: 'false' }
+  if (settings.enabled !== true) throw Error('Booking email enabled must be a boolean')
+  const production = name === 'production'
+  const host = settings.host ?? (production ? '' : '127.0.0.1')
+  const port = settings.port ?? (production ? 587 : 12525)
+  const tls = settings.startTlsRequired ?? production
+  const from = settings.from ?? (production ? '' : 'reservation@example.invalid')
+  if (typeof host !== 'string' || !host.trim() || !Number.isInteger(port) || port < 1 || port > 65535 ||
+      typeof from !== 'string' || !/^[^\s@<>]+@[^\s@<>]+$/.test(from) || typeof tls !== 'boolean' ||
+      (settings.username !== undefined && typeof settings.username !== 'string') ||
+      (settings.password !== undefined && typeof settings.password !== 'string')) throw Error('Invalid booking email transport settings')
+  if (!production && host !== '127.0.0.1') throw Error('Test and rehearsal must use a loopback SMTP inbox')
+  if (production && !tls && !['127.0.0.1', '::1', 'localhost'].includes(host)) throw Error('External SMTP requires STARTTLS')
+  return { BOOKING_EMAIL_ENABLED: 'true', BOOKING_EMAIL_HOST: host, BOOKING_EMAIL_PORT: String(port),
+    BOOKING_EMAIL_FROM: from, BOOKING_EMAIL_USERNAME: settings.username ?? '', BOOKING_EMAIL_PASSWORD: settings.password ?? '',
+    BOOKING_EMAIL_START_TLS_REQUIRED: String(tls) }
+}
+function readBookingEmailEnvironment(name, read = fs.readFileSync) {
+  if (!Object.hasOwn(environments, name)) throw Error('Unknown delivery environment')
+  const file = path.join(root, 'secrets/booking-email', name + '.json')
+  let content
+  try { content = read(file, 'utf8') }
+  catch (error) {
+    if (error.code === 'ENOENT') return bookingEmailEnvironment(name)
+    throw Error('Cannot read the private booking email configuration')
+  }
+  let settings
+  try { settings = JSON.parse(content.replace(/^\uFEFF/, '')) }
+  catch { throw Error('Invalid JSON in the private booking email configuration') }
+  return bookingEmailEnvironment(name, settings)
+}
+function workflowEnvironment(state, s) {
+  return { WORKFLOW_DB_HOST: '127.0.0.1', WORKFLOW_DB_PORT: String(state.ports.mysql), WORKFLOW_DB_NAME: state.databases.workflow,
+    WORKFLOW_DB_USERNAME: state.accounts.workflow, WORKFLOW_DB_PASSWORD: s.workflowPassword,
+    M1_BASE_URL: `http://127.0.0.1:${state.ports.m1}`, M1_WORKFLOW_SERVICE_TOKEN: s.serviceToken,
+    WORKFLOW_REPAIR_SCHEDULING_ENABLED: 'true', WORKFLOW_CLASSROOM_SCHEDULING_ENABLED: 'true' }
+}
+async function startApps(state, release, version, emailEnvironment) {
   const s = secrets(state), port = state.ports, dir = state.directory
   fs.mkdirSync(path.join(dir, 'public'), { recursive: true }); write(path.join(dir, 'public/version.json'), version)
   const m1Environment = { ...databaseEnvironment(state, 'm1', release), REDIS_HOST: '127.0.0.1', REDIS_PORT: String(port.redis), REDIS_PASSWORD: s.redisPassword,
-    M1_WORKFLOW_SERVICE_TOKEN: s.serviceToken, BOOKING_EMAIL_ENABLED: 'false', SPRING_REDIS_URL: '' }
+    M1_WORKFLOW_SERVICE_TOKEN: s.serviceToken, ...emailEnvironment, SPRING_REDIS_URL: '' }
   await launch(state, 'm1', binaries.java, ['-Xms32m', '-Xmx192m', '-XX:MaxMetaspaceSize=160m', '-Dfile.encoding=UTF-8', '-jar', path.join(release, 'm1/app.jar'),
     '--spring.profiles.active=local', '--server.address=127.0.0.1', `--server.port=${port.m1}`, '--reservation.scheduling-enabled=true',
     '--spring.datasource.hikari.maximum-pool-size=4', '--spring.datasource.hikari.minimum-idle=0', '--spring.datasource.hikari.connection-timeout=15000',
     `--reservation.redis-key-prefix=delivery:${state.instanceId}:`, `--logging.file.name=${path.join(dir, 'm1.log')}`], m1Environment)
   await wait('M1 health', async () => { try { return (await fetch(`http://127.0.0.1:${port.m1}/actuator/health`, { signal: AbortSignal.timeout(2500) })).ok } catch { return false } })
   await launch(state, 'workflow', binaries.java, ['-Xms32m', '-Xmx128m', '-XX:MaxMetaspaceSize=128m', '-Dfile.encoding=UTF-8', '-jar', path.join(release, 'workflow/app.jar'),
-    '--server.address=127.0.0.1', `--server.port=${port.workflow}`, `--logging.file.name=${path.join(dir, 'workflow.log')}`], {
-    WORKFLOW_DB_HOST: '127.0.0.1', WORKFLOW_DB_PORT: String(port.mysql), WORKFLOW_DB_NAME: state.databases.workflow,
-    WORKFLOW_DB_USERNAME: state.accounts.workflow, WORKFLOW_DB_PASSWORD: s.workflowPassword,
-    M1_BASE_URL: `http://127.0.0.1:${port.m1}`, M1_WORKFLOW_SERVICE_TOKEN: s.serviceToken,
-    WORKFLOW_REPAIR_SCHEDULING_ENABLED: 'true', WORKFLOW_CLASSROOM_SCHEDULING_ENABLED: 'true' })
+    '--server.address=127.0.0.1', `--server.port=${port.workflow}`, `--logging.file.name=${path.join(dir, 'workflow.log')}`], workflowEnvironment(state, s))
   await wait('Workflow health', async () => { try { return (await fetch(`http://127.0.0.1:${port.workflow}/actuator/health`, { signal: AbortSignal.timeout(2500) })).ok } catch { return false } })
   const slash = p => p.replaceAll('\\', '/')
   for (const name of ['client_temp', 'proxy_temp', 'fastcgi_temp', 'uwsgi_temp', 'scgi_temp']) fs.mkdirSync(path.join(dir, name), { recursive: true })
@@ -234,4 +269,5 @@ async function withLock(name, operation) {
   try { return await operation() } finally { if (JSON.parse(fs.readFileSync(file, 'utf8')).token === token) fs.unlinkSync(file) }
 }
 module.exports = { project, root, environments, binaries, directory, databaseBindings, confined, normalized, write, save, load, secrets, execute,
-  observe, checkObserved, inspect, prepare, sql, verifyDataDirectory, stopApps, startApps, databaseEnvironment, withLock, isolatedEnvironment }
+  observe, checkObserved, inspect, prepare, sql, verifyDataDirectory, stopApps, startApps, databaseEnvironment,
+  bookingEmailEnvironment, readBookingEmailEnvironment, workflowEnvironment, withLock, isolatedEnvironment }

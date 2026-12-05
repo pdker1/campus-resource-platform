@@ -1,12 +1,20 @@
 const assert = require('node:assert/strict')
 const { test } = require('node:test')
 const path = require('node:path')
-const { assertListenerIdentity, requireTestEnvironment, runtime, isolatedEnvironment, workflowEnvironment, reservationEnvironment, reservationArguments } = require('../maintenance-test-env.cjs')
+const { publishedListenerPid, assertListenerIdentity, requireTestEnvironment, runtime, isolatedEnvironment, workflowEnvironment, reservationEnvironment, reservationArguments } = require('../maintenance-test-env.cjs')
 
 const expected = {
   pid: 100, executable: 'test.exe', started: 'start-controller', instanceId: 'this-test-instance',
   listener: { pid: 101, executable: 'test.exe', started: 'start-listener' },
 }
+
+test('listener publication can lag TCP readiness, but multiple owners are rejected immediately', async () => {
+  const readings = [[], [101]]
+  assert.equal(await publishedListenerPid(13306, () => readings.shift()), 101)
+  let observations = 0
+  await assert.rejects(publishedListenerPid(13306, () => { observations++; return [101, 102] }), /one owner/)
+  assert.equal(observations, 1)
+})
 
 test('verification entry rejects a missing listener before inspecting or writing a database', async () => {
   let databaseCalls = 0

@@ -24,11 +24,11 @@
   -MysqlExe 'C:/Program Files/MySQL/MySQL Server 8.0/bin/mysql.exe' `
   -MysqldExe 'C:/Program Files/MySQL/MySQL Server 8.0/bin/mysqld.exe' `
   -RedisExe 'D:/Program Files/Redis-x64-5.0.14.1/redis-server.exe' `
-  -NginxExe './.tools/nginx-1.31.8/nginx.exe' `
-  -Offline -Verify
+  -NginxExe 'C:/实际安装目录/nginx.exe' `
+  -Verify
 ```
 
-已有隔离构建时加 `-SkipBuild`。已有运行实例需加载新制品时加 `-Refresh`，只重启清单中归属正确的应用和前端，保留数据库及 Redis。Java 构建使用 `.run/maintenance-network/build-source/<标识>/<模块>/` 源码副本，制品存入 `.run/maintenance-network/build/<模块>/target/`；前端构建输出到 `.run/maintenance-network/frontend-build/`。这些构建不写入默认 `server/target`、`workflow/target` 或 `web/dist`。
+已备齐 Maven 依赖时可加 `-Offline`。已有隔离构建时可加 `-SkipBuild`。已有运行实例需加载新制品时加 `-Refresh`，只重启清单中归属正确的应用和前端，保留数据库及 Redis。Java 构建使用 `.run/maintenance-network/build-source/<标识>/<模块>/` 源码副本，制品存入 `.run/maintenance-network/build/<模块>/target/`；前端构建输出到 `.run/maintenance-network/frontend-build/`。这些构建不写入默认 `server/target`、`workflow/target` 或 `web/dist`。
 
 只有前端变化时，可先按该隔离输出路径构建，再运行`node scripts/maintenance-test-env.cjs frontend-refresh`。此入口核实本环境Nginx归属，复制新资源后原子替换入口，保留打开窗口仍可能使用的旧指纹资源；不重启M1、M3或存储。浏览器中正在进行的人工验收应先结束，再刷新页面使用新版本。
 
@@ -77,14 +77,14 @@ node scripts/maintenance-test-env.cjs down
 
 普通应用默认关闭真实 SMTP。本隔离启动脚本仅对自己的 M1 实例打开预约邮件，并固定连接本机 `127.0.0.1:12525`。收件器只接受 `example.invalid` 测试地址，保存 EML 和索引，不转发到任何外部服务器；网页 `http://127.0.0.1:18025/` 可直接核对收件。找回码及账号通知仍只形成站内审计记录。
 
-该演示 M1 的业务到期扫描保持关闭，保留前一阶段夹具的可核对状态；−15 / +10 / +15 三个时间节点通过下面的独立时钟用例重跑。演示实例中的真实 HTTP 资源关闭或资格停用会立即形成预约取消事件，其 SMTP 投递线程自动运行，无需人工调用发送接口。
+该演示 M1 关闭业务到期扫描，保留供人工操作的夹具；通过真实 HTTP 停用资源或资格，仍会触发取消并自动投递邮件。下面的邮件专项另启 Spring 测试实例，使用独立业务时钟，让后台扫描与投递线程自动处理同一笔预约的 −15 / +10 / +15 分钟三个节点。
 
 ```powershell
 node scripts/verify-booking-email.cjs
 node scripts/verify-booking-email-network.cjs
 ```
 
-执行前按上面的启动命令配置 MySQL / Java 可执行路径；直接运行 Node 时沿用 `INTEGRATION_MYSQL_EXE`、`INTEGRATION_JAVA_EXE` 环境变量。两个命令依次运行，不并行。前者在专用 `fudan_reservation_email_it` 库、独立 Redis 前缀和关闭业务调度的 Spring 测试上下文里，通过受控业务 Clock 验证三个时间节点和 SMTP 故障。后者通过真实 M1 HTTP 取消独立预约、丢弃本机 SMTP 最终确认、实际重启 M1 并核对 UNCERTAIN 持久化，再显式接受重复风险重试。故障只针对当次随机收件人前缀，结束后恢复正常接收。
+执行前按上面的启动命令配置 MySQL / Java 可执行路径；直接运行 Node 时沿用 `INTEGRATION_MYSQL_EXE`、`INTEGRATION_JAVA_EXE` 环境变量。两个命令依次运行。前者在专用 `fudan_reservation_email_it` 库和独立 Redis 前缀下，核对自动生成的三封 EML、释放的座位和一笔违约；另用显式投递测试重试、失效抑制和 SMTP 故障。后者通过真实 M1 HTTP 取消独立预约、丢弃本机 SMTP 最终确认、实际重启 M1 并核对 UNCERTAIN 持久化，再显式接受重复风险重试。故障只针对当次随机收件人前缀，结束后恢复正常接收。
 
 验证结果分别写入 `email-verification.json`、`smtp-network-verification.json`，收件证据在 `mailbox/index.json` 和对应 EML。`smtp-test-accounts.json` 提供后者的专用账号及邮件标识，用于登录管理邮件页面复核。SMTP 已接收与本机实际收到分别核对，均不代表学生已读。详细状态语义见[预约邮件真实投递](../../docs/development/公共层/11.预约邮件真实投递.md)。
 

@@ -31,7 +31,8 @@ public class ReservationDueServiceImpl implements ReservationDueService {
         this.transactions.setIsolationLevel(org.springframework.transaction.TransactionDefinition.ISOLATION_READ_COMMITTED);
     }
     public void catchUp(Instant now) {
-        process(reservations.activeStudents(),now);
+        // 候选只决定哪些学生进入复核；连续预约仍在同一账号锁内按原节点顺序处理。
+        process(reservations.dueCandidateStudents(now),now);
     }
     public void catchUpFor(long student,Long seat,Instant now) {
         process(reservations.relatedStudents(student,seat),now);

@@ -143,7 +143,18 @@ function assertListenerIdentity(expected, observed, instanceId) {
   }
 }
 
-function captureListener(state, name) {
+async function publishedListenerPid(port, inspect = listenerPids) {
+  // Windows can accept connections before the listener appears in the TCP ownership table.
+  let owners = inspect(port)
+  for (let attempt = 0; owners.length === 0 && attempt < 4; attempt++) {
+    await delay(250)
+    owners = inspect(port)
+  }
+  if (owners.length !== 1) throw new Error(`Cannot establish one owner for port ${port}.`)
+  return owners[0]
+}
+
+async function captureListener(state, name) {
   const expected = state.processes[name]
   if (!expected) throw new Error(`No recorded ${name} process owns port ${ports[name]}.`)
   const controller = identity(expected.pid)
@@ -158,10 +169,9 @@ function captureListener(state, name) {
   if (name === 'web' && !normalizedCommand.includes('deploy/local-integration/nginx.conf')) {
     throw new Error('The Nginx controller uses another configuration.')
   }
-  const owners = listenerPids(ports[name])
-  if (owners.length !== 1) throw new Error(`Cannot establish one owner for port ${ports[name]}.`)
-  const listener = identity(owners[0])
-  let ancestor = owners[0]
+  const owner = await publishedListenerPid(ports[name])
+  const listener = identity(owner)
+  let ancestor = owner
   for (let depth = 0; depth < 5 && ancestor !== expected.pid; depth++) {
     const processInfo = identity(ancestor)
     ancestor = processInfo ? processInfo.parentPid : 0
@@ -171,7 +181,7 @@ function captureListener(state, name) {
   }
   if (!state.instanceId) state.instanceId = secret()
   expected.instanceId = state.instanceId
-  expected.listener = { pid: owners[0], executable: listener.executable, started: listener.started }
+  expected.listener = { pid: owner, executable: listener.executable, started: listener.started }
   save(state)
 }
 
@@ -179,7 +189,7 @@ async function ensureOwnedPort(state, name) {
   if (!await listening(ports[name])) return false
   const expected = state.processes[name]
   if (!expected) throw new Error(`Port ${ports[name]} is occupied by an unrecorded process.`)
-  if (!expected.listener) captureListener(state, name)
+  if (!expected.listener) await captureListener(state, name)
   const owners = listenerPids(ports[name])
   assertListenerIdentity(expected, {
     pids: owners, controller: identity(expected.pid),
@@ -218,7 +228,7 @@ async function launch(state, name, executable, args, environment = {}) {
   state.processes[name] = { pid: child.pid, ...identity(child.pid) }
   save(state)
   await waitFor(`${name} listener`, () => listening(ports[name]))
-  captureListener(state, name)
+  await captureListener(state, name)
 }
 
 function stopOwned(state, name) {
@@ -377,7 +387,7 @@ async function startInbox(state) {
   state.processes.mailWeb = { ...state.processes.inbox }
   save(state)
   await waitFor('Mailbox HTTP', () => listening(ports.mailWeb))
-  captureListener(state, 'mailWeb')
+  await captureListener(state, 'mailWeb')
 }
 
 async function restartInbox(state) {
@@ -479,7 +489,7 @@ async function restartReservation(state) {
 }
 
 module.exports = { root, runtime, statePath, ports, binaries, readState, run, sql,
-  assertListenerIdentity, ensureOwnedPort, requireTestEnvironment, restartWorkflow,
+  publishedListenerPid, assertListenerIdentity, ensureOwnedPort, requireTestEnvironment, restartWorkflow,
   isolatedEnvironment, workflowEnvironment, reservationEnvironment, reservationArguments,
   startInbox, restartInbox, restartReservation }
 

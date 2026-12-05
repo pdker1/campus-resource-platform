@@ -19,6 +19,10 @@ public class ReservationController {
     @GetMapping("/room-availability") public ApiResponse<List<RoomAvailability>> availability(AvailabilityQuery query) {return ApiResponse.success(service.availability(query));}
     @GetMapping("/rooms/{id}/seat-map") public ApiResponse<SeatMapView> seats(@PathVariable String id,IntervalQuery query) {return ApiResponse.success(service.seatMap(id,query));}
     @GetMapping("/rooms/{id}/time-options") public ApiResponse<TimeOptionsView> options(@PathVariable String id,TimeOptionsQuery query) {return ApiResponse.success(service.timeOptions(id,query));}
+    @GetMapping("/room-time-options")
+    public ApiResponse<TimeOptionsView> roomOptions(@Valid RoomTimeOptionsQuery query) {
+        return ApiResponse.success(service.roomTimeOptions(query));
+    }
     @GetMapping("/reservations") public ApiResponse<PageResult<ReservationView>> mine(@Valid ReservationQuery query) {return ApiResponse.success(service.mine(query));}
     @GetMapping("/reservations/{id}") public ApiResponse<ReservationView> detail(@PathVariable String id) {return ApiResponse.success(service.mine(id));}
     @PostMapping("/reservations") public ResponseEntity<ApiResponse<ReservationView>> create(@RequestHeader(value="Idempotency-Key",required=false) String key,@RequestBody ReservationCreateInput input) {

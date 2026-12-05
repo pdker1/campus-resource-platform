@@ -1,7 +1,7 @@
 import type { Room, Seat, StudentRoomQuery } from './resource'
 export interface Calendar { serverTime: string; availableDates: string[]; maxSingleHours: number }
 export interface Interval { usageDate: string; startAt: string; endAt: string; hasPower?: boolean }
-export interface TimeOptions { studyRoomId: string; seatId: string | null; usageDate: string; startHours: number[]; endHours: number[]; maxSingleHours: number }
+export interface TimeOptions { studyRoomId: string | null; seatId: string | null; usageDate: string; startHours: number[]; endHours: number[]; maxSingleHours: number }
 export interface SeatAvailability extends Seat { availability: 'FREE' | 'OCCUPIED' | 'UNAVAILABLE' }
 export interface SeatMap { room: Room; usageDate: string; startAt: string; endAt: string; seats: SeatAvailability[] }
 export interface RoomAvailability { room: Room; freeSeatCount: number; seatCount: number }

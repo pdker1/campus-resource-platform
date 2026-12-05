@@ -1,6 +1,9 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onScopeDispose, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { ElButton, ElDialog } from 'element-plus'
+import 'element-plus/es/components/button/style/css'
+import 'element-plus/es/components/dialog/style/css'
 import UiIcon from '@/components/UiIcon.vue'
 import LibraryArtwork from '@/components/LibraryArtwork.vue'
 import SeatMapCanvas from '@/components/SeatMapCanvas.vue'
@@ -9,7 +12,9 @@ import {roomTheme,roomLocation,roomDisplayName} from '@/utils/presentation'
 import {reservations} from '@/api/reservation'
 import {beijingTime,reservationCreationNotice} from '@/utils/reservation'
 import { dictionaries, studentRooms, studentRoom } from '@/api/resource'
-import { calendar, timeOptions, availability, seatMap, createReservation } from '@/api/reservation'
+import { calendar, timeOptions, roomTimeOptions, availability, seatMap, createReservation } from '@/api/reservation'
+import { ApiError } from '@/api/errors'
+import { readTimeSelection } from '@/utils/time-options'
 import { feedback, isUncertain } from '@/utils/auth-feedback'
 import { hourLabel, effectiveRoomStatus, roomAvailabilityLabel } from '@/utils/resource'
 import { studentLocationOptions, normalizeStudentLocation, clearLocationDescendants, locationQuery, buildingOptionLabel, floorOptionLabel, type LocationLevel } from '@/utils/resource-filters'
@@ -25,6 +30,7 @@ const dict=ref<Dictionaries>({campuses:[],buildings:[],floors:[],departments:[]}
 const dates=ref<string[]>([]),catalogue=ref<Room[]>([]),detail=ref<Room|null>(null),results=ref<RoomAvailability[]>([]),map=ref<SeatMap|null>(null)
 const loading=ref(false),error=ref(''),message=ref(''),searched=ref(false),selected=ref<SeatAvailability|null>(null)
 const startHours=ref<number[]>([]),endHours=ref<number[]>([]),maxSingleHours=ref(4)
+const timeOptionsReady=ref(false)
 const filters=reactive({campusId:'',buildingId:'',floorId:'',roomId:'',date:'',start:null as number|null,end:null as number|null,power:''})
 const pending=ref<{key:string;input:CreateReservation}|null>(null),busy=ref(false),uncertain=ref(false),confirming=ref(false)
 const locked=computed(()=>busy.value || uncertain.value || confirming.value)
@@ -39,29 +45,44 @@ const rows=computed(()=>{
   for(const seat of map.value?.seats || []) {const group=groups.get(seat.rowNo)||[];group.push(seat);groups.set(seat.rowNo,group)}
   return [...groups.entries()].sort((a,b)=>a[0]-b[0])
 })
-const nextStudy=ref<import('@/types/reservation').Reservation|null>(null)
+const nextStudy=ref<import('@/types/reservation').Reservation|null>()
+const confirmTrigger=ref<HTMLButtonElement|null>(null)
+const bookingSummary=ref<HTMLElement|null>(null)
 let generation=0,carriedSeatApplied=false
-async function loadNextStudy(){const first=await reservations({scope:'UPCOMING',pageNo:1,pageSize:1});nextStudy.value=first.total>1?(await reservations({scope:'UPCOMING',pageNo:first.total,pageSize:1})).items[0]||null:first.items[0]||null}
+let displayedScope: string | null = null
+async function loadNextStudy(current:number){
+  const first=await reservations({scope:'UPCOMING',pageNo:1,pageSize:1})
+  if(current!==generation)return
+  const page=first.total>1?await reservations({scope:'UPCOMING',pageNo:first.total,pageSize:1}):first
+  if(current===generation)nextStudy.value=page.total===0?null:page.items[0]
+}
 function dateLabel(date:string){return `${Number(date.slice(5,7))}月${Number(date.slice(8,10))}日`}
 function resetFilters(){Object.assign(filters,{campusId:'',buildingId:'',floorId:'',roomId:'',power:''});void changed()}
 function chooseId(id:string){const value=map.value?.seats.find(s=>s.id===id);if(value)void choose(value)}
 function endTime(value:string){return hourLabel((new Date(value).getUTCHours()+8)%24||24)}
 function locationParams() {return {...locationQuery(filters),studyRoomId:filters.roomId||undefined}}
-function interval() {return filters.start!==null && filters.end!==null && filters.date?{usageDate:filters.date,startAt:hourInstant(filters.date,filters.start),endAt:hourInstant(filters.date,filters.end),hasPower:power.value}:null}
+function interval() {
+  const {date,start,end}=filters
+  if(start===null || end===null || !dates.value.includes(date) || !startHours.value.includes(start) || !endHours.value.includes(end))return null
+  return {usageDate:date,startAt:hourInstant(date,start),endAt:hourInstant(date,end),hasPower:power.value}
+}
 function clearResult() {selected.value=null;map.value=null;results.value=[];searched.value=false;message.value='';confirming.value=false}
+function scopeKey() {
+  return JSON.stringify([session.identity?.accountId,session.identity?.departmentId,session.identity?.qualificationStatus,route.params.id,
+    filters.date,locationParams(),filters.power,filters.start,filters.end,selected.value?.id,
+    (detail.value?[detail.value]:candidates.value).map(room=>[room.id,room.resourceStatus,room.maintenanceBlocked])])
+}
 async function options(current:number) {
-  const scope=detail.value?[detail.value]:candidates.value.filter(r=>!filters.roomId||r.id===filters.roomId)
-  if(!filters.date||!scope.length) {startHours.value=[];endHours.value=[];filters.start=null;filters.end=null;return}
-  const args={usageDate:filters.date,hasPower:power.value,seatId:selected.value?.id}
-  let values=await Promise.all(scope.map(r=>timeOptions(r.id,args)))
+  if(!filters.date||(!detail.value&&!candidates.value.length)) {startHours.value=[];endHours.value=[];filters.start=null;filters.end=null;timeOptionsReady.value=true;return}
+  const args={usageDate:filters.date,hasPower:power.value},room=detail.value,seatId=selected.value?.id,scope=locationParams()
+  const selection=await readTimeSelection(startHour=>room
+    ?timeOptions(room.id,{...args,seatId,startHour})
+    :roomTimeOptions({...args,...scope,startHour}),filters.start,filters.end)
   if(current!==generation)return
-  if(values[0])maxSingleHours.value=values[0].maxSingleHours
-  startHours.value=[...new Set(values.flatMap(v=>v.startHours))].sort((a,b)=>a-b)
-  if(filters.start===null || !startHours.value.includes(filters.start))filters.start=startHours.value[0]??null
-  if(filters.start!==null) values=await Promise.all(scope.map(r=>timeOptions(r.id,{...args,startHour:filters.start!})))
-  if(current!==generation)return
-  endHours.value=[...new Set(values.flatMap(v=>v.endHours))].sort((a,b)=>a-b)
-  if(filters.end===null || !endHours.value.includes(filters.end))filters.end=endHours.value[0]??null
+  maxSingleHours.value=selection.maxSingleHours
+  startHours.value=selection.startHours;endHours.value=selection.endHours
+  filters.start=selection.start;filters.end=selection.end
+  timeOptionsReady.value=true
 }
 async function reloadResults(current:number) {
   const params=interval();if(!params) {map.value=null;results.value=[];return}
@@ -84,10 +105,10 @@ async function reloadResults(current:number) {
 async function load(silent=false) {
   if(locked.value)return
   const current=++generation
-  if(!silent)loading.value=true
+  if(!silent){loading.value=true;timeOptionsReady.value=false}
   error.value=''
   try {
-    if(!ready.value) {dict.value=await dictionaries();ready.value=true}
+    if(!ready.value) {const result=await dictionaries();if(current!==generation)return;dict.value=result;ready.value=true}
     const cal=await calendar();if(current!==generation)return
     dates.value=cal.availableDates;maxSingleHours.value=cal.maxSingleHours
     if(!dates.value.includes(filters.date)) {filters.date=dates.value[0]||'';clearResult()}
@@ -95,20 +116,35 @@ async function load(silent=false) {
     if(roomId) {const result=await studentRoom(roomId);if(current!==generation)return;detail.value=result}
     else {const result=await studentRooms({});if(current!==generation)return;detail.value=null;catalogue.value=result;normalizeStudentLocation(dict.value,result,filters)}
     if(current!==generation)return
+    if(silent && !roomId && displayedScope!==scopeKey()){clearResult();startHours.value=[];endHours.value=[];timeOptionsReady.value=false}
     const priorStart=filters.start,priorEnd=filters.end
     await options(current)
     if(current!==generation)return
     if(selected.value && (priorStart!==filters.start || priorEnd!==filters.end)) {selected.value=null;await options(current);if(current!==generation)return}
     if(interval()) {await reloadResults(current);if(current===generation)searched.value=true}
     else if(current===generation) {map.value=null;results.value=[];selected.value=null;searched.value=false}
-    if(!detail.value)await loadNextStudy()
-  } catch(failure) {if(current===generation){error.value=feedback(failure);map.value=null;results.value=[];selected.value=null;startHours.value=[];endHours.value=[];filters.start=null;filters.end=null}}
+    if(current!==generation)return
+    displayedScope=scopeKey()
+    if(!detail.value)await loadNextStudy(current)
+  } catch(failure) {
+    if(current!==generation)return
+    const transient=failure instanceof ApiError && (failure.status===null || failure.status>=500)
+    if(!transient || !nextStudy.value)nextStudy.value=undefined
+    if(silent && transient && displayedScope===scopeKey()) {
+      error.value='刷新失败，暂时显示上次查询结果。'+feedback(failure)
+    } else {
+      clearResult();displayedScope=null;startHours.value=[];endHours.value=[];filters.start=null;filters.end=null
+      timeOptionsReady.value=false
+      if(!transient){detail.value=null;catalogue.value=[]}
+      error.value=feedback(failure)
+    }
+  }
   finally {if(current===generation)loading.value=false}
 }
 async function changed(level?:LocationLevel) {
   if(locked.value)return
   if(level)clearLocationDescendants(filters,level)
-  clearResult();await load()
+  clearResult();startHours.value=[];endHours.value=[];await load()
 }
 async function search() {
   if(locked.value||loading.value)return
@@ -117,39 +153,404 @@ async function search() {
 async function choose(seat:SeatAvailability) {
   if(seat.availability!=='FREE'||locked.value||loading.value)return
   selected.value=seat;error.value='';loading.value=true;const current=++generation
-  try {await options(current)} catch(failure){if(current===generation){error.value=feedback(failure);selected.value=null}} finally {if(current===generation)loading.value=false}
+  const previousStart=filters.start,previousEnd=filters.end
+  try {
+    await options(current)
+    if(current!==generation)return
+    if(previousStart!==filters.start || previousEnd!==filters.end)await reloadResults(current)
+    if(current===generation){if(!interval())selected.value=null;displayedScope=scopeKey()}
+  } catch(failure) {
+    if(current===generation){error.value=feedback(failure);selected.value=null;map.value=null;displayedScope=null}
+  } finally {if(current===generation)loading.value=false}
 }
 function confirm() {
-  const params=interval();if(!selected.value||!params||locked.value)return
+  const params=interval();if(!selected.value||!params||loading.value||locked.value)return
+  // An earlier background refresh must not change a booking awaiting confirmation or replay.
+  generation++
   pending.value={key:crypto.randomUUID(),input:{seatId:selected.value.id,usageDate:params.usageDate,startAt:params.startAt,endAt:params.endAt}}
   confirming.value=true;error.value=''
 }
+function cancelConfirmation() {
+  if(busy.value || uncertain.value)return
+  confirming.value=false
+  pending.value=null
+}
+function restoreBookingFocus() {
+  if(confirmTrigger.value && !confirmTrigger.value.disabled)confirmTrigger.value.focus()
+  else bookingSummary.value?.focus()
+}
 async function submit() {
   if(!pending.value||busy.value)return
+  const submitting=pending.value
   busy.value=true;error.value=''
   try {
-    const result=await createReservation(pending.value.key,pending.value.input)
-    uncertain.value=false;pending.value=null;confirming.value=false;selected.value=null
+    const result=await createReservation(submitting.key,submitting.input)
+    if(pending.value!==submitting)return
+    uncertain.value=false;pending.value=null;confirming.value=false;selected.value=null;busy.value=false
     message.value=''
     const notice=reservationCreationNotice(result)
     showReservationNotice(notice.title,notice.message,notice.type)
-    busy.value=false;await load(true)
-  } catch(failure) {uncertain.value=isUncertain(failure);error.value=feedback(failure)+(uncertain.value?'；请使用「核对本次提交」重试，保留原座位和时段。':'');if(!uncertain.value){confirming.value=false;pending.value=null}}
-  finally {busy.value=false}
+    await load(true)
+  } catch(failure) {
+    if(pending.value!==submitting)return
+    busy.value=false;uncertain.value=isUncertain(failure);error.value=feedback(failure)+(uncertain.value?'；请使用「核对本次提交」重试，保留原座位和时段。':'')
+    if(!uncertain.value){confirming.value=false;pending.value=null}
+  }
 }
-watch(()=>route.params.id,()=>{generation++;carriedSeatApplied=false;clearResult();detail.value=null;filters.start=null;filters.end=null;filters.roomId='';filters.date=typeof route.query.date==='string'?route.query.date:'';if(typeof route.query.start==='string')filters.start=Number(route.query.start);if(typeof route.query.end==='string')filters.end=Number(route.query.end);void load()},{immediate:true})
+watch([()=>route.params.id,()=>session.token,()=>session.identity?.accountId,()=>session.identity?.departmentId,()=>session.identity?.qualificationStatus],()=>{
+  generation++;carriedSeatApplied=false;displayedScope=null;clearResult();detail.value=null;catalogue.value=[];nextStudy.value=undefined;timeOptionsReady.value=false
+  pending.value=null;uncertain.value=false;busy.value=false;error.value=''
+  startHours.value=[];endHours.value=[];filters.start=null;filters.end=null;filters.roomId='';loading.value=false
+  filters.date=typeof route.query.date==='string'?route.query.date:''
+  if(typeof route.query.start==='string')filters.start=Number(route.query.start)
+  if(typeof route.query.end==='string')filters.end=Number(route.query.end)
+  if(session.isAuthenticated)void load()
+},{immediate:true,flush:'sync'})
+onScopeDispose(()=>{generation++;pending.value=null})
 useVisiblePolling(async()=>{if(!loading.value)await load(true)})
 </script>
 
 <template>
-  <main :class="detail?'page-container room-detail-page':'explore-editorial'">
-    <section v-if="!route.params.id" class="hero"><div class="hero-copy"><div class="eyebrow"><span class="tiny-line"/>FUDAN STUDY SPACES</div><h1>让专注，<br/>有一席之地<span>。</span></h1><p>在书页与时光之间，找到属于你的安静角落。<br/>提前预约，从容开启每一段自习。</p><div class="hero-meta"><span><UiIcon name="seat"/>选一席，静心学</span><i/><span><UiIcon name="sun"/>每日 08:00 开放新预约</span></div></div><div class="hero-visual"><LibraryArtwork/><div class="hero-stamp">笃学 · 致远<span>STAY CURIOUS, STAY FOCUSED</span></div><span class="art-caption">一席静好，一寸光阴。</span></div></section>
-    <div v-else class="breadcrumb"><RouterLink to="/student/rooms">探索自习空间</RouterLink><UiIcon name="chevron"/><span>{{detail?roomDisplayName(detail):'查找空间'}}</span></div>
-    <div v-if="detail" class="button-row"><RepairCreateDialog :room-id="detail.id" :room-name="roomDisplayName(detail)" /><RouterLink to="/student/repairs" class="btn ghost">我的报修</RouterLink></div>
-    <section :class="{'search-section':!route.params.id}"><form class="filter-panel" @submit.prevent="search"><div class="date-tabs" role="group" aria-label="预约日期"><button v-for="(date,index) in dates" :key="date" type="button" :class="{selected:filters.date===date}" :disabled="loading||locked" @click="filters.date=date;changed()"><span>{{['今天','明天','后天'][index]}}</span><strong>{{dateLabel(date)}}</strong></button></div><div v-if="!route.params.id" class="location-filters" role="group" aria-label="空间位置筛选"><label><span>校区</span><select v-model="filters.campusId" :disabled="loading||locked||!campuses.length" @change="changed('campus')"><option value="">全部校区</option><option v-for="item in campuses" :key="item.id" :value="item.id">{{item.name}}</option></select></label><label><span>楼宇</span><select v-model="filters.buildingId" aria-label="楼宇" :disabled="loading||locked||!buildings.length" @change="changed('building')"><option value="">{{buildings.length?'全部楼宇':'暂无匹配楼宇'}}</option><option v-for="item in buildings" :key="item.id" :value="item.id">{{buildingOptionLabel(dict,item,filters.campusId)}}</option></select></label><label><span>楼层</span><select v-model="filters.floorId" aria-label="楼层" :disabled="loading||locked||!floors.length" @change="changed('floor')"><option value="">{{floors.length?'全部楼层':'暂无匹配楼层'}}</option><option v-for="item in floors" :key="item.id" :value="item.id">{{floorOptionLabel(dict,item,filters)}}</option></select></label><label class="search-field"><span>自习室</span><select v-model="filters.roomId" aria-label="自习室名称" :disabled="loading||locked||!candidates.length" @change="changed()"><option value="">{{candidates.length?'全部自习室':'暂无匹配空间'}}</option><option v-for="room in candidates" :key="room.id" :value="room.id">{{roomDisplayName(room)}}</option></select></label></div><div class="filter-fields"><label><span>开始时间</span><select v-model="filters.start" :disabled="loading||locked" @change="changed()"><option v-if="!startHours.length" :value="null">无可预约时段</option><option v-for="hour in startHours" :key="hour" :value="hour">{{hourLabel(hour)}}</option></select></label><span class="filter-dash">—</span><label><span>结束时间</span><select v-model="filters.end" :disabled="loading||locked" @change="changed()"><option v-if="!endHours.length" :value="null">无可预约时段</option><option v-for="hour in endHours" :key="hour" :value="hour">{{hourLabel(hour)}}</option></select></label><button class="btn primary search-submit" :disabled="loading||locked||!interval()"><UiIcon name="search"/>查找座位</button></div><p class="time-range-note" role="status">{{endHours.length?`当前最晚可选 ${hourLabel(endHours[endHours.length-1]!)}，不跨越不可预约时段。`:'当前条件下无可预约时段，请调整日期或空间。'}}</p><div class="filter-extra"><label class="check"><UiIcon name="plug"/><select v-model="filters.power" aria-label="插座筛选" :disabled="loading||locked" @change="changed()"><option value="">全部插座条件</option><option value="true">有插座</option><option value="false">无插座</option></select></label><template v-if="!route.params.id"><button type="button" class="text-btn" :disabled="loading||locked" @click="resetFilters">重置条件</button></template><span class="filter-note"><UiIcon name="info"/>仅展示你有使用资格的空间</span></div></form></section>
-    <p v-if="session.identity?.mustChangePassword" class="notice">请先<RouterLink to="/account/password">修改初始或重置密码</RouterLink>，再新增预约。已有预约仍可查询和履行。</p><p v-if="loading" role="status" class="muted loading-line">正在查询…</p><p v-if="error" role="alert" class="form-error">{{error}}</p><p v-if="message" role="status" class="form-success">{{message}} <RouterLink to="/student/reservations">查看我的预约 →</RouterLink></p>
-    <template v-if="!route.params.id"><div class="upcoming" :class="{'no-booking':!nextStudy}"><div class="upcoming-icon"><UiIcon :name="nextStudy?'calendar':'book'"/></div><div v-if="nextStudy"><small>你的下一场自习</small><strong>{{nextStudy.roomName}} <span>{{nextStudy.seatCode}} 座</span></strong><span>{{beijingTime(nextStudy.startAt)}}—{{endTime(nextStudy.endAt)}} · {{nextStudy.signedAt?'已签到':'开始前 15 分钟可签到'}}</span></div><div v-else><strong>为下一段专注，留一个位置</strong><span>选好时间，找到属于你的自习空间。</span></div><RouterLink to="/student/reservations" class="text-link">查看预约<UiIcon name="arrow"/></RouterLink></div><section class="spaces-section"><div class="section-heading"><div><span class="eyebrow">FIND YOUR FOCUS</span><h2>寻找一处，安心自习</h2></div><span>{{results.length}} 处匹配空间 <i class="dot"/>{{filters.date}} · {{filters.start!==null?hourLabel(filters.start):'—'}}—{{filters.end!==null?hourLabel(filters.end):'—'}}</span></div><div class="room-grid"><article v-for="item in results" :key="item.room.id" class="room-card"><div class="room-cover" :class="roomTheme(item.room)"><LibraryArtwork/><span class="room-type">{{item.room.roomType==='PUBLIC'?'公共自习室':'本院系专属（含实验室）'}}</span><span class="room-floor">{{item.room.floorLabel||'院系'}}</span></div><div class="room-card-body"><div class="room-card-top"><span class="room-location"><UiIcon name="pin"/>{{[item.room.campusName,item.room.buildingName,item.room.floorLabel].filter(Boolean).join(' · ')}}</span><span class="badge" :class="effectiveRoomStatus(item.room)==='ENABLED'?'green':'muted'">{{roomAvailabilityLabel(item.room)}}</span></div><h3>{{roomDisplayName(item.room)}}</h3><p class="room-subtitle">{{item.room.locationDescription}}</p><div class="room-features"><span><UiIcon name="clock"/>{{hourLabel(item.room.openHour)}}—{{hourLabel(item.room.closeHour)}}</span><span><UiIcon name="plug"/>可筛选插座座位</span></div><div class="room-card-bottom"><span><strong>{{item.freeSeatCount}}</strong><small> / {{item.seatCount}} 席可预约</small></span><RouterLink class="btn soft" :to="{path:`/student/rooms/${item.room.id}`,query:{date:filters.date,start:filters.start,end:filters.end}}">选择座位<UiIcon name="arrow"/></RouterLink></div></div></article></div><div v-if="!loading&&!results.length&&!error" class="empty"><UiIcon name="book"/><h3>没有匹配的自习室</h3><p>试试调整日期、校区或搜索条件。</p><button class="btn soft" @click="resetFilters">重置筛选</button></div></section><div class="rule-strip"><span><UiIcon name="clock"/>各空间独立设置开放时间</span><span><UiIcon name="seat"/>单笔最多 {{maxSingleHours}} 小时</span><span><UiIcon name="calendar"/>可预约含当天共 3 天</span><span><UiIcon name="shield"/>到场签到，珍惜每一席</span></div></template>
-    <div v-else-if="map" class="seat-workbench"><section class="seat-map-panel"><div class="seat-panel-heading"><div><span class="eyebrow">CHOOSE YOUR SEAT</span><h2>{{roomDisplayName(map.room)}}</h2><p><UiIcon name="pin"/>{{roomLocation(map.room)}}</p></div><span class="badge green">{{map.seats.filter(s=>s.availability==='FREE').length}} 席可约</span></div><SeatMapCanvas :seats="map.seats" :selected-id="selected?.id" :busy="locked||loading" @select="chooseId"/></section><aside class="booking-summary"><div class="eyebrow">YOUR RESERVATION</div><h3>预约确认</h3><div class="selected-seat-display"><UiIcon name="seat"/><strong>{{selected?.seatCode||'—'}}</strong><span>{{selected?'已选择座位':'请在左侧选择座位'}}</span><button v-if="selected" class="text-btn" :disabled="locked" @click="selected=null;load()">重新选座</button></div><dl><div><dt>预约日期</dt><dd>{{filters.date}}</dd></div><div><dt>自习时段</dt><dd>{{filters.start!==null?hourLabel(filters.start):'—'}}—{{filters.end!==null?hourLabel(filters.end):'—'}}</dd></div><div><dt>本次时长</dt><dd>{{filters.start!==null&&filters.end!==null?`${filters.end-filters.start} 小时`:'—'}}</dd></div><div><dt>插座配置</dt><dd>{{selected?(selected.hasPower?'有插座':'无插座'):'待选择'}}</dd></div></dl><p class="form-help">单笔最多 {{maxSingleHours}} 小时，同一时段只能预约一个位置。结束时间以当前可选时段为准。</p><button class="btn primary full" :disabled="!selected||locked||loading||!!session.identity?.mustChangePassword" @click="confirm">确认预约<UiIcon name="arrow"/></button><p class="summary-note">开始前 15 分钟可签到<br/>开始后 15 分钟未签到将记违约</p></aside></div>
-    <section v-if="confirming" class="booking-confirm-overlay" role="dialog" aria-label="确认预约"><div class="booking-confirm-box"><h3>确认预约</h3><p>{{detail?roomDisplayName(detail):''}} · {{selected?.seatCode}}</p><p>{{filters.date}} {{hourLabel(filters.start!)}}—{{hourLabel(filters.end!)}}</p><p v-if="error" class="form-error">{{error}}</p><div class="button-row"><button class="btn primary" :disabled="busy" @click="submit">{{busy?'正在提交…':uncertain?'核对本次提交':'确认预约'}}</button><button v-if="!uncertain" class="btn ghost" :disabled="busy" @click="confirming=false;pending=null">取消</button></div></div></section><div v-if="route.params.id" class="quiet-note"><UiIcon name="book"/>留一席给专注，也留一份安静给身边的人。</div>
+  <main class="study-spaces" :class="route.params.id ? 'page-container room-detail-page' : 'explore-editorial'">
+    <header v-if="!route.params.id" class="study-banner">
+      <div class="study-banner-copy">
+        <h1>探索自习空间</h1>
+        <p><UiIcon name="clock"/>每日 08:00 开放第三天预约</p>
+      </div>
+      <div class="study-banner-art" aria-hidden="true"><LibraryArtwork/></div>
+    </header>
+    <template v-else>
+      <nav class="breadcrumb" aria-label="当前位置">
+        <RouterLink to="/student/rooms">探索自习空间</RouterLink><UiIcon name="chevron"/><span>空间详情</span>
+      </nav>
+      <div v-if="detail" class="detail-heading">
+        <div><h1>{{ roomDisplayName(detail) }}</h1><p>{{ roomLocation(detail) }}</p></div>
+        <div class="button-row">
+          <RepairCreateDialog :room-id="detail.id" :room-name="roomDisplayName(detail)"/>
+          <RouterLink to="/student/repairs" class="btn ghost">我的报修</RouterLink>
+        </div>
+      </div>
+    </template>
+
+    <section aria-label="预约条件">
+      <form class="filter-panel study-filter" @submit.prevent="search">
+        <div class="study-filter-head">
+          <h2><UiIcon name="calendar"/>预约日期</h2>
+          <div class="date-tabs" role="group" aria-label="预约日期">
+            <button v-for="(date,index) in dates" :key="date" type="button" :class="{selected:filters.date===date}"
+              :aria-pressed="filters.date===date" :disabled="loading||locked" @click="filters.date=date;changed()">
+              <span>{{ ['今天','明天','后天'][index] }}</span><strong>{{ dateLabel(date) }}</strong>
+            </button>
+          </div>
+        </div>
+        <div v-if="!route.params.id" class="location-filters" role="group" aria-label="空间位置筛选">
+          <label><span>校区</span>
+            <select v-model="filters.campusId" :disabled="loading||locked||!campuses.length" @change="changed('campus')">
+              <option value="">全部校区</option><option v-for="item in campuses" :key="item.id" :value="item.id">{{ item.name }}</option>
+            </select>
+          </label>
+          <label><span>楼宇</span>
+            <select v-model="filters.buildingId" aria-label="楼宇" :disabled="loading||locked||!buildings.length" @change="changed('building')">
+              <option value="">{{ buildings.length?'全部楼宇':'暂无匹配楼宇' }}</option><option v-for="item in buildings" :key="item.id" :value="item.id">{{ buildingOptionLabel(dict,item,filters.campusId) }}</option>
+            </select>
+          </label>
+          <label><span>楼层</span>
+            <select v-model="filters.floorId" aria-label="楼层" :disabled="loading||locked||!floors.length" @change="changed('floor')">
+              <option value="">{{ floors.length?'全部楼层':'暂无匹配楼层' }}</option><option v-for="item in floors" :key="item.id" :value="item.id">{{ floorOptionLabel(dict,item,filters) }}</option>
+            </select>
+          </label>
+          <label><span>自习室</span>
+            <select v-model="filters.roomId" aria-label="自习室名称" :disabled="loading||locked||!candidates.length" @change="changed()">
+              <option value="">{{ candidates.length?'全部自习室':'暂无匹配空间' }}</option><option v-for="room in candidates" :key="room.id" :value="room.id">{{ roomDisplayName(room) }}</option>
+            </select>
+          </label>
+        </div>
+        <div class="study-time-fields">
+          <label><span>开始时间</span>
+            <select v-model="filters.start" :disabled="loading||locked" @change="changed()">
+              <option v-if="!startHours.length" :value="null">{{ timeOptionsReady?'无可预约时段':'时段待查询' }}</option><option v-for="hour in startHours" :key="hour" :value="hour">{{ hourLabel(hour) }}</option>
+            </select>
+          </label>
+          <label><span>结束时间</span>
+            <select v-model="filters.end" :disabled="loading||locked" @change="changed()">
+              <option v-if="!endHours.length" :value="null">{{ timeOptionsReady?'无可预约时段':'时段待查询' }}</option><option v-for="hour in endHours" :key="hour" :value="hour">{{ hourLabel(hour) }}</option>
+            </select>
+          </label>
+          <label><span>插座</span>
+            <select v-model="filters.power" aria-label="插座筛选" :disabled="loading||locked" @change="changed()">
+              <option value="">全部插座条件</option><option value="true">有插座</option><option value="false">无插座</option>
+            </select>
+          </label>
+          <button class="btn primary search-submit" :disabled="loading||locked||!interval()"><UiIcon name="search"/>查找座位</button>
+        </div>
+        <div class="study-filter-foot">
+          <p class="time-range-note" role="status">
+            <template v-if="endHours.length">最晚可选至 {{ hourLabel(endHours[endHours.length-1]!) }}，单笔最多 {{ maxSingleHours }} 小时。</template>
+            <template v-else-if="timeOptionsReady">当前条件下无可预约时段，请调整日期或空间。</template>
+            <template v-else>时段待查询。</template>
+          </p>
+          <button v-if="!route.params.id" type="button" class="text-btn" :disabled="loading||locked" @click="resetFilters">重置条件</button>
+        </div>
+      </form>
+    </section>
+    <p v-if="session.identity?.mustChangePassword" class="notice">请先<RouterLink to="/account/password">修改初始或重置密码</RouterLink>，再新增预约。已有预约仍可查询和履行。</p>
+    <p v-if="loading" role="status" class="muted loading-line">正在查询…</p>
+    <p v-if="error" role="alert" class="form-error">{{ error }}</p>
+    <p v-if="message" role="status" class="form-success">{{ message }} <RouterLink to="/student/reservations">查看我的预约</RouterLink></p>
+
+    <template v-if="!route.params.id">
+      <div class="upcoming study-upcoming" :class="{'no-booking':!nextStudy}">
+        <div class="upcoming-icon"><UiIcon name="calendar"/></div>
+        <div v-if="nextStudy"><small>下一场自习</small><strong>{{ nextStudy.roomName }} <span>{{ nextStudy.seatCode }} 座</span></strong>
+          <span>{{ beijingTime(nextStudy.startAt) }}—{{ endTime(nextStudy.endAt) }} · {{ nextStudy.signedAt?'已签到':'开始前 15 分钟可签到' }}</span>
+        </div>
+        <div v-else><strong>{{ nextStudy===null?'暂无待履行预约':'下一场自习' }}</strong></div>
+        <RouterLink to="/student/reservations" class="text-link">查看预约<UiIcon name="arrow"/></RouterLink>
+      </div>
+
+      <section class="spaces-section" aria-labelledby="room-results-title">
+        <div class="section-heading study-results-head">
+          <div><h2 id="room-results-title">匹配空间</h2><span>{{ results.length }} 间</span></div>
+          <span v-if="filters.date">{{ filters.date }}<template v-if="filters.start!==null && filters.end!==null">　{{ hourLabel(filters.start) }}—{{ hourLabel(filters.end) }}</template></span>
+        </div>
+        <div class="room-grid">
+          <article v-for="item in results" :key="item.room.id" class="room-card space-record" :class="roomTheme(item.room)">
+            <div class="record-band">
+              <span><UiIcon :name="item.room.roomType==='PUBLIC'?'book':'people'"/>{{ item.room.roomType==='PUBLIC'?'公共自习室':'本院系专属（含实验室）' }}</span>
+              <span class="record-status" :class="{enabled:effectiveRoomStatus(item.room)==='ENABLED'}">{{ roomAvailabilityLabel(item.room) }}</span>
+            </div>
+            <div class="room-card-body">
+              <h3>{{ roomDisplayName(item.room) }}</h3>
+              <p v-if="item.room.campusName||item.room.buildingName" class="record-location"><UiIcon name="pin"/>{{ [item.room.campusName,item.room.buildingName].filter(Boolean).join(' · ') }}</p>
+              <p v-if="item.room.locationDescription" class="record-description">{{ item.room.locationDescription }}</p>
+              <p class="record-hours"><UiIcon name="clock"/>开放时间 {{ hourLabel(item.room.openHour) }}—{{ hourLabel(item.room.closeHour) }}</p>
+              <div class="room-card-bottom">
+                <div class="record-count"><span>可预约座位</span><div><strong>{{ item.freeSeatCount }}</strong><small> / {{ item.seatCount }} 席</small></div></div>
+                <RouterLink class="btn soft" :to="{path:`/student/rooms/${item.room.id}`,query:{date:filters.date,start:filters.start,end:filters.end}}">选择座位<UiIcon name="arrow"/></RouterLink>
+              </div>
+            </div>
+          </article>
+        </div>
+        <div v-if="!loading&&!results.length&&!error" class="empty study-empty">
+          <UiIcon name="search"/><h3>没有匹配的自习室</h3><p>仅展示你有使用资格的空间，试试其他日期或筛选条件。</p>
+          <button class="btn soft" @click="resetFilters">重置筛选</button>
+        </div>
+      </section>
+    </template>
+
+    <div v-else-if="map" class="seat-workbench">
+      <section class="seat-map-panel">
+        <div class="seat-panel-heading"><h2>座位图</h2><span class="badge green">{{ map.seats.filter(s=>s.availability==='FREE').length }} 席可约</span></div>
+        <SeatMapCanvas :seats="map.seats" :selected-id="selected?.id" :busy="locked||loading" @select="chooseId"/>
+      </section>
+      <aside ref="bookingSummary" class="booking-summary" tabindex="-1" aria-label="预约确认">
+        <h2>预约确认</h2>
+        <div class="selected-seat-display"><UiIcon name="seat"/><strong>{{ selected?.seatCode||'待选座' }}</strong><span>{{ selected?'已选择座位':'请在座位图中选座' }}</span><button v-if="selected" class="text-btn" :disabled="locked" @click="selected=null;load()">重新选座</button></div>
+        <dl>
+          <div><dt>预约日期</dt><dd>{{ filters.date }}</dd></div>
+          <div><dt>自习时段</dt><dd>{{ filters.start!==null?hourLabel(filters.start):'—' }}—{{ filters.end!==null?hourLabel(filters.end):'—' }}</dd></div>
+          <div><dt>本次时长</dt><dd>{{ filters.start!==null&&filters.end!==null?`${filters.end-filters.start} 小时`:'—' }}</dd></div>
+          <div><dt>插座配置</dt><dd>{{ selected?(selected.hasPower?'有插座':'无插座'):'待选择' }}</dd></div>
+        </dl>
+        <p class="form-help">单笔最多 {{ maxSingleHours }} 小时，同一时段只能预约一个位置。</p>
+        <button ref="confirmTrigger" class="btn primary full" :disabled="!selected||locked||loading||!!session.identity?.mustChangePassword" @click="confirm">确认预约<UiIcon name="arrow"/></button>
+        <p class="summary-note">开始前 15 分钟可签到<br/>开始后 15 分钟未签到将记违约</p>
+      </aside>
+    </div>
+    <ElDialog :model-value="confirming" title="确认预约" width="min(470px,94vw)" modal-class="booking-confirm-overlay"
+      append-to-body align-center destroy-on-close :show-close="false" :close-on-click-modal="false"
+      :close-on-press-escape="!busy&&!uncertain" :before-close="cancelConfirmation" @closed="restoreBookingFocus">
+      <div v-if="pending" class="booking-confirm-box">
+        <p>{{ detail?roomDisplayName(detail):'' }} · {{ selected?.seatCode }}</p>
+        <p>{{ filters.date }}　{{ hourLabel(filters.start!) }}—{{ hourLabel(filters.end!) }}</p>
+        <p v-if="error" role="alert" class="form-error">{{ error }}</p>
+      </div>
+      <template #footer>
+        <ElButton v-if="!uncertain" class="btn ghost" :disabled="busy" @click="cancelConfirmation">取消</ElButton>
+        <ElButton type="primary" class="btn primary" :disabled="busy" @click="submit">{{ busy?'正在提交…':uncertain?'核对本次提交':'确认预约' }}</ElButton>
+      </template>
+    </ElDialog>
   </main>
 </template>
+
+<style scoped>
+.study-spaces {
+  --study-ink: #123351;
+  --study-blue: #155784;
+  --study-muted: #516778;
+  --study-line: #d4dfe5;
+  --study-serif: "Songti SC", "STSong", "SimSun", serif;
+  color: #263849;
+}
+.study-spaces.explore-editorial, .study-spaces.room-detail-page {
+  width: min(1180px, calc(100% - clamp(32px, 8vw, 112px)));
+  max-width: none;
+  margin: 0 auto;
+  padding: 24px 0 clamp(48px, 7vw, 96px);
+}
+.study-banner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(160px, 37%);
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+  min-height: 150px;
+  background: #e2edf3;
+  border-radius: 14px 14px 0 0;
+}
+.study-banner-copy { padding: 26px clamp(22px, 4vw, 56px); }
+.study-banner h1, .detail-heading h1 {
+  color: var(--study-ink);
+  font: 600 clamp(32px, 3.5vw, 52px)/1.22 var(--study-serif);
+  letter-spacing: .035em;
+  margin: 0;
+}
+.study-banner p, .detail-heading p, .record-location, .record-hours {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--study-muted);
+}
+.study-banner p { font-size: 14px; margin: 12px 0 0; }
+.study-banner-art { position: relative; height: 150px; align-self: end; color: #3f7393; overflow: hidden; }
+.study-banner-art :deep(.library-art) { width: 100%; height: 100%; display: block; }
+.study-spaces .study-filter {
+  margin: 0;
+  border: 1px solid var(--study-line);
+  border-radius: 0 0 14px 14px;
+  padding: 18px clamp(16px, 2.5vw, 32px) 14px;
+  box-shadow: none;
+}
+.study-filter-head { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 22px; margin-bottom: 17px; }
+.study-filter-head h2 { display: flex; align-items: center; gap: 7px; font-size: 16px; font-weight: 600; color: var(--study-ink); margin: 0; }
+.study-spaces .date-tabs { margin: 0; gap: 5px; }
+.study-spaces .date-tabs button {
+  min-height: 40px;
+  gap: 7px;
+  padding: 6px 13px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: #eff4f6;
+  color: #475d70;
+}
+.study-spaces .date-tabs button.selected { background: var(--study-ink); border-color: var(--study-ink); color: #fff; }
+.study-spaces .date-tabs button strong { font-size: 14px; font-weight: 500; line-height: 1.4; }
+.study-filter .location-filters, .study-time-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.25fr);
+  gap: 10px 18px;
+}
+.study-filter .location-filters { margin: 0 0 12px; }
+.study-filter .location-filters label, .study-time-fields label { display: grid; min-width: 0; align-content: end; gap: 4px; }
+.study-filter label > span { color: #475f71; font-size: 13px; }
+.study-filter label select {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  min-height: 42px;
+  border: 1px solid #bacbd6;
+  border-radius: 6px;
+  background-color: #fff;
+  padding: 0 26px 0 11px;
+  font-size: 14px;
+  text-overflow: ellipsis;
+}
+.study-filter .search-submit { min-height: 42px; align-self: end; height: 42px; width: 100%; background: var(--study-blue); }
+.study-filter .search-submit:disabled { background: #e0e7eb; color: #556774; opacity: 1; }
+.study-filter-foot, .study-results-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.study-filter-foot { margin-top: 8px; }
+.study-filter-foot .time-range-note { margin: 0; color: #4f6677; font-size: 13px; }
+.study-filter-foot .text-btn { min-height: 32px; flex: 0 0 auto; font-size: 13px; }
+.study-spaces .study-upcoming {
+  margin: 14px 0 28px;
+  padding: 10px 15px;
+  border: none;
+  border-left: 3px solid #ac7746;
+  border-radius: 0;
+  background: #eef2f3;
+  box-shadow: none;
+}
+.study-upcoming .upcoming-icon { width: auto; height: auto; background: transparent; border: 0; color: var(--study-blue); }
+.study-upcoming strong, .study-upcoming div > span, .study-upcoming small { overflow-wrap: anywhere; }
+.study-upcoming .text-link { white-space: nowrap; color: var(--study-blue); }
+.study-spaces .study-results-head { margin: 0 0 14px; flex-wrap: wrap; }
+.study-results-head > div { display: flex; align-items: baseline; gap: 12px; }
+.study-results-head h2, .study-spaces .seat-panel-heading h2, .study-spaces .booking-summary h2 {
+  font: 600 25px/1.35 var(--study-serif);
+  color: var(--study-ink);
+  margin: 0;
+}
+.study-results-head > span, .study-results-head > div > span { color: var(--study-muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.study-spaces .room-grid { gap: 16px; grid-template-columns: repeat(3,minmax(0,1fr)); }
+.study-spaces .space-record {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--study-line);
+  border-radius: 9px;
+  background: white;
+  box-shadow: none;
+  animation: none;
+  transform: none;
+  --record-tint: #e9f1f6;
+  --record-ink: #275576;
+}
+.study-spaces .space-record.rust { --record-tint: #f4eee6; --record-ink: #734e2f; }
+.study-spaces .space-record.green { --record-tint: #e8f0ed; --record-ink: #356055; }
+.study-spaces .space-record.sand { --record-tint: #f2efe7; --record-ink: #655b3c; }
+.study-spaces .space-record:hover, .study-spaces .space-record:focus-within { border-color: #9aafbd; box-shadow: 0 4px 14px #16384f0b; transform: none; }
+.record-band { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 16px; color: var(--record-ink); background: var(--record-tint); }
+.record-band > span, .study-results-head > span { display: inline-flex; align-items: center; gap: 6px; }
+.record-band > span { font-size: 13px; }
+.record-band .record-status { flex: 0 0 auto; color: #425766; }
+.record-status::before { content: ''; height: 7px; width: 7px; border-radius: 50%; background: #697887; }
+.record-status.enabled::before { background: #267256; }
+.study-spaces .room-card-body { display: flex; flex: 1; flex-direction: column; min-width: 0; padding: 16px; }
+.study-spaces .room-card h3 { color: var(--study-ink); font-size: 20px; font-weight: 650; line-height: 1.4; margin: 0; overflow-wrap: anywhere; }
+.record-location, .record-description, .record-hours { margin: 7px 0 0; line-height: 1.55; font-size: 13px; overflow-wrap: anywhere; }
+.record-description { color: var(--study-muted); }
+.record-hours { margin-top: auto; padding: 12px 0; }
+.study-spaces .room-card-bottom { align-items: end; border-top: 1px solid #e0e8ec; }
+.record-count > span { color: var(--study-muted); font-size: 12px; }
+.study-spaces .record-count strong { color: var(--study-ink); font: 650 30px/1.1 var(--sans, sans-serif); font-variant-numeric: tabular-nums; }
+.study-spaces .record-count small { color: #53697a; font-size: 13px; }
+.study-spaces .room-card-bottom .btn { border-radius: 6px; min-height: 38px; color: var(--study-blue); background: #edf4f7; }
+.study-empty { border: 1px dashed #bdcdd7; color: var(--study-muted); border-radius: 9px; padding: 30px 18px; }
+.study-spaces .detail-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin: 12px 0 22px; }
+.detail-heading h1 { font-size: clamp(28px, 3vw, 40px); overflow-wrap: anywhere; }
+.detail-heading p { margin: 8px 0 0; font-size: 14px; }
+.room-detail-page .study-filter { border-radius: 10px; }
+.study-spaces .seat-workbench { margin-top: 20px; grid-template-columns: minmax(0,1fr) minmax(250px, 29%); }
+.study-spaces .seat-panel-heading { background: #ecf3f6; }
+.study-spaces .booking-summary { border-top: 4px solid var(--study-blue); }
+.study-spaces .booking-summary h2 { font-size: 22px; }
+.study-spaces :is(button,select,a):focus-visible { outline: 3px solid #3679ad; outline-offset: 2px; }
+@media (max-width: 900px) {
+  .study-spaces .room-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .study-spaces .seat-workbench { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 680px) {
+  .study-spaces.explore-editorial, .study-spaces.room-detail-page { width: calc(100% - 28px); padding-top: 14px; }
+  .study-banner { min-height: 104px; grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); }
+  .study-banner-copy { padding: 15px 0 15px 16px; }
+  .study-banner h1 { font-size: clamp(24px,6.1vw,34px); letter-spacing: 0; }
+  .study-banner p { font-size: 12px; gap: 4px; margin-top: 7px; }
+  .study-banner-art { height: 95px; }
+  .study-spaces .study-filter { padding: 14px 12px 10px; }
+  .study-filter-head { display: grid; gap: 7px; margin-bottom: 13px; }
+  .study-filter-head h2 { font-size: 14px; }
+  .study-spaces .date-tabs { display: grid; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); }
+  .study-spaces .date-tabs button { flex-direction: column; justify-content: center; gap: 1px; padding: 4px 2px; }
+  .study-filter .location-filters, .study-time-fields { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px 12px; }
+  .study-filter .location-filters { margin-bottom: 9px; }
+  .study-filter-foot .time-range-note { line-height: 1.5; }
+  .study-spaces .study-upcoming { padding: 9px 10px; gap: 8px; margin-bottom: 20px; }
+  .study-spaces .study-upcoming > .text-link { width: auto; margin-left: auto; }
+  .study-spaces .room-grid { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .study-spaces .study-results-head { gap: 4px 8px; }
+  .study-results-head h2 { font-size: 23px; }
+  .study-results-head > span, .study-results-head > div > span { font-size: 12px; }
+}
+@media (max-width: 360px) {
+  .study-banner { grid-template-columns: minmax(0,1.8fr) minmax(0,1fr); }
+}
+</style>

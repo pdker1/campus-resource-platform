@@ -28,20 +28,213 @@ const current=computed(()=>menu.value.find(item=>active(item.to))?.label || rout
 function active(path:string){return path==='/admin'?route.path===path:route.path.startsWith(path)||path==='/admin/rooms'&&route.path.startsWith('/admin/resources')}
 async function signOut(){if(busy.value)return;busy.value=true;error.value='';try{const wasAdmin=admin.value;await logout();session.clear();await router.replace({name:'login',query:wasAdmin?{role:'admin'}:{}})}catch(failure){error.value=feedback(failure)}finally{busy.value=false}}
 const profileOpen=ref(false)
-watch(()=>route.path,()=>profileOpen.value=false)
+const profileToggle = ref<HTMLElement | null>(null)
+function dismissProfile() {
+  if (!profileOpen.value) return
+  profileOpen.value = false
+  profileToggle.value?.focus()
+}
+const navigationOpen = ref(false)
+const navigationToggle = ref<HTMLButtonElement | null>(null)
+function dismissNavigation() {
+  if (!navigationOpen.value) return
+  navigationOpen.value = false
+  navigationToggle.value?.focus()
+}
+watch(() => route.path, () => { profileOpen.value = false; navigationOpen.value = false })
 const displayDialog=ref(false),rooms=ref<Room[]>([]),roomId=ref(''),displayLoading=ref(false)
 async function chooseDisplay(){displayDialog.value=true;displayLoading.value=true;error.value='';try{const values:Room[]=[];let page=1,total=0;do{const value=await adminRooms({pageNo:page++,pageSize:100});values.push(...value.items);total=value.total}while(values.length<total);rooms.value=values;roomId.value=route.params.id&&values.some(r=>r.id===route.params.id)?String(route.params.id):values[0]?.id||''}catch(failure){error.value=feedback(failure)}finally{displayLoading.value=false}}
 let timer:ReturnType<typeof setInterval>|undefined
 onMounted(()=>{timer=setInterval(()=>now.value=Date.now(),1000)});onUnmounted(()=>clearInterval(timer))
 </script>
 <template>
-  <div v-if="admin" class="admin-layout">
-    <aside class="admin-sidebar"><UniversityBrand to="/admin"/><div class="admin-label">ADMINISTRATION</div><nav aria-label="管理导航"><RouterLink v-for="item in menu" :key="item.to" :to="item.to" :class="{active:active(item.to)}"><UiIcon :name="item.icon"/><span>{{item.label}}</span></RouterLink></nav><div class="admin-side-bottom"><a href="/login" target="_blank" rel="noopener"><UiIcon name="arrow"/>学生端 · 新窗口</a><span class="admin-avatar"><UiIcon name="user"/><span>{{session.identity?.loginName}}<small>按当前角色与教室授权</small></span></span></div></aside>
-    <div class="admin-main"><header class="admin-topbar"><span>管理工作台 <i>/</i> {{current}}</span><div><span class="admin-current-time"><UiIcon name="clock"/>{{clock}}</span><button v-if="session.has('resource.read')" class="icon-btn" aria-label="打开教室展示" @click="chooseDisplay"><UiIcon name="screen"/></button><RouterLink to="/account/password" class="btn ghost">修改密码</RouterLink><button class="btn ghost" :disabled="busy" @click="signOut">退出登录</button></div></header><main id="main" class="admin-content"><p v-if="error" class="form-error" role="alert">{{error}}</p><slot/></main></div>
+  <div v-if="admin" class="admin-layout campus-admin">
+    <aside class="admin-sidebar" @keydown.esc="dismissNavigation">
+      <div class="admin-brand-row">
+        <UniversityBrand to="/admin"/>
+        <button ref="navigationToggle" class="navigation-toggle" type="button" aria-label="管理导航"
+          aria-controls="management-navigation" :aria-expanded="navigationOpen" @click="navigationOpen=!navigationOpen">
+          <UiIcon name="grid"/>导航<UiIcon name="chevron" class="navigation-chevron"/>
+        </button>
+      </div>
+      <nav id="management-navigation" aria-label="管理导航" :class="{'navigation-open':navigationOpen}">
+        <RouterLink v-for="item in menu" :key="item.to" :to="item.to" :class="{active:active(item.to)}"
+          :aria-current="active(item.to)?'page':undefined" @click="navigationOpen=false">
+          <UiIcon :name="item.icon"/><span>{{item.label}}</span>
+        </RouterLink>
+      </nav>
+      <div class="admin-side-bottom">
+        <a href="/login" target="_blank" rel="noopener"><UiIcon name="arrow"/>学生端 · 新窗口</a>
+        <span class="admin-avatar"><UiIcon name="user"/><span>{{session.identity?.loginName}}<small>管理账号</small></span></span>
+      </div>
+    </aside>
+    <div class="admin-main">
+      <header class="admin-topbar">
+        <span>管理工作台<i aria-hidden="true">/</i><strong>{{current}}</strong></span>
+        <div>
+          <span class="admin-current-time"><UiIcon name="clock"/>{{clock}}</span>
+          <button v-if="session.has('resource.read')" class="icon-btn" aria-label="打开教室展示" @click="chooseDisplay"><UiIcon name="screen"/></button>
+          <RouterLink to="/account/password" class="btn ghost">修改密码</RouterLink>
+          <button class="btn ghost" :disabled="busy" @click="signOut">退出登录</button>
+        </div>
+      </header>
+      <main id="main" class="admin-content"><p v-if="error" class="form-error" role="alert">{{error}}</p><slot/></main>
+    </div>
   </div>
   <template v-else>
-    <div class="utility"><span>FUDAN UNIVERSITY <i/>让每一份专注，都有归处</span><span><UiIcon name="clock"/>{{clock}}</span></div>
-    <header class="student-header"><UniversityBrand/><nav aria-label="学生主导航"><RouterLink to="/student/rooms" :class="{active:route.path.startsWith('/student/rooms')}">探索自习空间</RouterLink><RouterLink to="/student/reservations" :class="{active:route.path==='/student/reservations'}">我的预约</RouterLink><RouterLink to="/student/classroom-applications" :class="{active:route.path==='/student/classroom-applications'}">整教室申请</RouterLink><RouterLink to="/student/violations" :class="{active:route.path==='/student/violations'}">违约与资格</RouterLink></nav><details class="profile-menu" :open="profileOpen"><summary class="user-menu" @click.prevent="profileOpen=!profileOpen"><span class="avatar">{{session.identity?.name?.slice(-2)||'同学'}}</span><span>{{session.identity?.name}}<small>{{session.identity?.departmentName}}</small></span><UiIcon name="chevron"/></summary><div class="profile-dropdown"><RouterLink to="/student/account">我的资料</RouterLink><RouterLink to="/student/repairs">我的报修</RouterLink><RouterLink to="/account/password">修改密码</RouterLink><button :disabled="busy" @click="signOut">退出登录</button></div></details></header><p v-if="error" class="shell-error form-error" role="alert">{{error}}</p><slot/>
+    <div class="utility campus-utility"><span><UiIcon name="clock"/>北京时间 {{clock}}</span></div>
+    <header class="student-header campus-student-header">
+      <UniversityBrand/>
+      <nav aria-label="学生主导航">
+        <RouterLink to="/student/rooms" :class="{active:route.path.startsWith('/student/rooms')}">探索自习空间</RouterLink>
+        <RouterLink to="/student/reservations" :class="{active:route.path==='/student/reservations'}">我的预约</RouterLink>
+        <RouterLink to="/student/classroom-applications" :class="{active:route.path==='/student/classroom-applications'}">整教室申请</RouterLink>
+        <RouterLink to="/student/violations" :class="{active:route.path==='/student/violations'}">违约与资格</RouterLink>
+      </nav>
+      <details class="profile-menu" :open="profileOpen" @keydown.esc="dismissProfile">
+        <summary ref="profileToggle" class="user-menu" aria-label="账号菜单" @click.prevent="profileOpen=!profileOpen">
+          <span class="avatar">{{session.identity?.name?.slice(-2)||'同学'}}</span>
+          <span>{{session.identity?.name}}<small>{{session.identity?.departmentName}}</small></span><UiIcon name="chevron"/>
+        </summary>
+        <div class="profile-dropdown">
+          <RouterLink to="/student/account">我的资料</RouterLink><RouterLink to="/student/repairs">我的报修</RouterLink>
+          <RouterLink to="/account/password">修改密码</RouterLink><button :disabled="busy" @click="signOut">退出登录</button>
+        </div>
+      </details>
+    </header>
+    <p v-if="error" class="shell-error form-error" role="alert">{{error}}</p><slot/>
   </template>
-  <ElDialog v-model="displayDialog" title="选择教室展示" width="min(520px,94vw)"><p class="form-help">在独立窗口显示指定自习室的当前小时签到码。</p><label>自习室<select v-model="roomId" :disabled="displayLoading"><option v-for="room in rooms" :key="room.id" :value="room.id">{{roomDisplayName(room)}}</option></select></label><p v-if="error" class="form-error">{{error}}</p><a v-if="roomId" :href="`/display/${roomId}`" target="_blank" rel="noopener" class="primary-button" @click="displayDialog=false">打开教室展示 ↗</a></ElDialog>
+  <ElDialog v-model="displayDialog" title="选择教室展示" width="min(520px,94vw)">
+    <p class="form-help">在独立窗口显示指定自习室的当前小时签到码。</p>
+    <label>自习室<select v-model="roomId" :disabled="displayLoading"><option v-for="room in rooms" :key="room.id" :value="room.id">{{roomDisplayName(room)}}</option></select></label>
+    <p v-if="error" class="form-error">{{error}}</p>
+    <a v-if="roomId" :href="`/display/${roomId}`" target="_blank" rel="noopener" class="primary-button" @click="displayDialog=false">打开教室展示 ↗</a>
+  </ElDialog>
 </template>
+
+<style>
+.prototype-ui .utility.campus-utility {
+  min-height: 28px;
+  justify-content: flex-end;
+  padding-block: 3px;
+  background: var(--app-nav);
+  color: #e7f0f5;
+  font-variant-numeric: tabular-nums;
+}
+.prototype-ui .campus-utility > span:first-child { max-width: none; font-size: 12px; letter-spacing: .02em; }
+.prototype-ui .student-header.campus-student-header {
+  min-height: 0;
+  height: 80px;
+  gap: clamp(16px, 3vw, 48px);
+}
+.prototype-ui .campus-student-header .brand { --brand-width: 134px; }
+.prototype-ui .campus-student-header .brand-caption { margin: 0; font-size: 11px; line-height: 1.2; }
+.prototype-ui .campus-student-header nav { gap: clamp(16px, 2.4vw, 38px); }
+.prototype-ui .campus-student-header nav a { color: var(--app-muted); white-space: nowrap; }
+.prototype-ui .campus-student-header nav a.active { color: var(--app-nav); }
+.prototype-ui .campus-student-header nav a.active::after { height: 3px; width: 100%; border-radius: 3px 3px 0 0; }
+.prototype-ui .campus-student-header .user-menu { min-height: 44px; }
+.prototype-ui .campus-student-header .avatar { background: var(--app-brand-soft); color: var(--app-brand); font-weight: 600; }
+.prototype-ui .campus-student-header .profile-dropdown { min-width: 144px; }
+.prototype-ui .campus-admin .admin-sidebar {
+  padding: 22px 14px 12px;
+  gap: 14px;
+  background: #f8fafb;
+  border-right: 1px solid var(--app-border);
+}
+.prototype-ui .campus-admin .admin-brand-row {
+  padding: 0 8px 17px;
+  border-bottom: 1px solid var(--app-border);
+}
+.prototype-ui .campus-admin .admin-brand-row .brand { --brand-width: 138px; }
+.prototype-ui .campus-admin .admin-brand-row .brand-caption { font-size: 11px; color: var(--app-muted); }
+.prototype-ui .campus-admin .navigation-toggle { display: none; }
+.prototype-ui .campus-admin .admin-sidebar nav {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  gap: 2px;
+  padding: 3px;
+}
+.prototype-ui .campus-admin .admin-sidebar nav > a {
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.55;
+}
+.prototype-ui .campus-admin .admin-sidebar nav > a.active {
+  color: #fff;
+  background: var(--app-nav);
+}
+.prototype-ui .campus-admin .admin-side-bottom { padding: 0 5px; margin: 0; }
+.prototype-ui .campus-admin .admin-side-bottom > a { color: var(--app-brand); }
+.prototype-ui .campus-admin .admin-avatar > span { min-width: 0; overflow-wrap: anywhere; }
+.prototype-ui .campus-admin .admin-topbar { height: 62px; min-height: 0; }
+.prototype-ui .campus-admin .admin-topbar > div { gap: 12px; }
+.prototype-ui .campus-admin .admin-topbar strong { color: var(--app-nav); font-weight: 600; }
+.prototype-ui .campus-admin .admin-current-time { font-variant-numeric: tabular-nums; }
+@media (min-width: 761px) and (max-width: 990px) {
+  .prototype-ui .campus-admin .admin-topbar .admin-current-time { display: none; }
+}
+@media (max-width: 760px) {
+  .prototype-ui .utility.campus-utility { padding-inline: 16px; min-height: 24px; }
+  .prototype-ui .student-header.campus-student-header {
+    padding: 8px 16px 0;
+    height: auto;
+    gap: 3px 12px;
+    align-items: center;
+  }
+  .prototype-ui .campus-student-header .brand { --brand-width: 112px; }
+  .prototype-ui .campus-student-header .brand-caption { font-size: 10px; }
+  .prototype-ui .campus-student-header nav {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    gap: 4px;
+    min-height: 44px;
+  }
+  .prototype-ui .campus-student-header nav a { font-size: clamp(12px, 3.5vw, 14px); min-height: 44px; }
+  .prototype-ui .campus-admin .admin-sidebar { padding: 6px 16px; gap: 0; }
+  .prototype-ui .campus-admin .admin-brand-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0;
+    border: 0;
+  }
+  .prototype-ui .campus-admin .admin-brand-row .brand { --brand-width: 108px; }
+  .prototype-ui .campus-admin .navigation-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 6px 10px;
+    background: transparent;
+    border: 1px solid var(--app-border);
+    border-radius: 6px;
+    color: var(--app-nav);
+    font: inherit;
+    font-size: 14px;
+  }
+  .prototype-ui .campus-admin .navigation-toggle .icon { width: 16px; height: 16px; }
+  .prototype-ui .campus-admin .navigation-chevron { transform: rotate(90deg); }
+  .prototype-ui .campus-admin .navigation-toggle[aria-expanded=true] .navigation-chevron { transform: rotate(-90deg); }
+  .prototype-ui .campus-admin .admin-sidebar nav { display: none; }
+  .prototype-ui .campus-admin .admin-sidebar nav.navigation-open {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px;
+    margin: 8px 0 2px;
+    max-height: 50vh;
+    overflow: auto;
+  }
+  .prototype-ui .campus-admin .admin-sidebar nav > a { min-height: 44px; padding: 6px 8px; white-space: normal; }
+  .prototype-ui .campus-admin .admin-topbar { height: auto; padding: 6px 16px; }
+  .prototype-ui .campus-admin .admin-topbar > div { justify-content: flex-end; gap: 8px; }
+  .prototype-ui .campus-admin .admin-topbar .admin-current-time { display: none; }
+  .prototype-ui .campus-admin .admin-topbar .icon-btn { margin: 0 auto 0 0; }
+}
+</style>

@@ -35,8 +35,8 @@ for file in (root / 'server/src/main/java/com/fudan/reservation/controller').rgl
         actual[key] += 1
         sources[key] = str(file.relative_to(root))
 problems = []
-if len(baseline) != 70 or len({item[0] for item in baseline}) != 70:
-    problems.append('API baseline must have 70 unique identifiers; review the design instead of silently changing the expected count.')
+if len(baseline) != 71 or len({item[0] for item in baseline}) != 71:
+    problems.append('API baseline must have 71 unique identifiers; review the design instead of silently changing the expected count.')
 for key in expected.keys() | actual.keys():
     if expected[key] != 1 or actual[key] != 1:
         problems.append(f'{key[0]} {key[1]}: baseline={expected[key]}, implementation={actual[key]}')
