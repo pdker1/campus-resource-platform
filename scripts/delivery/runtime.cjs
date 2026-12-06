@@ -269,5 +269,5 @@ async function withLock(name, operation) {
   try { return await operation() } finally { if (JSON.parse(fs.readFileSync(file, 'utf8')).token === token) fs.unlinkSync(file) }
 }
 module.exports = { project, root, environments, binaries, directory, databaseBindings, confined, normalized, write, save, load, secrets, execute,
-  observe, checkObserved, inspect, prepare, sql, verifyDataDirectory, stopApps, startApps, databaseEnvironment,
+  observe, checkObserved, inspect, prepare, sql, verifyDataDirectory, stopApps, startApps, databaseEnvironment, wait,
   bookingEmailEnvironment, readBookingEmailEnvironment, workflowEnvironment, withLock, isolatedEnvironment }

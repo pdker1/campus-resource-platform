@@ -4,16 +4,31 @@
 
 ## 第一次使用
 
-**体验完整业务。** 在 Windows 上准备 Java 8、Maven 3.9.16、Node.js 24.14.1、MySQL 8（客户端与服务端）、Redis 和 Nginx。以下命令假定可执行文件已加入 `PATH`，从项目根目录运行。首次安装需要能访问 npm 和 Maven 依赖源；工具装在其他目录时可[按示例传入实际路径](deploy/local-integration/README.md#启动与自动验收)。
+### 默认启动演示环境
+
+“启动项目”和“停止项目”默认操作本机演示环境。在 Windows 上准备 Java 8 JDK、Maven 3.9.16、Node.js 24.14.1、MySQL 8（客户端与服务端）、Redis（含同目录的 `redis-cli.exe`）和 Nginx。从项目根目录执行，首次检出先运行一次 `npm.cmd --prefix web ci` 安装前端依赖。
 
 ```powershell
-npm.cmd --prefix web ci
-./scripts/start-maintenance-test-env.ps1 -NginxExe (Get-Command nginx.exe -CommandType Application -ErrorAction Stop).Source -Verify
+node scripts/demo.cjs start
 ```
 
-脚本在 `.run/maintenance-network/` 准备独立 MySQL、Redis、两套业务库和测试账号，启动两个 Java 服务及前端，并实际验证报修对座位预约的影响。看到 `Network verification passed` 后，打开 `http://127.0.0.1:18081/login`，用该目录中 `manual-test-accounts.json` 的 `student` 登录，从「我的预约」核对测试教室的预约取消记录。`network-verification.json` 记录对应的预约、工单和逐项结果。体验结束后运行 `node scripts/maintenance-test-env.cjs down` 关闭这组进程，数据保留供下次使用。
+看到 `Demo ready` 后，打开[学生端](http://127.0.0.1:28081/login)或[管理端](http://127.0.0.1:28081/login?role=admin)。学生账号为 `2024001001`，管理员账号为 `campus_admin`。首次启动生成的密码保存在本机，可用以下命令查看。
 
-**调试单个模块。** 修改 Vue 页面或 M1 基础接口，可从[开发启动](#3-开发启动)进入。需要真实登录、整室审批或维修写回时，使用上面的完整环境。
+```powershell
+Get-Content -Raw -Encoding UTF8 .run/campus-demo/accounts.json
+```
+
+首次启动只装载 12 间教室、416 个座位和两个演示账号，预约、整室审批和报修记录从空列表开始。重复启动会复用已运行的实例。体验结束后执行：
+
+```powershell
+node scripts/demo.cjs stop
+```
+
+停止会关闭演示前后端、MySQL 和 Redis，保留账号及使用记录。停止后再次启动会从当前工作区构建前后端。演示数据库和日志位于 `.run/engineering-delivery/environments/demo/`。工具装在其他位置时，可将可执行文件加入 `PATH`，或设置 `DELIVERY_JAVA_EXE`、`DELIVERY_MYSQL_EXE`、`DELIVERY_MYSQLD_EXE`、`DELIVERY_REDIS_EXE`、`DELIVERY_NGINX_EXE`。
+
+### 联调和单模块开发
+
+需要联调时，按[隔离联调说明](deploy/local-integration/README.md#启动与自动验收)单独启动 `18081` 环境。联调实例使用 `.run/maintenance-network/`，其中的 `-Verify` 会创建测试教室和工单；用 `node scripts/maintenance-test-env.cjs down` 停止联调。调试单个模块见[开发启动](#3-开发启动)。
 
 ## 1. 工程范围
 
@@ -98,7 +113,7 @@ $env:DB_PASSWORD = '替换为本机数据库口令'
 
 显式 `-Apply` 才写入。M1 与 workflow 分库，正式种子不创建账号，首个系统管理员由专用 bootstrap 步骤以私有凭据建立；已授权的测试环境可另选 examples。原有数据走有版本与校验和的 upgrade。[数据库入口、历史模型和复验](docs/development/工程交付/数据初始化与版本演进.md)
 
-2026-11-04 的 15 表和管理员／学生样例为早期本机初始化记录。2026-11-05 装入的 12 间、416 座演示资源属于该历史实例，不是当前新环境自动装载的数据。
+2026-11-04 的 15 表和管理员／学生样例为早期本机初始化记录。正式库的基础初始化只写入基础种子。28081 演示环境会在首次启动时单独装载 12 间教室和 416 个座位。
 
 ## 5. 本机交付入口
 
