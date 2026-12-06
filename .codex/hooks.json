@@ -1,0 +1,29 @@
+{
+  "description": "Run project documentation checks once per Codex turn.",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const root = require('node:child_process').execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim(); require(require('node:path').join(root, 'scripts/doc-review-hook.cjs')).main(root)\"",
+            "timeout": 10,
+            "statusMessage": "记录本轮文档检查基线"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const root = require('node:child_process').execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim(); require(require('node:path').join(root, 'scripts/doc-review-hook.cjs')).main(root)\"",
+            "timeout": 45,
+            "statusMessage": "检查本轮文档与契约差异"
+          }
+        ]
+      }
+    ]
+  }
+}
