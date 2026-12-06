@@ -8,14 +8,15 @@ const ruleDocument = /^docs\/(?:Requirement|design|rules)\//;
 const apiDocument = /^docs\/design\/.*API\.md$/i;
 const m1Controller = /^server\/src\/main\/java\/com\/fudan\/reservation\/controller\/.*\.java$/;
 const ruleSource = /^(?:scripts\/sql\/.+\.sql|workflow\/src\/main\/resources\/.+\.sql|workflow\/src\/main\/java\/.*\.java|server\/src\/main\/java\/com\/fudan\/reservation\/(?:controller|dto|security|interceptor|service\/(?:resource|reservation|account))\/.*\.java)$/;
-const ruleText = /权限|授[予权]|撤权|仅限|不得|禁止|必须|同时|并发|冲突|回执|失败|后才|不再|恢复|释放|回滚|幂等|迁移|写回|状态|\d+\s*(?:秒|分钟|小时|天|次)|\b(?:GET|POST|PUT|PATCH|DELETE)\s+\/|\b(?:[A-Z]+_)+[A-Z]+\b/u;
+const ruleText = /权限|授[予权]|撤权|仅限|不得|禁止|必须|同时|并发|冲突|回执|失败|后才|不再|恢复|释放|回滚|幂等|迁移|写回|状态|\d+\s*(?:秒|分钟|小时|天|次)|\b(?:[A-Z]+_)+[A-Z]+\b/u;
+const routeText = /\b(?:GET|POST|PUT|PATCH|DELETE)\s+\/[^\s|`<>，。]+/g;
 const digest = value => createHash('sha256').update(value).digest('hex');
 const json = value => JSON.stringify(value);
 
-function snapshot(root) {
-  const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'], {
-    cwd: root, encoding: 'utf8', timeout: 5000, maxBuffer: 4 * 1024 * 1024, windowsHide: true,
-  });
+const gitOptions = { encoding: 'utf8', timeout: 5000, maxBuffer: 4 * 1024 * 1024, windowsHide: true };
+
+function snapshot(root, recordOriginal = () => {}) {
+  const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'], { ...gitOptions, cwd: root });
   const entries = {};
   for (const name of new Set(files.split('\0'))) {
     const isSource = ruleSource.test(name);
@@ -23,6 +24,7 @@ function snapshot(root) {
     const absolute = path.join(root, name);
     if (!fs.lstatSync(absolute, { throwIfNoEntry: false })?.isFile()) continue;
     const text = fs.readFileSync(absolute, 'utf8').replace(/\r\n/g, '\n');
+    recordOriginal(name, text);
     const relevant = text.split('\n').map(line => line.trim()).filter(Boolean);
     let rule;
     if (isSource) {
@@ -30,12 +32,44 @@ function snapshot(root) {
     } else if (ruleDocument.test(name)) {
       const rules = relevant.filter(line => !/^#/.test(line))
         .map(line => line.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/\*\*/g, ''))
-        .filter(line => ruleText.test(line));
+        .flatMap(line => {
+          const routes = line.match(routeText) || [];
+          const description = line.replace(routeText, '');
+          return ruleText.test(description) ? [...routes, description] : routes;
+        });
       if (rules.length) rule = digest(rules.join('\n'));
     }
     entries[name] = { content: digest(text), rule };
   }
   return entries;
+}
+
+function captureBaseline(root, turn) {
+  const head = spawnSync('git', ['rev-parse', '--quiet', '--verify', 'HEAD'], { ...gitOptions, cwd: root });
+  const status = execFileSync('git', ['--no-optional-locks', 'status', '--porcelain=v1', '-z', '-uall', '--no-renames'], {
+    ...gitOptions, cwd: root,
+  });
+  const dirty = new Set(status.split('\0').map(entry => entry.slice(3)));
+  const originals = {};
+  const entries = snapshot(root, (name, text) => {
+    if (dirty.has(name) && (markdown.test(name) || m1Controller.test(name))) originals[name] = text;
+  });
+  return { turn, head: head.status === 0 ? head.stdout.trim() : null, entries, originals };
+}
+
+function previousContents(root, baseline, files) {
+  const previous = {};
+  for (const name of files) {
+    if (!Object.hasOwn(baseline.entries, name)) previous[name] = null;
+    else if (baseline.originals && Object.hasOwn(baseline.originals, name)) previous[name] = baseline.originals[name];
+    else {
+      if (!baseline.head) return null;
+      const original = spawnSync('git', ['show', `${baseline.head}:${name}`], { ...gitOptions, cwd: root });
+      if (original.status !== 0) return null;
+      previous[name] = original.stdout;
+    }
+  }
+  return previous;
 }
 
 function pythonCommand(root) {
@@ -58,17 +92,28 @@ function pythonCommand(root) {
   return executable ? [executable] : null;
 }
 
-function runChecks(root, scripts) {
-  if (!scripts.length) return [];
+function runChecks(root, checks) {
+  const warnings = [];
+  let apiChanged = false;
+  if (!checks.length) return { warnings, apiChanged };
   const python = pythonCommand(root);
-  if (!python) return ['未运行文档脚本：缺少可用的 Python 3。可设置 DOC_REVIEW_PYTHON 指向解释器。'];
+  if (!python) {
+    warnings.push('未运行文档脚本：缺少可用的 Python 3。可设置 DOC_REVIEW_PYTHON 指向解释器。');
+    return { warnings, apiChanged };
+  }
   const [command, ...args] = python;
-  return scripts.flatMap(file => {
-    const result = spawnSync(command, [...args, path.join(root, 'scripts', file)], {
-      cwd: root, encoding: 'utf8', timeout: 12_000, windowsHide: true,
+  for (const { file, previous } of checks) {
+    const options = previous === null ? [] : ['--changed'];
+    const result = spawnSync(command, [...args, path.join(root, 'scripts', file), ...options], {
+      cwd: root, encoding: 'utf8', input: previous === null ? undefined : json(previous),
+      timeout: 12_000, windowsHide: true,
     });
-    return result.status === 0 ? [] : [`${file} 未通过或未完成，请查看该脚本输出。`];
-  });
+    if (file === 'check-api-coverage.py') {
+      apiChanged = result.stdout?.startsWith('CHECK: M1 API identifiers or mappings changed.') ?? false;
+    }
+    if (result.status !== 0) warnings.push(`${file} 未通过或未完成，请查看该脚本输出。`);
+  }
+  return { warnings, apiChanged };
 }
 
 function run(root, input) {
@@ -77,23 +122,27 @@ function run(root, input) {
   const file = path.join(directory, `${digest(input.session_id)}.json`);
   if (input.hook_event_name === 'UserPromptSubmit') {
     fs.mkdirSync(directory, { recursive: true });
-    fs.writeFileSync(file, json({ turn: input.turn_id, entries: snapshot(root) }), 'utf8');
+    fs.writeFileSync(file, json(captureBaseline(root, input.turn_id)), 'utf8');
     return {};
   }
   if (input.stop_hook_active || !fs.existsSync(file)) return {};
-  const { turn, entries: before } = JSON.parse(fs.readFileSync(file, 'utf8'));
-  if (turn !== input.turn_id) return {};
+  const baseline = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (baseline.turn !== input.turn_id) return {};
   fs.unlinkSync(file);
 
+  const before = baseline.entries;
   const after = snapshot(root);
   const changed = [...new Set([...Object.keys(before), ...Object.keys(after)])]
     .filter(name => before[name]?.content !== after[name]?.content).sort();
-  const scripts = [];
-  if (changed.some(name => markdown.test(name))) scripts.push('check-doc-links.py');
-  if (changed.some(name => apiDocument.test(name) || m1Controller.test(name))) scripts.push('check-api-coverage.py');
-  const warnings = runChecks(root, scripts);
+  const docs = changed.filter(name => markdown.test(name));
+  const api = changed.filter(name => apiDocument.test(name) || m1Controller.test(name));
+  const checks = [];
+  if (docs.length) checks.push({ file: 'check-doc-links.py', previous: docs.some(name => !after[name])
+    ? null : previousContents(root, baseline, docs) });
+  if (api.length) checks.push({ file: 'check-api-coverage.py', previous: previousContents(root, baseline, api) });
+  const { warnings, apiChanged } = runChecks(root, checks);
   const result = warnings.length ? { systemMessage: warnings.join('\n') } : {};
-  const risks = changed.filter(name => before[name]?.rule !== after[name]?.rule);
+  const risks = changed.filter(name => before[name]?.rule !== after[name]?.rule || (apiChanged && api.includes(name)));
   if (!risks.length) return result;
 
   const paths = json(risks.slice(0, 12)) + (risks.length > 12 ? ` 等 ${risks.length} 项` : '');

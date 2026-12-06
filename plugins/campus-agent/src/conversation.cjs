@@ -6,7 +6,41 @@ const labels={seat:'个人座位预约',classroom:'整间教室申请',repair:'�
 const idFrom=text=>(text.match(/\bM[23]-[A-Za-z0-9_-]+\b/i)||text.match(/(?:预约号|申请号|工单号|编号|#)\s*([A-Za-z0-9_-]+)/)||[]).slice(-1)[0];
 const chinaDate=instant=>new Date(new Date(instant).getTime()+8*3600000).toISOString().slice(0,10);
 function dateFrom(text,now){const exact=text.match(/\b(\d{4}-\d{2}-\d{2})\b/);if(exact){const parsed=new Date(exact[1]+'T00:00:00Z');if(!Number.isFinite(parsed.getTime())||parsed.toISOString().slice(0,10)!==exact[1])throw new ApiFailure('日期无效，请使用真实的YYYY-MM-DD日期');return exact[1];}const delta=text.includes('大后天')?3:text.includes('后天')?2:text.includes('明天')?1:text.includes('今天')?0:null;if(delta===null)return undefined;return new Date(new Date(chinaDate(now)+'T00:00:00Z').getTime()+delta*86400000).toISOString().slice(0,10);}
-function hoursFrom(text){if(/\d{1,2}:(?!00)\d{2}/.test(text))return undefined;const m=text.replace(/\d{4}-\d{2}-\d{2}/g,'').match(/(?:上午|下午|晚上)?\s*(\d{1,2})(?::00|点|时)?\s*(?:到|至|[-~—～])\s*(\d{1,2})(?::00|点|时)?/);if(!m)return undefined;let start=Number(m[1]),end=Number(m[2]);if(/下午|晚上/.test(m[0])&&start<12){start+=12;if(end<12)end+=12;}if(start>=0&&start<24&&end>start&&end<=24)return {start,end};return undefined;}
+function timeText(text,resourceNames=[]){
+  const clockCharacters={點:'点',時:'时',鐘:'钟',兩:'两',約:'约',過:'过',後:'后'};
+  let command=text.split(/用途\s*[:：]/,1)[0];
+  for(const name of resourceNames){
+    if(name&&command.trim()===name)return '';
+    if(name)command=command.replaceAll('选'+name,' ').replaceAll('座位'+name,' ');
+  }
+  return command.normalize('NFKC')
+    .replace(/[點時鐘兩約過後]/g,letter=>clockCharacters[letter])
+    .replace(/\d{4}-\d{2}-\d{2}|大后天|后天|明天|今天/g,' ')
+    .replace(/(?:预约号|申请号|工单号|编号|房间|教室|座位)\s*#?\s*(?:[A-Za-z][-A-Za-z0-9_]*\d|\d+)(?![A-Za-z0-9]|\s*(?:到|至|点|时|:))/g,' ')
+    .replace(/一个|一间|一张|一下/g,' ').replace(/\s*([点时:.])\s*/g,'$1');
+}
+const clockToken='[0-9零〇一二两三四五六七八九十:.点时半刻分秒钟整过差多又前后]+';
+const hourRange=new RegExp('(上午|下午|晚上)?\\s*('+clockToken+')\\s*(?:到|至|[-~—])\\s*('+clockToken+')');
+const uncertainTime=/大概|大约|大致|差不多|左右|前后|或|还是|(?<!预)约\s*(?=[上下]午|晚上|[\d零〇一二两三四五六七八九十])/;
+// After removing dates and identified resources, every remaining clock or quantity belongs to the user's time request.
+const clockEvidence=/[\p{N}零〇一二两三四五六七八九十百千万半刻秒]|上午|下午|中午|凌晨|傍晚|晚上|早上|小时|分钟|[至~—]/u;
+// Outside the structured fields, the suffix may finish the booking/query phrase. Other trailing text needs clarification.
+const bookingSuffix=/^(?:[\s,，。！？!?;；、（）()]|之间|这段时间|开始|结束|的|请|帮我|我要|查询|查看|看看|还有|有没有|可否|能否|可以|可|预约|预订|申请|可用|空闲|空位|自习|座位|教室|整室|整间|哪些|多少|吗|呢)*$/;
+function intervalEdit(text,resourceNames){
+  const timing=timeText(text,resourceNames);
+  if(uncertainTime.test(timing))return null;
+  const range=hourRange.exec(timing);
+  if(!range)return clockEvidence.test(timing)||/时间|时段|开始|结束|截止/.test(timing)?null:undefined;
+  const prefix=timing.slice(0,range.index),suffix=timing.slice(range.index+range[0].length);
+  if(clockEvidence.test(prefix)||!bookingSuffix.test(suffix))return null;
+  const wholeHour=/^(\d{1,2})(?::00|[点时](?:整|钟|0{1,2}分|零分)?)?$/;
+  const from=wholeHour.exec(range[2]),to=wholeHour.exec(range[3]);
+  if(!from||!to)return null;
+  let start=Number(from[1]),end=Number(to[1]);
+  if((range[1]==='下午'||range[1]==='晚上')&&start<12){start+=12;if(end<12)end+=12;}
+  return start<24&&end>start&&end<=24?{start,end}:null;
+}
+function hoursFrom(text){return intervalEdit(text)||undefined;}
 function interval(fields){const day=fields.date,h=fields.hours;if(!day||!h)return null;const instant=hour=>new Date(new Date(day+'T00:00:00+08:00').getTime()+hour*3600000).toISOString().replace('.000Z','Z');return {usageDate:day,startAt:instant(h.start),endAt:instant(h.end)};}
 const items=value=>Array.isArray(value)?value:value?.items||value?.records||[];
 const compact=value=>{if(!value||typeof value!=='object')return value;const result={};for(const key of ['id','roomId','studyRoomId','seatId','roomName','name','seatCode','status','syncStatus','resultCode','startAt','endAt','usageDate','freeSeatCount','allowedActions','rating','title'])if(value[key]!==undefined)result[key]=value[key];return result;};
@@ -18,21 +52,22 @@ class Conversation {
     state.binding=binding;delete state.owner;delete state.accountType;const chat=new Conversation({...options,state});await chat.persist();return chat;}
   async persist(){await this.save(this.state);}
   reply(message,extra={}){return {message,...extra};}
-  async say(raw){const text=String(raw||'').trim();if(!text||text.length>2500)return this.reply('请输入不超过2500字的业务请求。');
-    if(/Bearer\s+\S+|(?:密码|token|令牌)\s*[:：]\s*\S+/i.test(text))return this.reply('请勿在对话发送密码或令牌；本人Bearer仅通过私有进程环境配置，不会把凭据写入业务内容。');
+  async say(raw){const message=String(raw||'').trim();if(!message||message.length>2500)return this.reply('请输入不超过2500字的业务请求。');
+    if(/Bearer\s+\S+|(?:密码|token|令牌)\s*[:：]\s*\S+/i.test(message))return this.reply('请勿在对话发送密码或令牌；本人Bearer仅通过私有进程环境配置，不会把凭据写入业务内容。');
+    const text=message.split(/用途\s*[:：]/,1)[0].trim();
     try {
       const pending=this.state.pending;
       if(pending?.phase==='UNKNOWN'){
-        if(/^(重试|核对|重试原操作|确认重试)$/.test(text))return await this.submit();
+        if(/^(重试|核对|重试原操作|确认重试)$/.test(message))return await this.submit();
         return this.reply('上次写入结果不明。原参数与幂等键已保留，请输入“重试”按原请求核对；不能改参数或发起另一笔写入。',{uncertain:true,pending:this.preview(pending)});
       }
-      if(/^(确认|确认提交|是的|提交)$/.test(text)){
+      if(/^(确认|确认提交|是的|提交)$/.test(message)){
         if(pending?.phase==='READY')return await this.submit();
         if(pending)return this.reply('当前草稿信息尚未完整，请补齐上一步要求；没有发送写入请求。');
         if(this.state.last)return this.reply('上一笔已有回执；重复确认不会创建新单。',{result:this.state.last});
         return this.reply('目前没有可提交的完整请求。'+HELP);
       }
-      if(/^(取消|重新开始|放弃)$/.test(text)){delete this.state.pending;await this.persist();return this.reply('已放弃本地草稿，没有调用取消业务接口。');}
+      if(/^(取消|重新开始|放弃)$/.test(message)){delete this.state.pending;await this.persist();return this.reply('已放弃本地草稿，没有调用取消业务接口。');}
       if(/取消.*(整室|整间|申请|报修|维修单)|撤回.*(申请|报修)/.test(text))return this.reply('当前公开业务未提供此取消／撤回操作，请使用已开放的查询或审批操作。');
       if(/^(帮助|help|菜单)$/.test(text))return this.reply(HELP);
       if(/^(我的身份|我是谁)$/.test(text)){const me=await this.api.me();return this.reply('已核对当前账号，权限由原服务判断。',{result:{accountId:me.accountId,accountType:me.accountType,permissions:me.permissions||[]}});}
@@ -45,7 +80,6 @@ class Conversation {
       if(/^(可借教室|整室候选|可申请教室)$/.test(text))return this.reply('本人有资格使用的整室候选。',{items:items(await this.api.rooms('classroom')).map(compact)});
       if(/可派维修员/.test(text)){const room=text.match(/(?:房间|教室)\s*#?\s*(\d+)/)?.[1];if(!room)return this.reply('请明确教室编号，例如“房间12可派维修员”。');return this.reply('该教室可派维修员（第一页）。',{items:items(await this.api.assignees(room)).map(x=>({accountId:x.accountId,name:x.name}))});}
       let draft=this.state.pending;
-      if(draft?.phase==='READY'){draft.phase='COLLECTING';delete draft.args;delete draft.key;await this.persist();}
       if(/订教室|预[约订]教室/.test(text)&&!/(整间|整室|一个座位|个人座位)/.test(text)&&!draft){this.state.clarifying=true;await this.persist();return this.reply('你要预约一个自习座位，还是申请整间教室？这两种业务的资格和流程不同。');}
       let kind,action;for(const [phrase,value]of Object.entries(actions))if(text.includes(phrase)){[kind,action]=value;break;}
       const rebook=/再约|再订|同席/.test(text);
@@ -53,26 +87,32 @@ class Conversation {
       if(kind&&(!draft||draft.kind!==kind||action&&draft.action!==action||rebook)){draft={kind,action,phase:'COLLECTING',fields:{},query:kind==='seat'&&/查|可预约|可用/.test(text)&&!/我要约|帮我约|预约一个|订一个/.test(text)};this.state.pending=draft;}
       if(!draft)return this.reply('没有识别到明确业务。'+HELP);
       const f=draft.fields;
-      if(rebook&&!f.rebookId){const id=idFrom(text);if(!id)return this.reply('请给出本人历史预约编号，例如“再约预约号123”。');const old=await this.api.reservation(id);f.rebookId=id;f.roomId=old.studyRoomId;f.seatId=old.seatId;f.roomName=old.roomName;f.seatCode=old.seatCode;if(!f.seatId||!f.roomId)throw new ApiFailure('历史预约缺少座位信息，不能猜测同席');}
-      if(['seat','classroom'].includes(draft.kind)){
-        const cal=await this.api.calendar(draft.kind==='seat'?'seat':'classroom');this.state.serverTime=cal.serverTime;
+      const needsInterval=draft.kind==='seat'||draft.kind==='classroom';
+      let hours;
+      if(needsInterval){
         if(/\d{4}-\d{2}-\d{2}|今天|明天|后天/.test(text))delete f.date;
-        if(/\d.*(?:到|至|[-~—～])/.test(text.replace(/\d{4}-\d{2}-\d{2}/g,'')))delete f.hours;
-        await this.persist();
-        const date=dateFrom(text,this.state.serverTime||this.now()),hours=hoursFrom(text);if(date)f.date=date;if(hours)f.hours=hours;else if(/\d.*(?:到|至|[-~—～])/.test(text.replace(/\d{4}-\d{2}-\d{2}/g,'')))delete f.hours;
+        const names=[...(this.state.roomChoices||[]).map(room=>room.name),...(this.state.seatChoices||[]).map(seat=>seat.seatCode)];
+        hours=intervalEdit(text,names);
+        if(hours!==undefined)delete f.hours;
+      }
+      draft.phase='COLLECTING';delete draft.args;delete draft.key;await this.persist();
+      if(rebook&&!f.rebookId){const id=idFrom(text);if(!id)return this.reply('请给出本人历史预约编号，例如“再约预约号123”。');const old=await this.api.reservation(id);f.rebookId=id;f.roomId=old.studyRoomId;f.seatId=old.seatId;f.roomName=old.roomName;f.seatCode=old.seatCode;if(!f.seatId||!f.roomId)throw new ApiFailure('历史预约缺少座位信息，不能猜测同席');}
+      if(needsInterval){
+        const cal=await this.api.calendar(draft.kind==='seat'?'seat':'classroom');this.state.serverTime=cal.serverTime;
+        const date=dateFrom(text,this.state.serverTime||this.now());if(date)f.date=date;if(hours)f.hours=hours;
       }
       const room=text.match(/(?:房间|教室)\s*#?\s*(\d+)(?![-\d])/),seat=text.match(/座位\s*#?\s*(\d+)/);if(room)f.roomId=room[1];if(seat)f.seatId=seat[1];
       const namedRooms=(this.state.roomChoices||[]).filter(x=>x.name&&text.includes(x.name));if(!room&&namedRooms.length===1)f.roomId=namedRooms[0].id;
       const namedSeats=(this.state.seatChoices||[]).filter(x=>x.seatCode&&text.includes(x.seatCode));if(!seat&&namedSeats.length===1)f.seatId=namedSeats[0].id;
-      const title=text.match(/标题\s*[:：]\s*(.+?)(?=\s*描述\s*[:：]|$)/),description=text.match(/描述\s*[:：]\s*(.+)$/);if(title)f.title=title[1].trim();if(description)f.description=description[1].trim();
-      const purpose=text.match(/用途\s*[:：]\s*(.+)$/);if(purpose)f.purpose=purpose[1].trim();
+      const title=message.match(/标题\s*[:：]\s*(.+?)(?=\s*描述\s*[:：]|$)/),description=message.match(/描述\s*[:：]\s*(.+)$/);if(title)f.title=title[1].trim();if(description)f.description=description[1].trim();
+      const purpose=message.match(/用途\s*[:：]\s*(.+)$/);if(purpose)f.purpose=purpose[1].trim();
       if(draft.kind.endsWith('-action')){
         const id=idFrom(text);if(id)f.id=id;
         const worker=text.match(/(?:给|维修员|执行人)\s*#?\s*(\d+)/);if(worker)f.assigneeAccountId=worker[1];
         const rating=text.match(/([1-5])\s*分/);if(rating)f.rating=Number(rating[1]);
-        const comment=text.match(/(?:意见|评语|原因)\s*[:：]\s*(.+)$/);if(comment)f.comment=comment[1];
+        const comment=message.match(/(?:意见|评语|原因)\s*[:：]\s*(.+)$/);if(comment)f.comment=comment[1];
       }
-      draft.phase='COLLECTING';delete draft.args;delete draft.key;await this.persist();
+      await this.persist();
       return await this.prepare(draft);
     }catch(error){if(error instanceof ApiFailure)return this.reply(`请求未完成：${error.message}`,{error:{status:error.status,code:error.code},result:error.data?compact(error.data):undefined});throw error;}
   }

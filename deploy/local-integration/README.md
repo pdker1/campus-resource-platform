@@ -54,9 +54,9 @@ node scripts/maintenance-test-env.cjs down
 
 要复验派单、双角色开工与验收、一次评价及验收回执丢失恢复，在上述命令结束后单独运行 `node scripts/verify-repair-lifecycle-network.cjs --recovery`。该命令在回环端口 18084 模拟回执丢失并重启隔离工作流，恢复直连后再进行页面操作。报告在 `.run/maintenance-network/repair-lifecycle-network-verification.json`，本轮专用报修人、协调人员、维修员及 A / B 教室在 `.run/repair-lifecycle-manual-accounts.json`。24 小时升级使用 `node workflow/scripts/verify-repairs.cjs` 的受控时钟与真实数据库用例核对。
 
-自动验收后，从本机 `.run/maintenance-network/manual-test-accounts.json` 获取专用管理员、学生的登录名和随机密码。它们只属于本次独立测试数据库。该文件同时记录已验证的空间和预约标识，验收空间保留人工停用，便于核对维修验收后人工状态继续生效。
+基础网络验收的 `.run/maintenance-network/manual-test-accounts.json` 保存专用登录信息和 roomId，对应的两个预约号在同目录 `network-verification.json` 的 `fixture.signedReservationId`、`fixture.futureReservationId`。该教室最后保留人工停用，可用于核对维修验收后人工状态仍生效。
 
-在学生窗口登录，打开可访问的空间详情，填写报修标题和描述，再从“我的报修”查看工单编号。另开协调人员窗口，从“报修与维修”的“教室工单”找到同一编号，选择该教室的维修人员派单。维修人员用自己的窗口在“指派给我的维修”里进入维修并提交完工。协调人员验收后，原报修人可在“我的报修”给出一次 1 至 5 星评价。可选择另一处启用的样例空间建立人工操作记录。
+演示完整生命周期时，使用[生命周期验证](../../scripts/verify-repair-lifecycle-network.cjs)生成的 `.run/repair-lifecycle-manual-accounts.json`，选择 `rooms.A` 和同一文件的 `actors.reporter`、`actors.coordinator`、`actors.worker`。三个账号分别在独立浏览器会话登录。报修人在 A 教室新建工单，协调人员按同一工单号指派该维修员，维修员开工并提交完工。协调人员验收后，报修人评价并刷新 A 教室，核对座位恢复可约。
 
 | 人工核对点 | 预期结果 |
 |---|---|

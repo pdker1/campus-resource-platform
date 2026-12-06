@@ -1,7 +1,4 @@
 {
   "commit": "524ce61d9575b4d1ed932db1dbefde6faf3223b4",
-  "productionChanges": [
-    "server/src/main/java/com/fudan/reservation/service/reservation/impl/ReservationDueServiceImpl.java"
-  ],
-  "scope": "Prior accepted business/schema baseline. Explicit production corrections, delivery tools, tests, documentation and agent belong to this candidate; no automated human acceptance."
+  "scope": "Previously accepted business/schema compatibility baseline. For committed-tree candidates, the build compares this commit with the selected sourceCommit and records production path changes in the artifact manifest."
 }

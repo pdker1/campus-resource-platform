@@ -36,7 +36,6 @@ class ReservationPolicyIntegrationTest extends ReservationIntegrationTest {
     @AfterEach void resetPolicy() {
         reset(policies);
         db.update("DELETE FROM operation_log WHERE operator_account_id=? AND action_type='UPDATE_SYSTEM_SETTINGS'",adminId);
-        db.update("UPDATE reservation_policy SET max_single_hours=4,version=0,updated_by=NULL WHERE policy_key='GLOBAL'");
     }
     MvcResult update(int hours,String version,String token) throws Exception {
         return request(patch(PATH).contentType(MediaType.APPLICATION_JSON)

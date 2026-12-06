@@ -45,7 +45,7 @@ node scripts/demo.cjs stop
 | `deploy/` | 查服务怎么接在一起。`nginx/` 放反向代理配置，`redis/` 放持久化配置示例，`local-integration/` 描述隔离联调，`ci/` 放平台工具版本、Maven 配置及候选文件选择规则。 | [本机部署](deploy/README.md) · [隔离联调](deploy/local-integration/README.md) · [CI 工具版本](deploy/ci/platform-tools.lock.json) |
 | `scripts/` | 启动、迁移和验证的执行入口。`sql/` 放 M1 建表、种子和迁移 SQL，`ci/` 执行自动构建和门禁，`delivery/` 管理两库准备、版本发布与回退。 | [M1 库结构](scripts/sql/schema.sql) · [CI 构建](scripts/ci/build.cjs) · [发布与回退](docs/development/工程交付/02.独立环境发布与回退.md) |
 | `.gitea/` | 查哪些 Git 事件触发 CI、哪些作业依赖构建和测试结果。 | [Gitea 流水线定义](.gitea/workflows/delivery-ci.yaml) |
-| `.delivery/` | 查某个交付候选采用的业务基线和源码输入清单。组装脚本按 `deploy/ci/` 的选择规则生成，随候选进入 Git。 | [基线](.delivery/business-baseline.json) · [候选输入清单](.delivery/candidate-inputs.json) · [组装逻辑](scripts/ci/repository.cjs) |
+| `.delivery/` | 记录候选输入模式。当前候选从选定的 Git 提交生成逐项输入清单，历史组装保留原基线记录。 | [当前提交的构建与核验](docs/development/工程交付/14.本机Git平台与交付流水线.md#按提交构建当前候选) · [输入模式](.delivery/candidate-inputs.json) · [历史基线](.delivery/business-baseline.json) |
 
 **本机目录**中，`.tools/` 和 `.run/` 由 [.gitignore](.gitignore) 排除，新检出时可以没有这两个目录。
 

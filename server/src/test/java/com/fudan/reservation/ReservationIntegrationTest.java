@@ -13,7 +13,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.*;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.*;
 import org.springframework.test.web.servlet.*;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -27,15 +27,17 @@ import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.*;
 
 @SpringBootTest
+@Import(IsolatedIntegrationTestConfiguration.class)
+@ContextConfiguration(initializers=IsolatedIntegrationTestConfiguration.class)
 @AutoConfigureMockMvc
 @EnabledIfEnvironmentVariable(named="RUN_RESERVATION_INTEGRATION",matches="true")
-class ReservationIntegrationTest {
+class ReservationIntegrationTest extends ReservationPolicyFixture {
     static final String PREFIX="fudan:reservation:booking-tests:"+UUID.randomUUID()+":";
     @DynamicPropertySource static void settings(DynamicPropertyRegistry registry) {
         registry.add("reservation.redis-key-prefix",()->PREFIX);
         registry.add("reservation.scheduling-enabled",()->"false");
     }
-    @Autowired MockMvc mvc;@Autowired ObjectMapper json;@Autowired JdbcTemplate db;
+    @Autowired MockMvc mvc;@Autowired ObjectMapper json;
     @Autowired PasswordHasher passwords;@Autowired StringRedisTemplate redis;
     @Autowired ReservationDueService due;
     @MockBean Clock clock;
@@ -83,7 +85,6 @@ class ReservationIntegrationTest {
         db.update("DELETE FROM management_account_role WHERE account_id IN (?,?,?)",adminId,a1,a2);
         db.update("DELETE FROM login_account WHERE id IN (?,?,?)",adminId,a1,a2);
         Set<String> keys=redis.keys(PREFIX+"*");if(keys!=null&&!keys.isEmpty())redis.delete(keys);
-        db.update("UPDATE reservation_policy SET max_single_hours=4 WHERE policy_key='GLOBAL'");
     }
     String input(Object... args) throws Exception {Map<String,Object> data=new LinkedHashMap<>();for(int i=0;i<args.length;i+=2)data.put(args[i].toString(),args[i+1]);return json.writeValueAsString(data);}
     JsonNode body(MvcResult r) throws Exception {return json.readTree(r.getResponse().getContentAsByteArray());}

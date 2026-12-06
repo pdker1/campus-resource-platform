@@ -3,19 +3,23 @@ const path = require('node:path')
 const crypto = require('node:crypto')
 const { spawnSync } = require('node:child_process')
 const p = require('./platform.cjs')
-const { hashFile, hashTree, safePath, assertCandidateTooling } = require('./artifact-integrity.cjs')
+const { hashFile, hashTree, safePath, assertCandidateTooling, committedToolingDifferences } = require('./artifact-integrity.cjs')
+const { prepare, snapshot } = require('./committed-source.cjs')
 
 function options(argv) {
   const out = {}
   for (let n = 0; n < argv.length; n += 2) {
-    if (!['--source', '--run-id', '--pipeline-commit'].includes(argv[n]) || !argv[n + 1]) throw new Error('Usage: build.cjs --source PATH --run-id ID [--pipeline-commit SHA]')
+    if (!['--source', '--run-id', '--pipeline-commit', '--committed-inputs', '--verify-inputs-only'].includes(argv[n]) || !argv[n + 1]) throw new Error('Usage: build.cjs --source PATH --run-id ID [--pipeline-commit SHA] [--committed-inputs true] [--verify-inputs-only true]')
     out[argv[n].slice(2)] = argv[n + 1]
   }
   if (!out.source || !/^[A-Za-z0-9_-]+$/.test(out['run-id'] || '')) throw new Error('Source and safe run ID are required')
+  for (const option of ['committed-inputs', 'verify-inputs-only']) {
+    if (out[option] !== undefined && (out[option] !== 'true' || !/^local_[a-z0-9_]+$/.test(out['run-id']) || !/^[a-f0-9]{40}$/.test(out['pipeline-commit'] || ''))) throw Error('Explicit input selection requires a local_ run ID and a full pipeline commit')
+  }
   return out
 }
 function git(args, source) {
-  return p.command('git.exe', args, { cwd: source, env: p.environment({ GIT_CONFIG_GLOBAL: path.join(p.runtime, 'empty-git-config'), GIT_CONFIG_NOSYSTEM: '1' }) })
+  return p.command('git.exe', args, { cwd: source, env: p.environment({ GIT_CONFIG_GLOBAL: path.join(p.runtime, 'empty-git-config'), GIT_CONFIG_NOSYSTEM: '1', GIT_NO_REPLACE_OBJECTS: '1' }) })
 }
 function copyTracked(source, destination) {
   fs.mkdirSync(destination, { recursive: true })
@@ -113,15 +117,44 @@ async function main() {
   if (git(['status', '--porcelain', '--untracked-files=no'], source)) throw new Error('Refused tracked changes in the delivery checkout')
   const runId = opts['run-id'], artifactId = `${runId}-${crypto.randomUUID()}`
   const artifact = path.join(p.delivery, 'artifacts', pipelineCommit, artifactId)
-  const build = path.join(p.delivery, 'builds', pipelineCommit, artifactId)
+  // Nested Git and Maven test fixtures must also fit native Windows path limits.
+  const builds = path.join(p.delivery, 'builds')
+  fs.mkdirSync(builds, { recursive: true })
+  const build = fs.mkdtempSync(path.join(builds, 'job-'))
   const logs = path.join(p.delivery, 'runs', runId, artifactId)
-  fs.mkdirSync(logs, { recursive: true }); fs.mkdirSync(artifact, { recursive: true })
-  copyTracked(source, build); copyTracked(source, path.join(artifact, 'source'))
+  fs.mkdirSync(logs, { recursive: true })
+  const declarationFile = '.delivery/candidate-inputs.json'
+  const declaration = git(['ls-tree', '--name-only', sourceCommit, '--', declarationFile], source)
+    ? JSON.parse(git(['show', sourceCommit + ':' + declarationFile], source)) : {}
+  if (declaration.schemaVersion === 2 && declaration.source !== 'git-commit-tree') throw Error('Unknown committed input selection policy')
+  const committedInputs = opts['committed-inputs'] === 'true' || declaration.schemaVersion === 2
+  if (committedInputs && git(['ls-files', '--others', '--exclude-standard', '-z'], source)) throw Error('Refused untracked inputs in the dedicated build checkout')
+  const local = runId.startsWith('local_')
+  const inventory = committedInputs ? snapshot(source, sourceCommit, opts['verify-inputs-only'] ? [] : [build, path.join(artifact, 'source')]) : null
+  if (inventory) {
+    const inventoryPath = path.join(logs, 'candidate-inputs.json')
+    fs.writeFileSync(inventoryPath, JSON.stringify(inventory, null, 2))
+    if (opts['verify-inputs-only']) {
+      return console.log(JSON.stringify({ scope: 'committed inputs only', sourceCommit, inputs: inventory.entries.length, inventoryPath }))
+    }
+  } else {
+    if (opts['verify-inputs-only']) throw Error('Verify-inputs-only requires committed input selection')
+    fs.mkdirSync(artifact, { recursive: true })
+    copyTracked(source, build); copyTracked(source, path.join(artifact, 'source'))
+  }
   const report = { schemaVersion: 1, runId, sourceCommit, pipelineCommit, startedAt: new Date().toISOString(), passed: false, modules: ['M1', 'M2', 'M3', 'D'], checks: {}, exclusions: {}, logs,
     trustedTooling: { buildScriptSha256: hashFile(__filename), ciTreeSha256: hashTree(path.join(p.root, 'scripts/ci')), deliveryTreeSha256: hashTree(path.join(p.root, 'scripts/delivery')) } }
   try {
-    report.trustedTooling.boundCandidateInputs = assertCandidateTooling(source, p.root)
-    report.candidateInputReadback = candidateReadback(build, source)
+    const checkTooling = () => {
+      if (local && inventory) {
+        report.trustedTooling.localBuildComparison = committedToolingDifferences(inventory, p.root)
+      } else {
+        report.trustedTooling.boundCandidateInputs = assertCandidateTooling(source, p.root, inventory)
+      }
+    }
+    checkTooling()
+    if (inventory) report.candidateInventory = inventory
+    else report.candidateInputReadback = candidateReadback(build, source)
     const coverage = path.join(build, 'scripts/check-api-coverage.py')
     if (fs.existsSync(coverage)) {
       const log = path.join(logs, 'api-coverage.log')
@@ -130,10 +163,13 @@ async function main() {
       if (!(mappings > 0)) throw new Error('API contract mapping evidence is missing')
       report.checks.apiContracts = { tests: mappings, scope: 'static method/path mapping, not runtime authorization' }
     }
-    const docCheck = path.join(source, 'scripts/check-doc-links.py')
-    if (fs.existsSync(docCheck)) {
+    if (fs.existsSync(path.join(build, 'scripts/check-doc-links.py'))) {
+      // Links can target tracked prototypes excluded from the artifact. A fresh full tree
+      // also prevents ignored or untracked files on the runner from satisfying a link.
+      const docSource = inventory ? prepare(source, sourceCommit, path.join(builds, 'docs')).checkout : source
+      const docCheck = path.join(docSource, 'scripts/check-doc-links.py')
       const log = path.join(logs, 'documentation-links.log')
-      execute('documentation-links', 'python.exe', [docCheck], source, log)
+      execute('documentation-links', 'python.exe', [docCheck], docSource, log)
       const pages = Number(fs.readFileSync(log, 'utf8').match(/(\d+) Markdown files/)?.[1])
       if (!(pages > 0)) throw new Error('Documentation link evidence is missing')
       report.checks.documentation = { tests: pages, scope: 'offline relative paths and heading anchors' }
@@ -194,21 +230,26 @@ async function main() {
       if (!evidence || evidence.checks.length < 1) throw new Error('Real DSH invocation did not produce actual passing checks')
       report.checks.campusAgentDsh = { tests: evidence.checks.length, scope: 'actual local Cordis/DSH plugin invocation without a cloud model' }
     }
-    assertCandidateTooling(source, p.root)
+    checkTooling()
     report.passed = true; report.finishedAt = new Date().toISOString()
-    const baselinePath = path.join(source, '.delivery/business-baseline.json')
+    const baselinePath = path.join(inventory ? build : source, '.delivery/business-baseline.json')
+    if (inventory && !fs.existsSync(baselinePath)) throw Error('Missing committed business compatibility baseline')
     const baselineRecord = fs.existsSync(baselinePath) ? JSON.parse(fs.readFileSync(baselinePath, 'utf8')) : { commit: '524ce61d9575b4d1ed932db1dbefde6faf3223b4' }
     const baseline = baselineRecord.commit
+    if (!/^[0-9a-f]{40}$/.test(baseline)) throw Error('Expected an exact business baseline commit')
+    const productionChanges = inventory ? git(['diff', '--name-only', '-z', baseline, sourceCommit, '--', 'server/src/main', 'workflow/src/main', 'web/src', 'scripts/sql'], source).split('\0').filter(Boolean) : baselineRecord.productionChanges || []
     const manifest = { schemaVersion: 1, artifactId, sourceCommit, pipelineCommit, businessBaselineCommit: baseline,
-      runId, createdAt: new Date().toISOString(), candidateProductionChanges: baselineRecord.productionChanges || [], humanApproval: 'not granted by automation',
+      runId, createdAt: new Date().toISOString(), candidateProductionChanges: productionChanges, humanApproval: 'not granted by automation',
       verification: { passed: true, report: 'verification.json', scope: 'actual module unit tests, selected dedicated CI lifecycle/concurrency integration when present, frontend/agent tests/typecheck/build; remaining historical DB suites explicitly listed as excluded; HTTP follows deployment' },
       components: { m1: { path: 'm1/app.jar', sha256: hashFile(path.join(artifact, 'm1/app.jar')) }, workflow: { path: 'workflow/app.jar', sha256: hashFile(path.join(artifact, 'workflow/app.jar')) },
         web: { path: 'web', indexSha256: hashFile(path.join(artifact, 'web/index.html')), treeSha256: hashTree(path.join(artifact, 'web')) }, source: { path: 'source', treeSha256: hashTree(path.join(artifact, 'source')) } } }
     fs.writeFileSync(path.join(artifact, 'verification.json'), JSON.stringify(report, null, 2))
     manifest.verification.sha256 = hashFile(path.join(artifact, 'verification.json'))
     const manifestPath = path.join(artifact, 'manifest.json'); fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2))
-    fs.mkdirSync(path.join(p.delivery, 'run-artifacts'), { recursive: true })
-    fs.writeFileSync(path.join(p.delivery, 'run-artifacts', runId + '.json'), JSON.stringify({ runId, sourceCommit, pipelineCommit, manifestPath, manifestSha256: hashFile(manifestPath), verificationReport: path.join(logs, 'verification.json') }, null, 2))
+    if (!local) {
+      fs.mkdirSync(path.join(p.delivery, 'run-artifacts'), { recursive: true })
+      fs.writeFileSync(path.join(p.delivery, 'run-artifacts', runId + '.json'), JSON.stringify({ runId, sourceCommit, pipelineCommit, manifestPath, manifestSha256: hashFile(manifestPath), verificationReport: path.join(logs, 'verification.json') }, null, 2))
+    }
     console.log(JSON.stringify({ passed: true, manifestPath, runId, sourceCommit, tests: Object.fromEntries(Object.entries(report.checks).map(([key, value]) => [key, value.tests])) }))
   } catch (error) { report.error = error.message; throw error }
   finally { fs.writeFileSync(path.join(logs, 'verification.json'), JSON.stringify(report, null, 2)) }

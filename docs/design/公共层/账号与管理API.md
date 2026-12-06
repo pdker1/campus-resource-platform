@@ -75,7 +75,7 @@ CSV 首行及顺序固定为“学号,姓名,所属院系,邮箱”，密码不�
 | A19 | PUT /admin/access/accounts/{id}/grants | 系统管理；整体替换角色/教室分配 | 路径管理账号id；B ManagementGrantInput含expectedVersion | 200 ManagementAccount |
 
 - Permission={key,label,reserved,roomScoped}；ManagementRole={id,code,name,scopeType,builtin,version,permissions}；ManagementAccount={id,loginName,email,roleIds,roomIds,version}。不返回密码或散列。
-- ManagementRoleInput：name必填1—50字符；scopeType必填ALL_ROOMS/ASSIGNED_ROOMS；permissions必填数组最多30、仅目录中的非保留项。resource.manage/repair.process只可用ASSIGNED_ROOMS。写权限需对应read；repair.read/reservation.read/statistics.read还需resource.read，violation.read需student.read。expectedVersion更新时必填非负十进制字符串。最多100角色。
+- ManagementRoleInput 的 name 必填，1–50 字符。scopeType 必填，取 ALL_ROOMS 或 ASSIGNED_ROOMS。permissions 必填，最多 30 个目录中的非保留项。`resource.manage`、`repair.process`、`repair.work`、`classroom.review` 仅可用于 ASSIGNED_ROOMS。resource.manage、repair.work、classroom.review、repair.read、reservation.read、statistics.read 需要 resource.read，repair.process 需要 repair.read，student.manage 需要 student.read，violation.manage 需要 violation.read，violation.read 需要 student.read。更新时 expectedVersion 必填，为非负十进制字符串。最多 100 个角色。
 - ManagementGrantInput：roleIds/roomIds必填Id数组，分别最多20/500项；空角色代表无管理能力。新分配教室须存在且未注销，已分配后注销的教室可保留或移除。expectedVersion更新时必填64位小写十六进制集合指纹，来自当前ManagementAccount。
 - ManagementAccountInput：GrantInput的roleIds/roomIds + loginName必填1—32 ASCII字母数字下划线点连字符、email必填邮箱最多254字符、initialPassword遵循8—64字符字母数字密码规则；不接收accountType、自己指定的权限或学生id。
 - 未授权403；不存在404；参数400；名称空间内账号重复、版本过时409。角色与账号授权修改同事务写MANAGE_ACCESS审计，不含密码。无结果确认的创建请求先刷新核对，前端不自动重复创建。

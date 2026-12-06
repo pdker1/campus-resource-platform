@@ -11,6 +11,8 @@ mvn.cmd -f workflow/pom.xml verify
 ./workflow/start-workflow.ps1
 ```
 
+脚本使用应用配置的 `WORKFLOW_PORT`，默认 8082。要在本次启动覆盖它，可运行 `./workflow/start-workflow.ps1 -Port 18082`。
+
 当前本机可离线使用项目缓存构建。
 
 ```powershell

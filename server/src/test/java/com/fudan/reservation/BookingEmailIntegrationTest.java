@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 /** Real isolated MySQL/Redis + loopback SMTP receiver. No external address or debug endpoint. */
-@SpringBootTest(properties={"booking-email.enabled=true","booking-email.dispatch-enabled=false",
+@SpringBootTest(properties={"fixture.target=email","booking-email.enabled=true","booking-email.dispatch-enabled=false",
         "booking-email.host=127.0.0.1","booking-email.port=12525","booking-email.start-tls-required=false",
         "booking-email.max-attempts=2","booking-email.retry-delay-seconds=1"})
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)

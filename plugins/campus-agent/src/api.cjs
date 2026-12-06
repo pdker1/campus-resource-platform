@@ -18,6 +18,9 @@ class PublicApi {
     catch(error){if(error instanceof ApiFailure)throw error;throw new ApiFailure('网络请求未取得可靠回执',{uncertain:method!=='GET'});}
     if(!envelope||typeof envelope.code!=='number'||!Object.hasOwn(envelope,'data'))throw new ApiFailure('响应格式不完整，请核对原操作',{status:response.status,uncertain:method!=='GET'});
     if(!response.ok||envelope.code!==0)throw new ApiFailure(typeof envelope.message==='string'?envelope.message:'业务请求被拒绝',{status:response.status,code:envelope.code,data:envelope.data,uncertain:method!=='GET'&&(response.status>=500||response.status===408)});
+    if(method==='POST'&&(typeof envelope.data?.id!=='string'||!envelope.data.id.trim())){
+      throw new ApiFailure('写入回执缺少业务编号，请核对原操作',{status:response.status,uncertain:true});
+    }
     return envelope.data;
   }
   me(){return this.request('GET','/auth/me');}

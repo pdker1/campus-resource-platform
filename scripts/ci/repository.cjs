@@ -149,5 +149,14 @@ async function pipeline(argv = []) {
   git(['push', '--set-upstream', 'origin', branch])
   console.log(JSON.stringify({ branch, commit: git(['rev-parse', 'HEAD']), candidateOnly: true, automaticHumanApproval: false }))
 }
-if (require.main === module) (async () => { if (process.argv[2] === 'init') return init(); if (process.argv[2] === 'probe') return probe(); if (process.argv[2] === 'pipeline') return pipeline(process.argv.slice(3)); throw new Error('Usage: node scripts/ci/repository.cjs init|probe|pipeline [--branch NAME --baseline SHA --include-docs true]') })().catch(error => { console.error(error.message); process.exitCode = 1 })
+if (require.main === module) (async () => {
+  if (process.argv[2] === 'committed' && process.argv.length === 5 && process.argv[3] === '--source-commit') {
+    const candidate = require('./committed-source.cjs').prepare(p.root, process.argv[4], path.join(p.delivery, 'checkouts'))
+    return console.log(JSON.stringify(candidate))
+  }
+  if (process.argv[2] === 'init') return init()
+  if (process.argv[2] === 'probe') return probe()
+  if (process.argv[2] === 'pipeline') return pipeline(process.argv.slice(3))
+  throw new Error('Usage: repository.cjs committed --source-commit SHA | init | probe | pipeline [options]')
+})().catch(error => { console.error(error.message); process.exitCode = 1 })
 module.exports = { checkout, remote, gitEnvironment, git, init, pipeline }

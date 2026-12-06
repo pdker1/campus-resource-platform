@@ -26,12 +26,13 @@ async function verifiedManifest(runId) {
   if (hashFile(verification) !== manifest.verification.sha256) throw new Error('Verification evidence was altered')
   const report = JSON.parse(fs.readFileSync(verification, 'utf8'))
   if (report.passed !== true || report.runId !== runId || report.sourceCommit !== manifest.sourceCommit || Object.values(report.checks).some(v => !(v.tests > 0))) throw new Error('No actual passing test evidence')
+  if (report.candidateInventory && (report.candidateInventory.sourceCommit !== manifest.sourceCommit || report.candidateInventory.schemaVersion !== 2 || !report.candidateInventory.entries?.length)) throw Error('Committed candidate inventory is not bound to this source commit')
   const prefix = `/repos/${p.automation}/${p.repository}/actions/runs/${runId}`
   const [run, jobs] = await Promise.all([p.api(prefix), p.api(prefix + '/jobs')])
   const verify = jobs.data.jobs.find(j => j.name === 'verify')
   if (run.data.head_sha !== manifest.pipelineCommit || !verify || verify.status !== 'completed' || verify.conclusion !== 'success' || verify.head_sha !== manifest.pipelineCommit) throw new Error('The real Gitea verify job did not succeed for this exact commit')
   const deployed = jobs.data.jobs.find(j => j.name === 'deploy-test')
-  return { manifest, manifestPath, manifestSha256: hashFile(manifestPath), run: run.data, verify, deploy: deployed, verifyJobId: verify.id,
+  return { manifest, manifestPath, manifestSha256: hashFile(manifestPath), candidateInventory: report.candidateInventory, run: run.data, verify, deploy: deployed, verifyJobId: verify.id,
     completePipelinePassed: Boolean(deployed && deployed.status === 'completed' && deployed.conclusion === 'success') }
 }
 async function attest(runId, purpose, prepared) {
@@ -146,7 +147,7 @@ const coordinator = createCoordinator({ prepare: prepareDeployment, readComplete
     const fresh = await prepareDeployment(runId)
     decision({ ...fresh, runId, commit, ledger: loadLedger(), completed: readCompleted(runId) })
     if (fresh.deploy.id !== data.deploy.id) throw new Error('The native deployment attempt changed during preparation')
-    assertCandidateTooling(safePath(path.dirname(fresh.manifestPath), fresh.manifest.components.source.path), p.root)
+    assertCandidateTooling(safePath(path.dirname(fresh.manifestPath), fresh.manifest.components.source.path), p.root, fresh.candidateInventory)
     const accepted = await attest(runId, 'test', fresh)
     const log = path.join(p.delivery, 'runs', runId, 'deployment-test.log')
     fs.mkdirSync(path.dirname(log), { recursive: true })

@@ -22,6 +22,7 @@ function fixture(t) {
   const session_id = 'review-test';
   return {
     root, write,
+    useChecker: name => write(`scripts/${name}`, fs.readFileSync(path.join(__dirname, '..', name), 'utf8')),
     start: turn_id => run(root, { session_id, turn_id, hook_event_name: 'UserPromptSubmit' }),
     stop: (turn_id, stop_hook_active = false) => run(root, { session_id, turn_id, stop_hook_active, hook_event_name: 'Stop' }),
   };
@@ -71,6 +72,59 @@ test('an M1 Controller change checks the API and prompts review without a Markdo
   assert.equal(result.decision, 'block');
   assert.match(result.systemMessage, /check-api-coverage\.py/);
   assert.doesNotMatch(result.systemMessage, /check-doc-links\.py/);
+});
+
+test('prose edits skip validation and new links are checked without scanning unrelated pages', t => {
+  const hook = fixture(t);
+  hook.useChecker('check-doc-links.py');
+  hook.write('docs/other.md', '[Existing broken link](missing.md)\n');
+  hook.write('docs/guide.md', '# Guide\n\nInitial text.\n');
+  hook.start('prose');
+  hook.write('docs/guide.md', '# Guide\n\nUpdated wording.\n');
+  assert.deepEqual(hook.stop('prose'), {});
+
+  hook.start('valid-link');
+  hook.write('docs/guide.md', '# Guide\n\n[Working link](other.md)\n');
+  assert.deepEqual(hook.stop('valid-link'), {});
+
+  hook.start('broken-link');
+  hook.write('docs/guide.md', '# Guide\n\n[New broken link](missing.md)\n');
+  assert.match(hook.stop('broken-link').systemMessage, /check-doc-links\.py/);
+});
+
+test('a lost anchor or moved page checks incoming links from unchanged Markdown', t => {
+  const hook = fixture(t);
+  hook.useChecker('check-doc-links.py');
+  hook.write('docs/guide.md', '# Old name\n');
+  hook.write('README.md', '[Guide](docs/guide.md#old-name)\n');
+  const git = (...args) => execFileSync('git', args, { cwd: hook.root, windowsHide: true });
+  git('add', '--', 'README.md', 'docs/guide.md');
+  git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', 'Baseline');
+  hook.start('renamed-anchor');
+  hook.write('docs/guide.md', '# New name\n');
+  assert.match(hook.stop('renamed-anchor').systemMessage, /check-doc-links\.py/);
+
+  hook.write('README.md', '[Guide](docs/guide.md#new-name)\n');
+  hook.start('moved-page');
+  fs.renameSync(path.join(hook.root, 'docs/guide.md'), path.join(hook.root, 'docs/handbook.md'));
+  assert.match(hook.stop('moved-page').systemMessage, /check-doc-links\.py/);
+});
+
+test('an API explanation edit skips the full mapping check while an endpoint edit invokes it', t => {
+  const hook = fixture(t);
+  hook.useChecker('check-api-coverage.py');
+  hook.useChecker('check-doc-links.py');
+  const document = 'docs/design/公共层/账号与管理API.md';
+  hook.write(document, '| A01 | GET /accounts | Old explanation |\n');
+  hook.start('api-prose');
+  hook.write(document, '| A01 | GET /accounts | Clearer explanation |\n');
+  assert.deepEqual(hook.stop('api-prose'), {});
+
+  hook.start('api-endpoint');
+  hook.write(document, '| A01 | GET /other-accounts | Clearer explanation |\n');
+  const result = hook.stop('api-endpoint');
+  assert.match(result.systemMessage, /check-api-coverage\.py/);
+  assert.equal(result.decision, 'block');
 });
 
 test('the configured commands work with Codex event JSON from a repository subdirectory', t => {

@@ -18,6 +18,7 @@ jobs:
       - uses: builtin:checkout
         with:
           ref: ${{ gitea.event.pull_request.head.sha || gitea.sha }}
+          fetch-depth: 0
       - name: Real module tests and immutable build
         run: |
           node "$env:DELIVERY_CONTROL_ROOT/scripts/ci/build.cjs" --source . --run-id '${{ gitea.run_id }}' --pipeline-commit '${{ gitea.event.pull_request.head.sha || gitea.sha }}'
