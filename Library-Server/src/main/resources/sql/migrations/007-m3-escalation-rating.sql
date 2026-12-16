@@ -1,0 +1,13 @@
+CREATE TABLE IF NOT EXISTS m3_escalation (
+    order_id CHAR(36) NOT NULL,
+    phase_no INT NOT NULL,
+    stage VARCHAR(24) NOT NULL,
+    triggered_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (order_id, phase_no)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS m3_rating (
+    order_id CHAR(36) PRIMARY KEY,
+    stars TINYINT NOT NULL CHECK (stars BETWEEN 1 AND 5),
+    rated_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

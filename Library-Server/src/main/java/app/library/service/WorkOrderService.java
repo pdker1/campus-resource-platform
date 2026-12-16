@@ -3,6 +3,7 @@ package app.library.service;
 import app.library.dao.UserSchoolDao;
 import app.library.entity.user.UserSchool;
 import app.library.exceptions.MyException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
@@ -45,8 +46,25 @@ public class WorkOrderService {
         return jdbc.queryForList(
             "SELECT order_id AS orderId, room_id AS roomId, library_name AS libraryName, " +
             "room_name AS roomName, description, status, created_at AS createdAt, phase_no AS phase, " +
+            "(SELECT r.stars FROM m3_rating r WHERE r.order_id=o.order_id) AS stars, " +
             "(SELECT e.note FROM m3_repair_event e WHERE e.order_id=o.order_id AND e.phase_no=o.phase_no) AS note " +
             "FROM m3_work_order o WHERE school_id = ? AND reporter_id = ? " +
             "ORDER BY created_at DESC, order_id DESC", studentSchool(student), student);
+    }
+
+    public void rate(String student, String orderId, int stars) throws MyException {
+        String school = studentSchool(student);
+        // The terminal state cannot be reopened. The primary key decides simultaneous submissions.
+        try {
+            int inserted = jdbc.update("INSERT INTO m3_rating (order_id,stars) SELECT order_id,? " +
+                "FROM m3_work_order WHERE order_id=? AND school_id=? AND reporter_id=? AND status='ACCEPTED'",
+                stars, orderId, school, student);
+            if (inserted == 1) return;
+        } catch (DuplicateKeyException duplicate) {
+            throw new MyException(409, "工单已评价，请刷新查看");
+        }
+        if (jdbc.queryForList("SELECT order_id FROM m3_work_order WHERE order_id=? AND school_id=? AND reporter_id=?",
+                orderId, school, student).isEmpty()) throw new MyException(403, "只能评价本人的工单");
+        throw new MyException(409, "请先完成验收");
     }
 }

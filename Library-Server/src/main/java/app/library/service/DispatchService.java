@@ -29,10 +29,13 @@ public class DispatchService {
         String school = school(actor, true);
         Map<String,Object> board = new HashMap<>();
         board.put("orders", jdbc.queryForList("SELECT " + FIELDS +
-            ", d.dispatch_id AS dispatchId, a.username AS technician FROM m3_work_order o " +
+            ", d.dispatch_id AS dispatchId, a.username AS technician, " +
+            "e.triggered_at AS escalatedAt, r.stars FROM m3_work_order o " +
             "LEFT JOIN m3_dispatch d ON d.active_order=o.order_id " +
             "LEFT JOIN web_account a ON a.user_id=d.technician_id " +
-            "WHERE o.school_id=? ORDER BY o.created_at DESC", school));
+            "LEFT JOIN m3_escalation e ON e.order_id=o.order_id AND e.phase_no=o.phase_no " +
+            "LEFT JOIN m3_rating r ON r.order_id=o.order_id " +
+            "WHERE o.school_id=? ORDER BY e.triggered_at IS NULL, e.triggered_at, o.created_at DESC", school));
         board.put("technicians", jdbc.queryForList("SELECT a.username FROM m3_technician t " +
             "JOIN web_account a ON a.user_id=t.user_id JOIN user_school s ON s.user_id=t.user_id " +
             "AND s.school_id=t.school_id WHERE t.school_id=? AND s.management=false ORDER BY a.username",

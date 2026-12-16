@@ -16,7 +16,8 @@ const path = 'student/work-orders';
 const roomId = 'central-1';
 const report = { roomId, description: '靠窗第三排灯不亮' };
 const users = [];
-const repair = process.argv.includes('--repair');
+const escalation = process.argv.includes('--escalation');
+const repair = escalation || process.argv.includes('--repair');
 let checks = 0;
 async function api(route, token, body, code = 200, method = body ? 'POST' : 'GET') {
   const response = await fetch(base + '/' + route, {
@@ -84,7 +85,11 @@ try {
   assert.equal(booking.seatId, free.seatId);
   if (repair) {
     const { verifyRepair } = await import('./work-order-repair.mjs');
-    await verifyRepair({api, admin, a, b, sql, path, report, free:before.filter(s=>!s.repair && !s.red), booking, orderId:created.orderId});
+    // The dispatch suite already withdrew two assignments on its own order.
+    const orderId = process.argv.includes('--dispatch') ? (await api(path,a.token,report)).data.orderId : created.orderId;
+    const fixture = {api, admin, a, b, sql, path, prefix, orderId};
+    const audit = escalation ? (await import('./work-order-escalation.mjs')).escalationChecks(fixture) : null;
+    await verifyRepair({...fixture, report, free:before.filter(s=>!s.repair && !s.red), booking, audit});
   }
   const beforeMigration = (await api(path, a.token)).data;
   assert.equal(beforeMigration[0].status, repair ? 'ACCEPTED' : 'PENDING');
@@ -98,6 +103,11 @@ try {
   await api('student/reservations/'+booking.receiveId, a.token, undefined, 200, 'DELETE');
   assert.deepEqual(flags(await seats()), flags(before));
 } finally {
+  const reporters = `SELECT user_id FROM web_account WHERE username IN ('${prefix}a','${prefix}b')`;
+  for (const table of ['m3_escalation','m3_rating']) {
+    if (sql(`SHOW TABLES LIKE '${table}'`))
+      sql(`DELETE FROM ${table} WHERE order_id IN (SELECT order_id FROM m3_work_order WHERE reporter_id IN (${reporters}))`);
+  }
   if (repair) {
     const owned = `SELECT o.order_id FROM m3_work_order o JOIN web_account a ON a.user_id=o.reporter_id WHERE a.username='${prefix}a'`;
     sql(`DELETE FROM m1_room_restriction WHERE source_module='M3' AND source_id IN (${owned});
@@ -109,12 +119,11 @@ try {
          DELETE t FROM m3_technician t JOIN web_account a ON a.user_id=t.user_id
          WHERE a.username IN ('${prefix}a','${prefix}b','${prefix}c');`);
   }
-  sql(`DELETE FROM m3_work_order WHERE reporter_id IN
-       (SELECT user_id FROM web_account WHERE username IN ('${prefix}a','${prefix}b'));
+  sql(`DELETE FROM m3_work_order WHERE reporter_id IN (${reporters});
        DELETE FROM library_room WHERE room_id='${prefix}';
        DELETE FROM library WHERE library_id='${prefix}';
        DELETE FROM school WHERE school_id='${prefix}';`);
   for (const user of users) await api('admin/users/'+user.account.userId, admin, undefined, 200, 'DELETE');
   await api('auth/logout', admin, {}, 200);
 }
-console.log('PASS', repair ? 'M3-003' : process.argv.includes('--dispatch') ? 'M3-002' : 'M3-001', checks, 'API checks, isolation, reservation and migration replay');
+console.log('PASS', escalation ? 'M3-004' : repair ? 'M3-003' : process.argv.includes('--dispatch') ? 'M3-002' : 'M3-001', checks, 'API checks, isolation, reservation and migration replay');
