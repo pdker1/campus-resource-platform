@@ -1,0 +1,938 @@
+{
+  "schemaVersion": 2,
+  "id": "sha256:c115b3d31bfce0f87bf9821bd01c9ea0f4e3930443bd5a94f38041e2f763a690",
+  "baseCommit": "38488f91e8171a157d266bca9c0cef42d575b5da",
+  "files": [
+    {
+      "path": ".gitignore",
+      "sha256": "707e62658bdd318ef474a812c62a94aeed2ede6b6147c10703949d31189276f4"
+    },
+    {
+      "path": ".scratch/delivery-workflow/PRD.md",
+      "sha256": "a96106741a9eaec759fb7e5612a031130744ba43ce5d39e2c0d36f700fca2401"
+    },
+    {
+      "path": ".scratch/delivery-workflow/issues/01-delivery-workflow.md",
+      "sha256": "ec1570f369c0b5e59ac628a22df831b3c046c9f0d222cb0e9bdc51c1e44d6f31",
+      "normalization": "task-contract-v1"
+    },
+    {
+      "path": ".scratch/docs-handoff/issues/01-docs-handoff.md",
+      "sha256": "27cbdafc015e531a6c8d71557cec2dcae6836b2031ec5d3da39679454a838291",
+      "normalization": "task-contract-v1"
+    },
+    {
+      "path": ".scratch/maintenance/PRD.md",
+      "sha256": "5dad0dd3b53d3a94881448137e81f30216e6e7ced2d314fe341b297427fd6680"
+    },
+    {
+      "path": ".scratch/maintenance/issues/01-report-fault.md",
+      "sha256": "8313ecbe9056718c30aa8de277822eedb51f9d63ec8e318e95ab6fa1bae7b029",
+      "normalization": "task-contract-v1"
+    },
+    {
+      "path": ".scratch/publish/issues/01-publish-github.md",
+      "sha256": "eb1ce4c05ce0c29c469b09708178a664d3afe8732865a469108b066a4a3ccf71",
+      "normalization": "task-contract-v1"
+    },
+    {
+      "path": ".scratch/student-department/PRD.md",
+      "sha256": "a39f965f587731de4aed8f7bfde40995a8e529b5895ce59932e7cb69193c88d6"
+    },
+    {
+      "path": ".scratch/student-department/issues/01-student-department.md",
+      "sha256": "005a855ed0fdff6054100bf15b764225df45f2531ab42a2a6409e07a4d94dc3c",
+      "normalization": "task-contract-v1"
+    },
+    {
+      "path": ".scratch/student-department/issues/02-department-options.md",
+      "sha256": "e2462d940601881f4f14e7b7b6aaceb397bb6f2b707e0cdc1c29f64c9d39eea4",
+      "normalization": "task-contract-v1"
+    },
+    {
+      "path": ".scratch/version-control/PRD.md",
+      "sha256": "4129835a59961cdcd4b5081c0e017c6ba8fb06e85929ecce7875cd6261dedb09"
+    },
+    {
+      "path": ".scratch/version-control/issues/01-version-control-docs.md",
+      "sha256": "215f55522331094c16e3fb4d6804d33c451a6793b11c6e8998c2c939c75de68b",
+      "normalization": "task-contract-v1"
+    },
+    {
+      "path": "AGENTS.md",
+      "sha256": "46ec24c3be973ac0e08a97062599efd7be7c1951a2c3b0e9cac91852229aab27"
+    },
+    {
+      "path": "CONTEXT.md",
+      "sha256": "f97345c8ea0109ffe7a4665c5ebaf6870cf00378d5e940ff8a017a534b092445"
+    },
+    {
+      "path": "Library-Server/Dockerfile",
+      "sha256": "155f1e2353503d9c86e668f1cc9218ee42ca57607cee9cb916cc6dfb0ed8fc7c"
+    },
+    {
+      "path": "Library-Server/README.md",
+      "sha256": "d67f0166c7f2bc46e077ee543684c8b33bfc91fe78638426e295268e1fd706d8"
+    },
+    {
+      "path": "Library-Server/pom.xml",
+      "sha256": "1ea4f7f90a683f23f4d10b6ae87407ae41ea9cd8c1d62dbf953da1fad00b2b80"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/LibraryServerApplication.java",
+      "sha256": "48f5cb117e5c6cf7e173aed28ddb91e96c25e3351c95a55bfd96ede8a6a63b24"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/config/Config.java",
+      "sha256": "6afa068054556b4855009d3407550b9c792c470350121d31ad28ee3b1a79d710"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/config/JwtConfig.java",
+      "sha256": "07a9d0d6e763fa37d682258d34d7978d6b06599ae23af28009ab12d8a10e1eeb"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/config/RedisConfig.java",
+      "sha256": "bb4c3a43e475cb9e1995845cb97178822f5940e400061fc1d8ef3ba995f05838"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/config/WebConfig.java",
+      "sha256": "dfe1351eeb44e1829c525bc01c28a4f0e7d97113c2010d17b3664cd2bff87e05"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/controller/AdminWebController.java",
+      "sha256": "d3226dc5bbf066d562cf1d9f7ae52686b9dde8fb9008c6af02ef2e4106a075c4"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/controller/LibraryFeedbackController.java",
+      "sha256": "1e246950d1962fd37a85e728dec1f7a5115c220d069f600aaa17ba250d056a72"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/controller/StudentController.java",
+      "sha256": "3be33390e6231b59ce03736455ef0693c0f83022ed45b117c915a0d48ee272fb"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/controller/StudentWorkOrderController.java",
+      "sha256": "f9bee135c4d4809c4399f046b23d322d88e3a696af9cbbe73d0476debab6db9d"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/controller/WebAuthController.java",
+      "sha256": "d0572cb4e5a38a5c507c24c5faef3ae153a6905fca273daec6380171312c5733"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/controller/WebController.java",
+      "sha256": "fb413899d74bab0c2f5ec201a47bea73fe3a72328b317d6b4747576d10d4419c"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/controller/file/FileDownload.java",
+      "sha256": "4524628fe84164813ef64eb4ff43a030ae8ae02c47afeb3b34c1a94947756f43"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/controller/file/FileUploadController.java",
+      "sha256": "e9e4ae14bf5dafe27aa520763510d365cae6b43bb45d50620e34fbc366f9fe2a"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/controller/library/LibraryController.java",
+      "sha256": "c7aad79f044a1307e08c6e0e3c259542c556ae76cbb176ec9798fda249c00002"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/controller/library/LibraryRoomController.java",
+      "sha256": "e7118bce846f87db3221007bd301c81fcaa51af11b2c72966fad4a2653285c9e"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/controller/library/LibrarySeatController.java",
+      "sha256": "54cce3cc1d84ac268d058ef5ce3c22b4cd3ccd2691aa165fd7d5740959fedf41"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/controller/library/LibraryTableController.java",
+      "sha256": "0758488b88ccd6c62a141a89b4dd3f1902f43c68038d68dfa36af4798774c8af"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/controller/library/SchoolController.java",
+      "sha256": "cea612244380630ef091cc10c0a3d103fcec6ac61e7441e8c2876dd81a28b51c"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/controller/library/SchoolNotificationController.java",
+      "sha256": "23c845260de747f15464449136d33410650dc5c592e6f7506cc30cefb8bf8069"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/controller/library/SchoolRuleController.java",
+      "sha256": "9729d327f0f58f32aa4ec2be768cdb86e071a4a779ecba144a1f54d1a8f0ee95"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/controller/receive/ReceiveController.java",
+      "sha256": "e0a8f7147d0725c80f6eccd38b13f744daa5b7f8695b8665f39edf30eefe56bd"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/controller/receive/ReceiveFastController.java",
+      "sha256": "47525780b3e9ee2b07d7d2add728a9da27e84864fdc504dadeb99029333354b5"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/controller/user/UserInfoController.java",
+      "sha256": "1a2d70c4f756f277176a50fe4fe77725c3538d385be32263052cdc85e64af10d"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/controller/user/UserOnlineController.java",
+      "sha256": "b2cf7a59bb35ea9f16357324ca102d820dd530917a09f6100f3c34a86ecb0e6e"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/dao/LibraryDao.java",
+      "sha256": "835f1e23158a6a8dc46ecc302ee89763b23b1cc0ed67de95f44019017193b043"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/dao/LibraryFeedbackDao.java",
+      "sha256": "cc198107c118da90a6174b70c81b073b2cf97ef521bc1024fc1c9c6fe60322c3"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/dao/LibraryRoomDao.java",
+      "sha256": "b6fb68815db94d57419b39fe693eea41775ed59e5bcb3ddc789f3cd46b1b5e3b"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/dao/LibrarySeatDao.java",
+      "sha256": "1d6979233efcfe85150885b1a284d86c9b27c34548034b7c9e78eba9e88822c9"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/dao/LibraryTableDao.java",
+      "sha256": "10b736c72506297c9bdcdedc80e77a166e915bedb04e1c75a6ee1e2da0426391"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/dao/ReceiveFastDao.java",
+      "sha256": "faac39a233c6ec7f44dcf720312225cae849004e290c4ca241e5669c6cff5606"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/dao/ReceiveItemDao.java",
+      "sha256": "6f3afaf39904c83e7919f2d3b5443790eb82a740e2cec3fb22512d088b5ba640"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/dao/SchoolDao.java",
+      "sha256": "086bd5bf5efad8a5facdee12cd5e90e91cda88f5e9f1745caa14c1280b6cb79e"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/dao/SchoolNotificationDao.java",
+      "sha256": "69e9ce7ea382784391218f5a23ccb6640761794805234798c7f8018bf8b06889"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/dao/SchoolRuleDao.java",
+      "sha256": "2426b564575edacccf613f5148681ddb5530668e15291c745bf77687d98d34df"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/dao/UserCreditDao.java",
+      "sha256": "03d51b0fac747dca028ca24d87c3b99f232d120fb9980944c2bc076719d53e9d"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/dao/UserDao.java",
+      "sha256": "94bbb3154cc9f96a674ad089f1212b0d49c43de4a8a8086ce0f7522b9d2e6718"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/dao/UserInfoDao.java",
+      "sha256": "5d4b0ac82cb4d08bd9d46a91e7a06907bed9b4192880b6532bff02e462566784"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/dao/UserLearnedDao.java",
+      "sha256": "f4b8f3b27d882e1044cc647afda0b49ef188c85255059c31ec8efebddad833cf"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/dao/UserOnlineDao.java",
+      "sha256": "83630623196660d19753a925cca43758cceeb46c3191cf01f4a6efa078fc4b74"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/dao/UserRecordDao.java",
+      "sha256": "d7d0d53fd81204b04c38a8b1ee4d836d9e393c297f0b01ae45e238ed000ada0a"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/dao/UserSchoolDao.java",
+      "sha256": "900b9edd3c14318da8ba1b685c030580989d9e24550faf847e5d115615b4e89f"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/entity/library/Library.java",
+      "sha256": "5358b71602cc4208b392d7340434941623008e51113f0c2e66c3a178d8b451e4"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/entity/library/LibraryFeedback.java",
+      "sha256": "7f31251d70d6085e8197c921ffe1d9f95482c2416462b9d9621ff7b5ef5a2650"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/entity/library/LibraryRoom.java",
+      "sha256": "fa83642c54d5b0f8550b19a6bedae9b6be9b7b76b772a5428721f2763b00b055"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/entity/library/LibrarySeat.java",
+      "sha256": "073643b1068e3061c05f4ac4408ce6c00bd5898cd35f17468c377eccbf516c5d"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/entity/library/LibraryTable.java",
+      "sha256": "c781686cbec52d3c85d99c008fea67f0bdd553d3f893c706d899ad4d754dd259"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/entity/library/School.java",
+      "sha256": "8dc6d459ce4b937b750f858999c393b823cad14aa0dfa996f4cea158cb6a9341"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/entity/library/SchoolNotification.java",
+      "sha256": "1a00a7b3e1dda8ddf33e4dbc71e5542fd4733509c921494d707e3027d1304a61"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/entity/library/SchoolRule.java",
+      "sha256": "b2a870e7f1a02408833da9540f8d52667da27de7a2677ed6219c2e59da99c50f"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/entity/library/simple/LibrarySimple.java",
+      "sha256": "c2698e6db9ecbb1f272e2b772b162d92b1388b279aa4fbd67f992d0bec526cf8"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/entity/library/simple/RoomSimple.java",
+      "sha256": "5851d0bbc28ae41c325672f4577f656bcdf299327070a9b14c983e31f8dc3aff"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/entity/library/simple/SchoolSimple.java",
+      "sha256": "e17cadaaaf794006c8b6e9ca48d421ecb57b08bd0afe46bb12877ded1827326f"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/entity/library/simple/SeatSimple.java",
+      "sha256": "15af745227f3dd2b5e152ddb3c17f16fdaaad843dae3a88156df5794b66c20f1"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/entity/library/simple/TableSimple.java",
+      "sha256": "d3b1c19e6b8547e23505891b413d2c413df46cdddbb1de7798425118da0d1d11"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/entity/receive/ReceiveFast.java",
+      "sha256": "1a37e6e66775dfbd054c58bd7bc5b5bff27b3d8673d1b9574d2de094341a9fdd"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/entity/receive/ReceiveItem.java",
+      "sha256": "0725c0c0a6a27a8dc545bb60631f5f330c66e0f656b62f447b1fd97da06875be"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/entity/receive/ReceiveItemPost.java",
+      "sha256": "752292c9f457c3c6c8d34b6260ceed477a41c0b2f3d3244e9110d4b806139c3d"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/entity/receive/ReceiveItemResponse.java",
+      "sha256": "f7d2d116db874e24bbe20f011f4d3be647f34a84b1f6112cfe66c6990e69d215"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/entity/tools/RedisTool.java",
+      "sha256": "84b54d239b2d955797eec758d9e43b98e4573ec2d90ed6cfc99d438f3035abc7"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/entity/user/User.java",
+      "sha256": "0c2cde8d906125314b9f907521ae963b167b432efa5812c203aa5aac2e8b28e3"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/entity/user/UserCredit.java",
+      "sha256": "2ecfbfc706e41dbe7b9a9a1c1529e46ffd9300e6823b8cf9d9f3d1ccf6a56278"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/entity/user/UserInfo.java",
+      "sha256": "fdb7909d88aeba99690736fee7f6d7586a7367423d8e2f83c1b3d4d5b117ad71"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/entity/user/UserInfoQuery.java",
+      "sha256": "c56e5115feacc7d9257073789f44f491d402ebff3750ecde32195eb83f99b736"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/entity/user/UserLearned.java",
+      "sha256": "5cb8cc28a4a3fe1802accbc7d32540f1b8cf316c968518fb44f6e1ba666b77ba"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/entity/user/UserOnline.java",
+      "sha256": "7f8dd61ce9d27deff7b0f732fafbd54374375f5bfb4a27e2ad8ac2d6ffed960e"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/entity/user/UserRecord.java",
+      "sha256": "acd1db80ff0293dc4bb18dee5fc42be089d8d2e8a97af88e84e49a6646ddc53a"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/entity/user/UserSchool.java",
+      "sha256": "ddef4f61ae5634c6c850666b340f9d80393c894e8625950f30bfc71e9e7d92e7"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/exceptions/MyException.java",
+      "sha256": "9a1e7a237e0c2dd11855e7d7f020c8ab9b7ed9e66a47d64711a55b766a424b32"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/exceptions/MyExceptionHandler.java",
+      "sha256": "73b889d6c134bcccb74e84c4d71dd6a89309de8717ae41fec667703e71b637e2"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/interceptor/TokenInterceptor.java",
+      "sha256": "96b45629ee105ce1a82c0657b96b287e0ff89d7248721aa9165f5c534eff3382"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/interceptor/WebInterceptor.java",
+      "sha256": "e042ea77c84d0ece6c5630431b7ea6d72b9eff6eca5ed3566661b036483187fb"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/service/DepartmentCatalog.java",
+      "sha256": "85a651f5fb2781dba62c0e1c0d998807faeb8dbe1c16b84a37be23cfbd485d69"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/service/WebAccountService.java",
+      "sha256": "344bc73c35a530545bef2f2672f9a42cb39534e95c0f3acc735524bbc28e0851"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/service/WebFastService.java",
+      "sha256": "80d00c64038404390fff0e290e5230bc1e4fdc54c0f8d435bf6ab6d2c8d3190d"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/service/WebReservationService.java",
+      "sha256": "2b86cd6981a94731832bc925e3f69410a012b4c6181060e6235aecc5f3d9a536"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/service/WorkOrderService.java",
+      "sha256": "af97e17f69446ae462dfd9efb829a023505e20f84ebfcfc005c31d8776f9b149"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/service/library/LibraryFeedbackService.java",
+      "sha256": "8282733303a605209f0f14b17080d5669d7a6a22dbe088f3612dd3395582243c"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/service/library/LibraryRoomService.java",
+      "sha256": "0cc4cd525071dc2ee7125a134c2005de71a03052ff569c3a4d3a16e41c1d1193"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/service/library/LibrarySeatService.java",
+      "sha256": "aadb3ca9a25f91b97c5111568738eaf27a351b3a08ce7b45e89d8fc2117d3c42"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/service/library/LibraryService.java",
+      "sha256": "737fa859bd0a2aa0f8ddb9956fdcf22982ce6a64e748eea8a93054dc9afc4216"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/service/library/LibraryTableService.java",
+      "sha256": "ee94bf5f44c85289341b756671d6747214f3ebe7ef43f1e89f0c90d3c148203d"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/service/library/SchoolNotificationService.java",
+      "sha256": "0207bf566de96281da2f141b47577281f9efb865ed981fecce68f17ea4114138"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/service/library/SchoolRuleService.java",
+      "sha256": "cbbcaa817b285cd2d8a58391fa4ba66ae3247bd3469a8289190c990f709c565a"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/service/library/SchoolService.java",
+      "sha256": "a7ed4dcf37aa6b4997af425ac303bd3598f74dc4c3d901824e0d495eccb34641"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/service/receive/ReceiveFastService.java",
+      "sha256": "43cf913666d248100541b8c7786bd04a207c3125f5c9cdbeedadf4e4ce9f85ea"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/service/receive/ReceiveItemService.java",
+      "sha256": "23f4a28e23e4d242e370a40d713c09fca1c242f38991e15972e0bbfe08d89dc6"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/service/receive/ReceiveService.java",
+      "sha256": "e89b610145a64ac4d2839ec15c1271154fa658c7c8428d5955063a6040870756"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/service/schedule/ReceiveSchedule.java",
+      "sha256": "22be48dcc7d58631a369b737beb91f238e707995961ab91943292cfef7178a10"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/service/user/UserInfoService.java",
+      "sha256": "f7719d8d7fc4e59a0b0e55c3c17dfe8720475e6a9ecb5c6d8ab7e6f62d8b8a96"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/service/user/UserOnlineService.java",
+      "sha256": "76bf40a111e4a1c70fa39b5711ce3dabebb5360ff0691cd129da0398be1b2bb8"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/util/CheckObjectIsNullUtils.java",
+      "sha256": "6736b65ad215d0b262fbe07216c916bda1c209804c117646ebac2a3cbeb67587"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/util/ResMap.java",
+      "sha256": "5ea5377ba641646f92b66965ccc8e9b72e8fb77a1a7ab0b703ba1833a0e5af7e"
+    },
+    {
+      "path": "Library-Server/src/main/java/app/library/util/TimeUtil.java",
+      "sha256": "4f05ba8f1ce8e834b996141c15d41436b6715eeec44e1a892419fb56dc93c8bd"
+    },
+    {
+      "path": "Library-Server/src/main/resources/application.properties",
+      "sha256": "4038b924b9def4a9d44c0c943ddf627c8a8cd42eca6ec914499b35ac1688bef1"
+    },
+    {
+      "path": "Library-Server/src/main/resources/config/departments.json",
+      "sha256": "ddcfaec2293e979c3b3233bab9f625d410af23ca8fbfa44581ec85a0569ca746"
+    },
+    {
+      "path": "Library-Server/src/main/resources/mapper/LibraryDao.xml",
+      "sha256": "419765ccef943c940d1fac6b618b5526ede8957ca13526d8abf3d16b01c34930"
+    },
+    {
+      "path": "Library-Server/src/main/resources/mapper/LibraryFeedbackDao.xml",
+      "sha256": "af4ebe0b0aa5721f25805d30b6ee27fbb8b1efd6bdc97ce9f2051c76acef6d10"
+    },
+    {
+      "path": "Library-Server/src/main/resources/mapper/LibraryRoomDao.xml",
+      "sha256": "e65d1e44998f26e565003e8b1fc2dbde71dad46804a8738e14df3e838a02a169"
+    },
+    {
+      "path": "Library-Server/src/main/resources/mapper/LibrarySeatDao.xml",
+      "sha256": "8c413279ce5817721d4400dfb43221f0b38404ca7e9c9df60fed37dd936c8171"
+    },
+    {
+      "path": "Library-Server/src/main/resources/mapper/LibraryTableDao.xml",
+      "sha256": "d4e453ce04643cf2c97064cb8e92a1b96755f8d66fb13d4a39e6951ea8a219c5"
+    },
+    {
+      "path": "Library-Server/src/main/resources/mapper/ReceiveFastDao.xml",
+      "sha256": "f510812f112c06698b50bd59c750cd141060c0858552909b7483dc5e035178e3"
+    },
+    {
+      "path": "Library-Server/src/main/resources/mapper/ReceiveItemDao.xml",
+      "sha256": "35c5a332c454b84b53b2156ed21578f25eccfb293db0596f27296074d287b5d5"
+    },
+    {
+      "path": "Library-Server/src/main/resources/mapper/SchoolDao.xml",
+      "sha256": "b4a847dacd968e771cad2189397816f509b9113cef357665044bb618ba5fe2ad"
+    },
+    {
+      "path": "Library-Server/src/main/resources/mapper/SchoolNotificationDao.xml",
+      "sha256": "577841f90605b4b993842a4515111d8faeafe2954a94afd61e653b7376e31868"
+    },
+    {
+      "path": "Library-Server/src/main/resources/mapper/SchoolRuleDao.xml",
+      "sha256": "4997af000693bc89f27b574d7f4c511664a343282c587119b2498b4b887c470a"
+    },
+    {
+      "path": "Library-Server/src/main/resources/mapper/UserCreditDao.xml",
+      "sha256": "dbff5386d3a78d60bdae6ca0ea94bfca5ebc1c8daa88d5edbde0f07a4572976c"
+    },
+    {
+      "path": "Library-Server/src/main/resources/mapper/UserDao.xml",
+      "sha256": "ad3a39bb78897579c3cf8b9814da32b6582ef92363a7956cf2cc4fa3eff34bd2"
+    },
+    {
+      "path": "Library-Server/src/main/resources/mapper/UserInfoDao.xml",
+      "sha256": "488d8e4442317f794dc327280ba166de7461bb720894cef400009a12ea96fc26"
+    },
+    {
+      "path": "Library-Server/src/main/resources/mapper/UserLearnedDao.xml",
+      "sha256": "a7322a792a1d480d3af55242e056e0ce99b776134902e065bcfe08ccab2969e6"
+    },
+    {
+      "path": "Library-Server/src/main/resources/mapper/UserOnlineDao.xml",
+      "sha256": "5ce431de6a84ce1b33dde1995eb8587d41f8d3657c30f8066920e7640533da4e"
+    },
+    {
+      "path": "Library-Server/src/main/resources/mapper/UserRecordDao.xml",
+      "sha256": "2aa24bd418008ae1f52dcfa01bf45d536566a1ab41e6a0dd4944831af67288ad"
+    },
+    {
+      "path": "Library-Server/src/main/resources/mapper/UserSchoolDao.xml",
+      "sha256": "306aa6c3a42fa47531c3b8cb20a81738e3d1817b0f1a12fd38542e551a70d302"
+    },
+    {
+      "path": "Library-Server/src/main/resources/sql/init-web.sql",
+      "sha256": "b1448815ab68e9db9863798302f2bd57856d20fc97f33573fe4f559b45d9d6e0"
+    },
+    {
+      "path": "Library-Server/src/main/resources/sql/migrations/001-student-department.sql",
+      "sha256": "2d23137edbd0629498d762fd9c08e00ff953a46b4af31a2f846c21f6ea9124b4"
+    },
+    {
+      "path": "Library-Server/src/main/resources/sql/migrations/002-m3-work-order.sql",
+      "sha256": "09eb1946c02321a1af1d61a3657f4b953c627457a4fbdb98f1c3e19df6aa896b"
+    },
+    {
+      "path": "Library-Server/src/main/resources/sql/migrations/003-m3-order-collation.sql",
+      "sha256": "f909469c10975f3d6629f9ad8b57b5980f5eb539ce0caa3e44d0dffcc22afbe4"
+    },
+    {
+      "path": "Library-Server/src/main/resources/sql/seed-web.sql",
+      "sha256": "5969a12061f1057a196044aa34223165b93bea6039fa3cbfc462642f27924886"
+    },
+    {
+      "path": "Library-vue/README.md",
+      "sha256": "d4ecdb9e91d5f0bb641c27ed9788b705aca7ce4364e946e8bb4ae2af9bb28f12"
+    },
+    {
+      "path": "Library-vue/babel.config.js",
+      "sha256": "2216d08f80a2ddc1382902dbedc589e792b5d4a80da8f244448bb4140447ffa8"
+    },
+    {
+      "path": "Library-vue/jsconfig.json",
+      "sha256": "f9fbf1d145f2ea40ac3dfe34b3e491ba52170f74f232717386d23fd7875a17c3"
+    },
+    {
+      "path": "Library-vue/package-lock.json",
+      "sha256": "cb7773c31e84d52104eda23fea9cfaa56a9fa71389b6f989c2736fc7a1e9bb9b"
+    },
+    {
+      "path": "Library-vue/package.json",
+      "sha256": "8ee88bb5d8b86204aa36014c0f20f9aaed55d0a3e8fc51622028194e48b8e814"
+    },
+    {
+      "path": "Library-vue/public/avatar.svg",
+      "sha256": "e1bed3e0c51cc10a13882d541d636bd4f831438d5a376f7280374a4aae297d69"
+    },
+    {
+      "path": "Library-vue/public/branding/README.md",
+      "sha256": "ad8dc556d8b62b0f5876d8a8648154613f2396b5b1c6c6f2bd8de7db8c05fa63"
+    },
+    {
+      "path": "Library-vue/public/branding/fudan-emblem.svg",
+      "sha256": "7a88720850d5869a203e32263461347aef3cf8733a474d4095137ded06fd9bce"
+    },
+    {
+      "path": "Library-vue/public/branding/fudan-wordmark-white.png",
+      "sha256": "6902c4ad7e173518b5d1a2b0f791587ff5a083992c5936bbee5989ab4b3fbc1f"
+    },
+    {
+      "path": "Library-vue/public/favicon.svg",
+      "sha256": "7a88720850d5869a203e32263461347aef3cf8733a474d4095137ded06fd9bce"
+    },
+    {
+      "path": "Library-vue/public/index.html",
+      "sha256": "96f54e8150ab269b6431ef60ff2b96b318bd66602f376e5e7223e99ff5f42e8f"
+    },
+    {
+      "path": "Library-vue/public/libraries/README.md",
+      "sha256": "edc4af564ca276cb5f1ea068a0a3a7555581d032339e85150d5aac69ba53ff2e"
+    },
+    {
+      "path": "Library-vue/public/libraries/fudan-arts.jpg",
+      "sha256": "0b9e408153db387c3a81c50b92da52720168a31801768a5ec48c44c0d6dd5646"
+    },
+    {
+      "path": "Library-vue/public/libraries/fudan-jiangwan.jpg",
+      "sha256": "70210ca5cd138955aef276cee1183d1242f2b3a228b351227f86bfef74762546"
+    },
+    {
+      "path": "Library-vue/public/libraries/fudan-medical.jpg",
+      "sha256": "74e1726027f0a26c5a84c47954a272daf5d37f63c42cb8b7be810ebea37796a5"
+    },
+    {
+      "path": "Library-vue/public/libraries/fudan-science.jpg",
+      "sha256": "53bd3bc215b18aa8dfb82172dc85de2ef495eba5fb609c5e871c06e948ac8e2d"
+    },
+    {
+      "path": "Library-vue/public/libraries/fudan-zhangjiang.jpg",
+      "sha256": "7871d5d2a320af74e66113d4f281fe90cc122fce5b566b9a2a1bb07203fea805"
+    },
+    {
+      "path": "Library-vue/src/App.vue",
+      "sha256": "41203ee05b7212f0d28bf7d2e2d9a64be7f10972e0fd435f264a00037facca6d"
+    },
+    {
+      "path": "Library-vue/src/assets/css/common.css",
+      "sha256": "4421ae5c7ab9d4447cba80c71c823c53cfb43227546ac89d1008eff93abe70fc"
+    },
+    {
+      "path": "Library-vue/src/assets/css/fudan.css",
+      "sha256": "d8269948ac2667ff0e9c355602b04688d538612ec73acb0fd58df36cd20048ba"
+    },
+    {
+      "path": "Library-vue/src/assets/css/theme.less",
+      "sha256": "e29d9c584200ed1392cd02f2bd44167dd240b87c00985de05a6f1e304e7c6d6c"
+    },
+    {
+      "path": "Library-vue/src/assets/img/home.svg",
+      "sha256": "db08baeca56a7284a31e00db5549ad20a202249c27092f6535c631024e816438"
+    },
+    {
+      "path": "Library-vue/src/assets/img/library/yizi-normal.svg",
+      "sha256": "6048220d318711621217a8c6051d4732551fb5cba3d6f8eeb9ccbf7d5296a5ad"
+    },
+    {
+      "path": "Library-vue/src/assets/img/school.svg",
+      "sha256": "c3aaf95844ea7906f0af089e8daf0d578188909f510e23a1e6b733a95efe6c50"
+    },
+    {
+      "path": "Library-vue/src/components/Aside.vue",
+      "sha256": "c16cb80effd2bbfdd388ce35f98160924fd4d14b294714338dca588a3b5cf319"
+    },
+    {
+      "path": "Library-vue/src/components/DepartmentSelect.vue",
+      "sha256": "2b03b2cbfd1a8c25640efbc5795c620007c06cd110ffc789e08aeb4cfff64273"
+    },
+    {
+      "path": "Library-vue/src/components/FudanBrand.vue",
+      "sha256": "f69081bcc919fff1513c27589241a2fa5484201e0a2b4526ea78a5b62c404c3e"
+    },
+    {
+      "path": "Library-vue/src/components/Header.vue",
+      "sha256": "66c2710a86fb9fc9314de31f55726b5a684ac906fe19684c8f9edd084ca0f78e"
+    },
+    {
+      "path": "Library-vue/src/components/Index.vue",
+      "sha256": "086fceefe051cc6255c85daa9ca37cc3fc56d4a54a63321298cc93565fcbe3e5"
+    },
+    {
+      "path": "Library-vue/src/components/Login.vue",
+      "sha256": "4227f9826dbe166dcb4270f940235ec2ce749098e611e6b953d65f43cda99352"
+    },
+    {
+      "path": "Library-vue/src/components/NotFount.vue",
+      "sha256": "e3e9c1ef6c824b72b79188bec82759a295a1d3a3915a28a2b7e999da77abc9d2"
+    },
+    {
+      "path": "Library-vue/src/data/fudan-libraries.json",
+      "sha256": "c990e4d25cd8ef8e495015d59b3fe83b351183a7aa08b91133aac20fc467a2e3"
+    },
+    {
+      "path": "Library-vue/src/main.js",
+      "sha256": "6c4afe5ba15d81a54b3526e39febf04727323af0b3e5c4cf9d15e2e73fb49c94"
+    },
+    {
+      "path": "Library-vue/src/pages/admin/Dashboard.vue",
+      "sha256": "a1dd8be9ec83ab18342bc3a169ac9df4b2814b8685e316f92c8f29fc22346be7"
+    },
+    {
+      "path": "Library-vue/src/pages/admin/Tools.vue",
+      "sha256": "9791304ff720ebca99ba32912f21bf323b98414726001341c27b3a559cc2a3eb"
+    },
+    {
+      "path": "Library-vue/src/pages/receive/Receive.vue",
+      "sha256": "1f3045cfec6dfbf7fbf1ea8d47bafb979abfdbb3033fa02476fb1d4cf8e54da1"
+    },
+    {
+      "path": "Library-vue/src/pages/receive/ReceiveFast.vue",
+      "sha256": "e21452e3f3794a517fd6f179d8d5694bd56aeeffcdee7ea523bab277ec2fc4c5"
+    },
+    {
+      "path": "Library-vue/src/pages/receive/ReceiveRule.vue",
+      "sha256": "0afd856222872114a8bec436fc7c370349433fd535e2b6e59ad96536819d7a62"
+    },
+    {
+      "path": "Library-vue/src/pages/school/EditSeat.vue",
+      "sha256": "66e429c38db3f46e488a88ce653569a9bfb23ab6e7b91fdcd827603279c9f515"
+    },
+    {
+      "path": "Library-vue/src/pages/school/Library.vue",
+      "sha256": "68b5da231b78c9ce3c4f6272031547a1e5adee1812b639501dc7f96b906ec0b3"
+    },
+    {
+      "path": "Library-vue/src/pages/school/Notification.vue",
+      "sha256": "c9014e4fc69699552c93f34d31ef3519b2787a291b69b9eb2532dc53853846d4"
+    },
+    {
+      "path": "Library-vue/src/pages/school/School.vue",
+      "sha256": "7c5d7d849b715140d894e1bb56a36eb0bf0e314f79670e437cf80a73a41810ed"
+    },
+    {
+      "path": "Library-vue/src/pages/school/Seat.vue",
+      "sha256": "d09cf2fe6730dd45b9f5fe61d19dc5a9dc365bfb8be64e903e24c6763e1866bc"
+    },
+    {
+      "path": "Library-vue/src/pages/student/AttendanceActions.vue",
+      "sha256": "cb68a76883d115472806785fd6f176f23baa2918a67a83ddca69286f7f50af9f"
+    },
+    {
+      "path": "Library-vue/src/pages/student/FastBooking.vue",
+      "sha256": "4a3798e562be6130ad7aeee55471b4af9109f94794639d7e1f0f248da9aeeaf0"
+    },
+    {
+      "path": "Library-vue/src/pages/student/StudentPortal.vue",
+      "sha256": "3ea5b32ba8fe25883ab955f0f9f1c9668bdaa089ec771798c5daf1c1e378e727"
+    },
+    {
+      "path": "Library-vue/src/pages/student/WorkOrders.vue",
+      "sha256": "eca3d0ee20bd1e1fe25ccd9575f73c472c9560aae9487437a79020000681ce93"
+    },
+    {
+      "path": "Library-vue/src/plugins/plugin.js",
+      "sha256": "986f1500fc3c8de935ac3801cd6051420021d5e5217c63d1d730311cba430596"
+    },
+    {
+      "path": "Library-vue/src/router/index.js",
+      "sha256": "96efadbecf4931874b980a61079b274ec7b4a3793da4cc4dc76a42d486a78b1f"
+    },
+    {
+      "path": "Library-vue/src/router/routers.js",
+      "sha256": "2424ee7be37b5d343700d614b5aa201a157b099dc2ea1281eb0842d7c2d194e1"
+    },
+    {
+      "path": "Library-vue/src/store/actions.js",
+      "sha256": "94cb7bd3b6e0317f554e5542f722fe4570d91c1451558bf66239106689b2dc7c"
+    },
+    {
+      "path": "Library-vue/src/store/getters.js",
+      "sha256": "9f9e73419bb9cd0a6c6fbc277af6c64b0e0b3e49ce5ed92620b6f909627cbc52"
+    },
+    {
+      "path": "Library-vue/src/store/index.js",
+      "sha256": "17ef8de5acc035565fd9f5e8f030c8dd59e27b94cb473cb45e6c7d3c2f3ff14e"
+    },
+    {
+      "path": "Library-vue/src/store/mutations.js",
+      "sha256": "794ee1eabafe48d693bc09a586be9324acb32dad8994c63e9afe9e294689ce2c"
+    },
+    {
+      "path": "Library-vue/src/store/states/receive.js",
+      "sha256": "2cb357b59116e636ff29533d0ab4d23d6b3245d565ef4c0084b3b6932ca1c3a7"
+    },
+    {
+      "path": "Library-vue/src/store/states/school.js",
+      "sha256": "742afacfb70b969f1fc0a4318dceee728f3f51e9af48826489f2006dafbc7d60"
+    },
+    {
+      "path": "Library-vue/src/store/states/user.js",
+      "sha256": "802cb7ceb15894a1427bc4dfce1f7f6806ce187eb4fc79fcf648af4aa9974a83"
+    },
+    {
+      "path": "Library-vue/src/utils/http.js",
+      "sha256": "c0afdf055db404eed0e0ea070f9b6c7f11e2b08b77c3cfb5f4b794b8d81d559f"
+    },
+    {
+      "path": "Library-vue/src/utils/request.js",
+      "sha256": "ae78ef61c32f102cde04668d7bb429ab24f765bb9f89639e745815f129fca1e9"
+    },
+    {
+      "path": "Library-vue/src/utils/services/FileService.js",
+      "sha256": "482144e1a4d0f27dbbc1b009e54ccad5a9fc3317dc84559a83ab01a281cdbbec"
+    },
+    {
+      "path": "Library-vue/src/utils/services/LibraryService.js",
+      "sha256": "bf10f9288bfbc8e24babec622bfbeb583e005650e8d30b8f24b7f4d41d2a5329"
+    },
+    {
+      "path": "Library-vue/src/utils/services/NotificationService.js",
+      "sha256": "b2d56bce83254e52ed2c225ed976a009c7548926463212e2c1a2f3ab1d9680a5"
+    },
+    {
+      "path": "Library-vue/src/utils/services/ReservationService.js",
+      "sha256": "5273ed20003d9fec482762a2f97545c58f15a5c10520476d663dfb3c5246b40f"
+    },
+    {
+      "path": "Library-vue/src/utils/services/RoomService.js",
+      "sha256": "5c856f0d35348b0ccafaa9d157aff3de54a19ce8c126eefb3ba61076ecae2405"
+    },
+    {
+      "path": "Library-vue/src/utils/services/RuleService.js",
+      "sha256": "8192257d99eae7a87bc5fac039da4babab6b3f3c875f7e1175f033d5952daf70"
+    },
+    {
+      "path": "Library-vue/src/utils/services/SchoolService.js",
+      "sha256": "856cf405b271b4eef78cdfed953fedd0aa9e9224896faedbb01d580a73af37c2"
+    },
+    {
+      "path": "Library-vue/src/utils/services/SeatService.js",
+      "sha256": "01aebc81234191733554da066aa4cc2f60598e1c81b7153813dd915d19c9c906"
+    },
+    {
+      "path": "Library-vue/src/utils/services/TableService.js",
+      "sha256": "e46d29f35ccef1d67030bd918dff53ed7805128071fff5a955df7876e3f2b5c1"
+    },
+    {
+      "path": "Library-vue/src/utils/services/index.js",
+      "sha256": "42dcb21b64d49d909539899de0eb7546a4621081890169dabfdf9be2a4514e8d"
+    },
+    {
+      "path": "Library-vue/src/utils/web.js",
+      "sha256": "9a835363ded91e6979e22664ae42e3e5c213bf49f7e1d635524690736dcd686a"
+    },
+    {
+      "path": "Library-vue/vue.config.js",
+      "sha256": "0c645701af562a5d8f44fb7fb210f76940c565a31a020572d149ca0c3527f919"
+    },
+    {
+      "path": "README.md",
+      "sha256": "9bb912b6d2c39143923a6eacb17bf86b2f465757c18f9369ac7e9052ae76df26"
+    },
+    {
+      "path": "deploy/nginx.conf",
+      "sha256": "7ecc3b6980dbe294b6777dd0ceaef229dcec6d47ac17e61e2ef657dbd9f8b67d"
+    },
+    {
+      "path": "docs/README.md",
+      "sha256": "69aafa15e7c6e7ff423dbe46632210e974577691531bb9cd719961b934e79218"
+    },
+    {
+      "path": "docs/acceptance/README.md",
+      "sha256": "80b3e73e243d61c23194442cb41ef95b0d954284877acf8b1cba4d5c9c4873ec"
+    },
+    {
+      "path": "docs/agents/domain.md",
+      "sha256": "7d79aed6df85bbeef37b756f041f718193d24e5dad2a9472ad4009487b8badaf"
+    },
+    {
+      "path": "docs/agents/issue-tracker.md",
+      "sha256": "9bec2e0ddc2740aaa1ca2b875477120db6fd39ba770def453b63ee94f4fc9f09"
+    },
+    {
+      "path": "docs/agents/triage-labels.md",
+      "sha256": "abc341f96db469f8bab3891a734d52df75cf63af0002d244c3b8a64c5149192e"
+    },
+    {
+      "path": "docs/releases/README.md",
+      "sha256": "e1a627e5abe4aeec88ac8cf9520fcae9c9d605a45a3d43fd603118423adcdb29"
+    },
+    {
+      "path": "docs/templates/acceptance.md",
+      "sha256": "ca0e33e2ba0c9f826f09733c66afb8f80fb9c1970474577871daa3e0950c05dc"
+    },
+    {
+      "path": "docs/templates/merge-request.md",
+      "sha256": "318c0eba21c0ca95dc8e0bf8d6130c049cdb88034dece85d99fb4f19d20d43eb"
+    },
+    {
+      "path": "docs/templates/release.md",
+      "sha256": "f54c2b1ffaba849ee720e9ea05cacf82fbaf113e6151d1e82b1a662ca8be9286"
+    },
+    {
+      "path": "docs/templates/task.md",
+      "sha256": "5a3cc67da631a17a8e2a8974fe01d60b4b761233f57b7112323b44c78acdd8bc"
+    },
+    {
+      "path": "docs/version-control.md",
+      "sha256": "0f5fdaca13d30e64be1a6b1f37e4aa24773e36a945f081c952aad2f359a99115"
+    },
+    {
+      "path": "docs/workflow.md",
+      "sha256": "e376884456dd86b78d0ed26e71e69a18223893727b9b766bca2823d2bccd36be"
+    },
+    {
+      "path": "scripts/apply-fudan-branding.mjs",
+      "sha256": "e8c806428d4798ba3daa20616e142b26f53854708d612acf552c0d767458ee34"
+    },
+    {
+      "path": "scripts/apply-library-catalog.mjs",
+      "sha256": "7a7f94c9359f79bfc6347237ec72dd0b39df3c8ececba51887c9131f4cc2e2bd"
+    },
+    {
+      "path": "scripts/delivery.mjs",
+      "sha256": "91e21f67ef4fe1a0809aeeb70308acf5873eef4f23a5307b32dae51900c91871"
+    },
+    {
+      "path": "scripts/init-local.ps1",
+      "sha256": "d206c60d655a24178bfbf2e89a46fe27f978939bbe2f9d0fc79664e251e997bb"
+    },
+    {
+      "path": "scripts/start.ps1",
+      "sha256": "8a1f0d13705133461e204d1817f9c3b067caae41f23f78aa87444a69a2f33415"
+    },
+    {
+      "path": "scripts/stop.ps1",
+      "sha256": "d54f7d010cbb5254a32f1c80d72e668ac81d11a16417b92116102f4109205fdd"
+    },
+    {
+      "path": "tests/delivery.test.mjs",
+      "sha256": "8a7062bbf82e0b1f69510de9ce9594e8642fbaa2b77bcbd798e4addfb511bd38"
+    },
+    {
+      "path": "tests/department-options.test.mjs",
+      "sha256": "04e4cb90c688e41bac0d8966c1608f49253faa553f1e37516594f7095c2c9609"
+    },
+    {
+      "path": "tests/smoke.mjs",
+      "sha256": "0d5cb06e24efbcfb10dc455d4bcad5de215b1be1041c6aa317283e7205e9aa1e"
+    },
+    {
+      "path": "tests/student-department-header.test.mjs",
+      "sha256": "32cae78f83d3d0e4be61a9c2e60564e0f137edb57c07f64fe8f4b0c02ebe028b"
+    },
+    {
+      "path": "tests/student-department.mjs",
+      "sha256": "89301ffe6c821c57b3c8f71359cc1ed9be1a6665570aa908a4c17181a8b3eae0"
+    },
+    {
+      "path": "tests/work-orders.mjs",
+      "sha256": "8a990c941ba05463a27d9c5aaf05d171be1a34217567f930e8dd14b99cdead77"
+    }
+  ]
+}
