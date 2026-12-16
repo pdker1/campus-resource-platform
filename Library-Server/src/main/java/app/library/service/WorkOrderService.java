@@ -44,8 +44,9 @@ public class WorkOrderService {
     public List<Map<String, Object>> mine(String student) throws MyException {
         return jdbc.queryForList(
             "SELECT order_id AS orderId, room_id AS roomId, library_name AS libraryName, " +
-            "room_name AS roomName, description, status, created_at AS createdAt " +
-            "FROM m3_work_order WHERE school_id = ? AND reporter_id = ? " +
+            "room_name AS roomName, description, status, created_at AS createdAt, phase_no AS phase, " +
+            "(SELECT e.note FROM m3_repair_event e WHERE e.order_id=o.order_id AND e.phase_no=o.phase_no) AS note " +
+            "FROM m3_work_order o WHERE school_id = ? AND reporter_id = ? " +
             "ORDER BY created_at DESC, order_id DESC", studentSchool(student), student);
     }
 }

@@ -27,7 +27,7 @@ export async function verifyDispatch({ api, admin, a, b, sql, prefix, orderId, p
   assert.deepEqual(results.map(r=>r.code).sort(), [200,409]);
   const [job] = await jobs(b);
   assert.equal(job.orderId, orderId);
-  assert.deepEqual(Object.keys(job).sort(), ['createdAt','description','libraryName','orderId','roomName','status']);
+  assert.deepEqual(Object.keys(job).sort(), ['createdAt','description','libraryName','note','orderId','phase','roomName','status']);
   assert.deepEqual(await jobs(c), []);
   assert.equal((await api(path, a.token)).data[0].status, 'ASSIGNED');
   await staff(b.account.username, false, 409);
