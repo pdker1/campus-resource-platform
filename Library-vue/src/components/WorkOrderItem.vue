@@ -7,6 +7,7 @@
       </el-tag>
     </header>
     <p class="description">{{ order.description }}</p>
+    <p v-if="order.note" class="note">{{ order.status === 'REPAIRING' ? '退回原因' : '处理说明' }}　{{ order.note }}</p>
     <p class="meta">提交时间　{{ new Date(order.createdAt).toLocaleString('zh-CN', { hour12: false }) }}</p>
     <p class="meta">工单编号　{{ order.orderId }}</p>
     <slot />
@@ -15,7 +16,7 @@
 <script>
 export default {
   props: { order: { type: Object, required: true } },
-  data: () => ({ labels: { PENDING: '待派单', ASSIGNED: '已派单' } })
+  data: () => ({ labels: { PENDING:'待派单', ASSIGNED:'已派单', REPAIRING:'维修中', VERIFYING:'待验收', ACCEPTED:'已验收' } })
 };
 </script>
 <style scoped>
@@ -25,4 +26,5 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .el-tag{flex-shrink:0}
 .description{white-space:pre-wrap;line-height:1.7;color:#40536d;font-size:15px;margin:12px 0}
 .meta{margin:6px 0 0;color:#617490;font-size:13px;line-height:1.6}
+.note{background:#f2f6fc;color:#305280;font-size:14px;line-height:1.6;padding:10px 14px;border-radius:6px;white-space:pre-wrap}
 </style>

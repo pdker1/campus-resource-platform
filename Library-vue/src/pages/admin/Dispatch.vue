@@ -16,7 +16,7 @@
           <el-button size="small" type="primary" :disabled="!choices[item.orderId]"
                      @click="update(item.orderId+'/assign', {username:choices[item.orderId]}, '派单成功')">派单</el-button>
         </div>
-        <div v-else class="row">
+        <div v-else-if="item.status !== 'ACCEPTED'" class="row">
           <span>维修账号　{{ item.technician || '账号不可用' }}</span>
           <el-button v-if="item.status === 'ASSIGNED'" size="small"
                      @click="withdraw(item)">撤回派单</el-button>

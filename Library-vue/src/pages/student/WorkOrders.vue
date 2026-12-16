@@ -30,11 +30,23 @@
       <p v-if="error" role="alert">{{ error }}</p>
       <div v-loading="loading" class="records" aria-live="polite">
         <el-empty v-if="!loading && !error && !orders.length" description="暂无报修记录" :image-size="100" />
-        <WorkOrderItem v-for="order in orders" :key="order.orderId" :order="order" />
+        <WorkOrderItem v-for="order in orders" :key="order.orderId" :order="order">
+          <div v-if="order.status === 'VERIFYING'" class="actions">
+            <el-button size="small" type="primary" :disabled="acting" @click="change(order,'accept')">验收通过</el-button>
+            <el-button size="small" :disabled="acting" @click="change(order,'reject')">退回维修</el-button>
+          </div>
+        </WorkOrderItem>
       </div>
       <div v-if="jobs.length" class="jobs">
         <h3>我的维修任务</h3>
-        <WorkOrderItem v-for="job in jobs" :key="job.orderId" :order="job" />
+        <WorkOrderItem v-for="job in jobs" :key="job.orderId" :order="job">
+          <div class="actions">
+            <el-button v-if="job.status === 'ASSIGNED'" :disabled="acting" size="small" type="primary"
+                       @click="change(job,'start')">开始维修</el-button>
+            <el-button v-if="job.status === 'REPAIRING'" :disabled="acting" size="small" type="primary"
+                       @click="change(job,'finish')">提交完工</el-button>
+          </div>
+        </WorkOrderItem>
       </div>
     </section>
   </div>
@@ -48,7 +60,7 @@ export default {
   props: { libraries: { type: Array, required: true } },
   data: () => ({
     libraryId: '', roomId: '', rooms: [], description: '', orders: [], jobs: [],
-    sending: false, loading: false, roomLoading: false, roomError: false, error: ''
+    sending: false, loading: false, acting: false, roomLoading: false, roomError: false, error: ''
   }),
   computed: {
     canSend() { return Boolean(this.roomId && this.description.trim() && !this.sending && !this.loading); },
@@ -61,6 +73,27 @@ export default {
   },
   created() { this.refresh(); },
   methods: {
+    async change(order, action) {
+      if (this.acting) return;
+      let note = '';
+      try {
+        if (action === 'finish' || action === 'reject') {
+          const result = await this.$prompt(action === 'finish' ? '请填写处理说明' : '请填写退回原因', order.roomName, {
+            inputType: 'textarea', inputValidator: v => !!(v && v.trim() && v.length <= 500) || '请填写 1 至 500 字'
+          });
+          note = result.value;
+        } else {
+          await this.$confirm(action === 'start' ? '开工将暂停整间阅览室的新预约，已有预约保留。'
+            : '确认故障已解决？其他维修或人工停用的座位不会因此开放。', order.roomName);
+        }
+      } catch (e) { return; }
+      this.acting = true;
+      try {
+        await post('student/work-orders/'+order.orderId+'/'+action, {phase:order.phase, note});
+        this.$message.success('工单状态已更新');
+      } catch (e) { /* Reload authoritative state after a conflict or timeout. */ }
+      finally { await this.refresh(); this.acting = false; }
+    },
     async loadRooms() {
       const libraryId = this.libraryId;
       this.roomId = '';
@@ -112,6 +145,7 @@ h3{font-size:18px;margin:0;line-height:36px}
 .hint{margin:6px 0 0;color:#617490;font-size:13px;line-height:1.6}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .jobs{margin-top:24px}
+.actions{margin-top:14px}
 .records{min-height:140px;overflow-wrap:anywhere}
 [role=alert]{color:#ad4118}
 </style>
