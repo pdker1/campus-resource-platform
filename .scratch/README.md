@@ -12,6 +12,8 @@
 | 院系下拉选项 | 需求见任务 | [STU-002 按截图提供院系选择](student-department/issues/02-department-options.md) |
 | 物业报修 | [M3 需求与迭代计划](maintenance/PRD.md) | [M3-001 上报阅览室故障并查看本人记录](maintenance/issues/01-report-fault.md) |
 | 物业派单 | [角色和状态](maintenance/PRD.md) | [M3-002 授予维修权限并派单](maintenance/issues/02-dispatch.md) |
+| 维修与验收 | [预约联动决策](maintenance/PRD.md) | [M3-003 维修下架与验收恢复](maintenance/issues/03-room-repair.md) |
+| 超时与评价 | [时限和责任](maintenance/PRD.md) | [M3-004 分阶段升级与评价](maintenance/issues/04-escalation.md) |
 
 新建功能：建 `.scratch/<feature>/PRD.md` 与 `issues/<NN>-<slug>.md`，复制[任务模板](../docs/templates/task.md)；小改动可省略 PRD，但要在任务中写明原因。领取 `planned` 且依赖已完成的任务；没有对应任务先建任务，不要直接改代码。
 
