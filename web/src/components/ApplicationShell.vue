@@ -6,6 +6,7 @@ import 'element-plus/es/components/dialog/style/css'
 import 'element-plus/es/components/button/style/css'
 import UniversityBrand from './UniversityBrand.vue'
 import UiIcon from './UiIcon.vue'
+import CampusAgentDrawer from './CampusAgentDrawer.vue'
 import {useSessionStore} from '@/stores/session'
 import {logout} from '@/api/account'
 import {canOpenPage,managementPages} from '@/utils/permissions'
@@ -110,6 +111,7 @@ onMounted(()=>{timer=setInterval(()=>now.value=Date.now(),1000)});onUnmounted(()
     <p v-if="error" class="form-error">{{error}}</p>
     <a v-if="roomId" :href="`/display/${roomId}`" target="_blank" rel="noopener" class="primary-button" @click="displayDialog=false">打开教室展示 ↗</a>
   </ElDialog>
+  <CampusAgentDrawer v-if="session.isAuthenticated"/>
 </template>
 
 <style>

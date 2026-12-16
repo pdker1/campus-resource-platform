@@ -26,6 +26,10 @@ node scripts/demo.cjs stop
 
 停止会关闭演示前后端、MySQL 和 Redis，保留账号及使用记录。停止后再次启动会从当前工作区构建前后端。演示数据库和日志位于 `.run/engineering-delivery/environments/demo/`。工具装在其他位置时，可将可执行文件加入 `PATH`，或设置 `DELIVERY_JAVA_EXE`、`DELIVERY_MYSQL_EXE`、`DELIVERY_MYSQLD_EXE`、`DELIVERY_REDIS_EXE`、`DELIVERY_NGINX_EXE`。
 
+#### 智能助手（可选）
+
+登录后的学生端和管理端共用壳右下角提供悬浮抽屉“校园助手”，由大模型理解自然语言、再由前端确定性引擎生成确认卡片；所有写操作必须在卡片上确认，并继续调用原有公开接口。模型配置只放在服务端进程环境：`DEEPSEEK_API_KEY`（启用助手时必填，未配置时助手提示“尚未配置模型服务”，其余功能不受影响），可选 `DEEPSEEK_BASE_URL`、`DEEPSEEK_MODEL`（默认 `deepseek-flash`）、`DEEPSEEK_CONNECT_TIMEOUT_MS`、`DEEPSEEK_READ_TIMEOUT_MS`。`scripts/demo.cjs` 与隔离联调脚本只把这些非空变量转发给 workflow 子进程；密钥不进入前端、构建产物、日志或版本库。行为与验证见[前端大模型助手](docs/development/业务代理/前端大模型助手.md)。
+
 ### 联调和单模块开发
 
 需要联调时，按[隔离联调说明](deploy/local-integration/README.md#启动与自动验收)单独启动 `18081` 环境。联调实例使用 `.run/maintenance-network/`，其中的 `-Verify` 会创建测试教室和工单；用 `node scripts/maintenance-test-env.cjs down` 停止联调。调试单个模块见[开发启动](#3-开发启动)。
@@ -39,7 +43,7 @@ node scripts/demo.cjs stop
 | `docs/` | 查已确认的需求、架构取舍、实施与复验、工程规范或课程交付。 | [按任务阅读](docs/README.md#按任务阅读) |
 | `web/` | Vue 学生端、管理端和签到屏。排查页面时从路由定位 `src/views/`，再查 `src/api/` 发出的请求，前端回归在 `tests/`。 | [页面路由](web/src/router/index.ts) · [API 入口](web/src/api/README.md) |
 | `server/` | M1 座位预约、签到、占用与资源状态，以及 D 的身份、资源、通知和管理审计。改业务时从接口进入 Java 服务和存储，再定位同模块集成测试。 | [应用入口](server/src/main/java/com/fudan/reservation/Application.java) · [M1 接口覆盖检查](scripts/check-api-coverage.py) |
-| `workflow/` | 独立 Spring Boot 服务。M2 管整室申请审批，M3 管维修工单，用自己的库记录流程，跨服务调用 M1 核实授权、写回占用或维修来源。 | [服务说明](workflow/README.md) · [工作流数据库结构](workflow/src/main/resources/schema.sql) |
+| `workflow/` | 独立 Spring Boot 服务。M2 管整室申请审批，M3 管维修工单，用自己的库记录流程，跨服务调用 M1 核实授权、写回占用或维修来源；另提供 Web 助手的自然语言解释接口（只解析意图，不写业务）。 | [服务说明](workflow/README.md) · [工作流数据库结构](workflow/src/main/resources/schema.sql) |
 | `plugins/` | 会话业务代理通过公开 API 操作 M1、M2、M3。修改中文对话或 DSH 接入时从插件说明进入。 | [campus-agent 运行与测试](plugins/campus-agent/README.md) |
 | `prototype/` | 早期交互原型及演示资料。对照原始页面时读这里，现行页面实现见 `web/`。 | [原型说明](prototype/README.md) |
 | `deploy/` | 查服务怎么接在一起。`nginx/` 放反向代理配置，`redis/` 放持久化配置示例，`local-integration/` 描述隔离联调，`ci/` 放平台工具版本、Maven 配置及候选文件选择规则。 | [本机部署](deploy/README.md) · [隔离联调](deploy/local-integration/README.md) · [CI 工具版本](deploy/ci/platform-tools.lock.json) |

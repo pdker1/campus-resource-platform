@@ -235,11 +235,17 @@ function readBookingEmailEnvironment(name, read = fs.readFileSync) {
   catch { throw Error('Invalid JSON in the private booking email configuration') }
   return bookingEmailEnvironment(name, settings)
 }
+function assistantEnvironment(parent = process.env) {
+  const names = ['DEEPSEEK_API_KEY', 'DEEPSEEK_BASE_URL', 'DEEPSEEK_MODEL', 'DEEPSEEK_CONNECT_TIMEOUT_MS', 'DEEPSEEK_READ_TIMEOUT_MS']
+  const environment = {}
+  for (const name of names) if (typeof parent[name] === 'string' && parent[name] !== '') environment[name] = parent[name]
+  return environment
+}
 function workflowEnvironment(state, s) {
   return { WORKFLOW_DB_HOST: '127.0.0.1', WORKFLOW_DB_PORT: String(state.ports.mysql), WORKFLOW_DB_NAME: state.databases.workflow,
     WORKFLOW_DB_USERNAME: state.accounts.workflow, WORKFLOW_DB_PASSWORD: s.workflowPassword,
     M1_BASE_URL: `http://127.0.0.1:${state.ports.m1}`, M1_WORKFLOW_SERVICE_TOKEN: s.serviceToken,
-    WORKFLOW_REPAIR_SCHEDULING_ENABLED: 'true', WORKFLOW_CLASSROOM_SCHEDULING_ENABLED: 'true' }
+    WORKFLOW_REPAIR_SCHEDULING_ENABLED: 'true', WORKFLOW_CLASSROOM_SCHEDULING_ENABLED: 'true', ...assistantEnvironment() }
 }
 async function startApps(state, release, version, emailEnvironment) {
   const s = secrets(state), port = state.ports, dir = state.directory
@@ -270,4 +276,4 @@ async function withLock(name, operation) {
 }
 module.exports = { project, root, environments, binaries, directory, databaseBindings, confined, normalized, write, save, load, secrets, execute,
   observe, checkObserved, inspect, prepare, sql, verifyDataDirectory, stopApps, startApps, databaseEnvironment, wait,
-  bookingEmailEnvironment, readBookingEmailEnvironment, workflowEnvironment, withLock, isolatedEnvironment }
+  bookingEmailEnvironment, readBookingEmailEnvironment, assistantEnvironment, workflowEnvironment, withLock, isolatedEnvironment }

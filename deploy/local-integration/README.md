@@ -36,6 +36,10 @@
 
 运行时使用 `.run/maintenance-network/` 中的 Jar 和前端快照，后续源码打包不会替换当前页面资源。运行清单记录两个 Jar 和前端入口的 SHA-256。这里的构建、部署、验收命令可由之后选定的 CI 平台调用，本轮验证范围为本机隔离环境。
 
+## Web 校园助手（可选）
+
+登录后的学生端和管理端页面右下角提供“校园助手”悬浮抽屉，意图解析由 workflow 的 `/api/v1/workflow/assistant/interpretations` 调用官方 DeepSeek；所有写操作必须在确认卡片上确认后复用原有公开接口。`scripts/maintenance-test-env.cjs` 沿用 `assistantEnvironment()`，只把父进程非空的 `DEEPSEEK_API_KEY / DEEPSEEK_BASE_URL / DEEPSEEK_MODEL / DEEPSEEK_CONNECT_TIMEOUT_MS / DEEPSEEK_READ_TIMEOUT_MS` 传给隔离 workflow，不传给 M1；未配置 Key 时助手提示“尚未配置模型服务”，不影响现有业务页面。配置与安全边界见[前端大模型助手](../../docs/development/业务代理/前端大模型助手.md)。
+
 ## 重跑与停止
 
 ```powershell

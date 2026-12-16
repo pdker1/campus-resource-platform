@@ -31,6 +31,12 @@ workflow:
   database-connection-timeout-ms: ${WORKFLOW_DB_CONNECTION_TIMEOUT_MS:10000}
   m1-base-url: ${M1_BASE_URL:http://127.0.0.1:8080}
   service-token: ${M1_WORKFLOW_SERVICE_TOKEN:}
+  assistant:
+    api-key: ${DEEPSEEK_API_KEY:}
+    base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}
+    model: ${DEEPSEEK_MODEL:deepseek-flash}
+    connect-timeout-ms: ${DEEPSEEK_CONNECT_TIMEOUT_MS:5000}
+    read-timeout-ms: ${DEEPSEEK_READ_TIMEOUT_MS:30000}
 management:
   endpoints:
     web:

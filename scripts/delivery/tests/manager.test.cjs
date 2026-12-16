@@ -38,6 +38,24 @@ test('each environment supplies only its own booking mail settings to M1', () =>
   assert.throws(() => runtime.bookingEmailEnvironment('production', { ...production, port: 0 }),
     { message: 'Invalid booking email transport settings' })
 })
+test('assistant model settings are forwarded only to workflow and never invented', () => {
+  const parent = { DEEPSEEK_API_KEY: 'synthetic-key', DEEPSEEK_MODEL: 'deepseek-flash', DEEPSEEK_BASE_URL: '', OTHER_SECRET: 'no' }
+  assert.deepEqual(runtime.assistantEnvironment(parent), { DEEPSEEK_API_KEY: 'synthetic-key', DEEPSEEK_MODEL: 'deepseek-flash' })
+  assert.deepEqual(runtime.assistantEnvironment({}), {})
+  const state = { ports: runtime.environments.test, accounts: { workflow: 'wf' }, databases: { workflow: 'wf_test' } }
+  const original = process.env.DEEPSEEK_API_KEY
+  try {
+    process.env.DEEPSEEK_API_KEY = 'synthetic-key'
+    const wf = runtime.workflowEnvironment(state, { workflowPassword: 'p', serviceToken: 't' })
+    assert.equal(wf.DEEPSEEK_API_KEY, 'synthetic-key')
+    const isolated = runtime.isolatedEnvironment(wf, parent)
+    assert.equal(isolated.DEEPSEEK_API_KEY, 'synthetic-key')
+    assert.ok(!Object.keys(runtime.bookingEmailEnvironment('production')).some(key => key.startsWith('DEEPSEEK_')));
+  } finally {
+    if (original === undefined) delete process.env.DEEPSEEK_API_KEY
+    else process.env.DEEPSEEK_API_KEY = original
+  }
+})
 test('unknown environments and escaped artifact roots are rejected', () => {
   assert.throws(() => manager.argumentsOf(['deploy', '--environment', 'default']))
   assert.throws(() => runtime.confined(runtime.root, path.join(runtime.root, '..', 'maintenance-network')))

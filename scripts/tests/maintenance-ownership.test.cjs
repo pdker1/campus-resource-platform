@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict')
 const { test } = require('node:test')
 const path = require('node:path')
-const { publishedListenerPid, assertListenerIdentity, requireTestEnvironment, runtime, isolatedEnvironment, workflowEnvironment, reservationEnvironment, reservationArguments } = require('../maintenance-test-env.cjs')
+const { publishedListenerPid, assertListenerIdentity, requireTestEnvironment, runtime, isolatedEnvironment, assistantEnvironment, workflowEnvironment, reservationEnvironment, reservationArguments } = require('../maintenance-test-env.cjs')
 
 const expected = {
   pid: 100, executable: 'test.exe', started: 'start-controller', instanceId: 'this-test-instance',
@@ -67,6 +67,19 @@ test('workflow first start and restart use the same explicit isolated configurat
   assert.equal(actual.WORKFLOW_DATABASE_NAME, 'fudan_workflow_integration')
   assert.equal(actual.WORKFLOW_DATABASE_USERNAME, 'm3_integration')
   assert.equal(actual.WORKFLOW_M1_BASE_URL, 'http://127.0.0.1:18080')
+  const forwarded = workflowEnvironment(fakeState, 'http://127.0.0.1:18080')
+  assert.ok(!Object.keys(forwarded).some(key => key.startsWith('DEEPSEEK_') && process.env[key] === ''),
+    'empty assistant settings are not forwarded')
+  const original = process.env.DEEPSEEK_MODEL
+  try {
+    process.env.DEEPSEEK_MODEL = 'deepseek-flash'
+    assert.equal(workflowEnvironment(fakeState, 'http://127.0.0.1:18080').DEEPSEEK_MODEL, 'deepseek-flash')
+    assert.deepEqual(assistantEnvironment({ DEEPSEEK_API_KEY: 'synthetic-key', DEEPSEEK_MODEL: '', OTHER: 'x' }),
+      { DEEPSEEK_API_KEY: 'synthetic-key' })
+  } finally {
+    if (original === undefined) delete process.env.DEEPSEEK_MODEL
+    else process.env.DEEPSEEK_MODEL = original
+  }
 })
 
 test('accepts the exact recorded controller and listener in this instance', () => {

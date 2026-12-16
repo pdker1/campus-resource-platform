@@ -53,6 +53,13 @@ function isolatedEnvironment(overrides = {}, parent = process.env) {
   return { ...environment, ...overrides }
 }
 
+function assistantEnvironment(parent = process.env) {
+  const names = ['DEEPSEEK_API_KEY', 'DEEPSEEK_BASE_URL', 'DEEPSEEK_MODEL', 'DEEPSEEK_CONNECT_TIMEOUT_MS', 'DEEPSEEK_READ_TIMEOUT_MS']
+  const environment = {}
+  for (const name of names) if (typeof parent[name] === 'string' && parent[name] !== '') environment[name] = parent[name]
+  return environment
+}
+
 function workflowEnvironment(state, baseUrl) {
   return {
     M1_WORKFLOW_SERVICE_TOKEN: state.serviceToken, M1_BASE_URL: baseUrl,
@@ -60,7 +67,7 @@ function workflowEnvironment(state, baseUrl) {
     WORKFLOW_DB_NAME: state.databases.m3, WORKFLOW_DB_USERNAME: 'm3_integration', WORKFLOW_DB_PASSWORD: state.m3Password,
     WORKFLOW_DATABASE_HOST: '127.0.0.1', WORKFLOW_DATABASE_PORT: String(ports.mysql),
     WORKFLOW_DATABASE_NAME: state.databases.m3, WORKFLOW_DATABASE_USERNAME: 'm3_integration', WORKFLOW_DATABASE_PASSWORD: state.m3Password,
-    WORKFLOW_M1_BASE_URL: baseUrl, WORKFLOW_SERVICE_TOKEN: state.serviceToken,
+    WORKFLOW_M1_BASE_URL: baseUrl, WORKFLOW_SERVICE_TOKEN: state.serviceToken, ...assistantEnvironment(),
   }
 }
 
@@ -490,7 +497,7 @@ async function restartReservation(state) {
 
 module.exports = { root, runtime, statePath, ports, binaries, readState, run, sql,
   publishedListenerPid, assertListenerIdentity, ensureOwnedPort, requireTestEnvironment, restartWorkflow,
-  isolatedEnvironment, workflowEnvironment, reservationEnvironment, reservationArguments,
+  isolatedEnvironment, assistantEnvironment, workflowEnvironment, reservationEnvironment, reservationArguments,
   startInbox, restartInbox, restartReservation }
 
 if (require.main === module) {
