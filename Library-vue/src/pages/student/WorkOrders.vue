@@ -35,6 +35,12 @@
             <el-button size="small" type="primary" :disabled="acting" @click="change(order,'accept')">验收通过</el-button>
             <el-button size="small" :disabled="acting" @click="change(order,'reject')">退回维修</el-button>
           </div>
+          <div v-else-if="order.status === 'ACCEPTED' && !order.stars" class="actions">
+            <span>维修评价（选填）</span>
+            <el-rate v-model="ratings[order.orderId]" :disabled="acting" aria-label="维修评价" />
+            <el-button size="small" type="primary" :disabled="acting || !ratings[order.orderId]"
+                       @click="rate(order)">提交评价</el-button>
+          </div>
         </WorkOrderItem>
       </div>
       <div v-if="jobs.length" class="jobs">
@@ -59,7 +65,7 @@ export default {
   components: { WorkOrderItem },
   props: { libraries: { type: Array, required: true } },
   data: () => ({
-    libraryId: '', roomId: '', rooms: [], description: '', orders: [], jobs: [],
+    libraryId: '', roomId: '', rooms: [], description: '', orders: [], jobs: [], ratings: {},
     sending: false, loading: false, acting: false, roomLoading: false, roomError: false, error: ''
   }),
   computed: {
@@ -73,6 +79,13 @@ export default {
   },
   created() { this.refresh(); },
   methods: {
+    async rate(order) {
+      const stars = this.ratings[order.orderId];
+      if (this.acting || !stars) return;
+      try { await this.$confirm('确认给本次维修 '+stars+' 星？提交后无法修改。', order.roomName); }
+      catch (e) { return; }
+      await this.update(order, 'rating', {stars}, '评价已提交');
+    },
     async change(order, action) {
       if (this.acting) return;
       let note = '';
@@ -87,10 +100,13 @@ export default {
             : '确认故障已解决？其他维修或人工停用的座位不会因此开放。', order.roomName);
         }
       } catch (e) { return; }
+      await this.update(order, action, {phase:order.phase, note}, '工单状态已更新');
+    },
+    async update(order, action, body, message) {
       this.acting = true;
       try {
-        await post('student/work-orders/'+order.orderId+'/'+action, {phase:order.phase, note});
-        this.$message.success('工单状态已更新');
+        await post('student/work-orders/'+order.orderId+'/'+action, body);
+        this.$message.success(message);
       } catch (e) { /* Reload authoritative state after a conflict or timeout. */ }
       finally { await this.refresh(); this.acting = false; }
     },
@@ -145,7 +161,8 @@ h3{font-size:18px;margin:0;line-height:36px}
 .hint{margin:6px 0 0;color:#617490;font-size:13px;line-height:1.6}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .jobs{margin-top:24px}
-.actions{margin-top:14px}
+.actions{margin-top:14px;display:flex;align-items:center;flex-wrap:wrap;gap:12px;font-size:14px}
+.actions .el-button{width:auto;margin-left:0}
 .records{min-height:140px;overflow-wrap:anywhere}
 [role=alert]{color:#ad4118}
 </style>

@@ -7,6 +7,7 @@
       </header>
       <el-alert v-if="error" type="error" title="加载失败，请刷新后再操作" :closable="false" />
       <el-empty v-else-if="!orders.length" description="暂无报修工单" />
+      <el-alert v-else-if="overdue" type="warning" :title="'有 '+overdue+' 张工单超时，已置顶，请跟进'" :closable="false" show-icon />
       <WorkOrderItem v-for="item in orders" :key="item.orderId" :order="item">
         <div v-if="item.status === 'PENDING'" class="row">
           <el-select v-model="choices[item.orderId]" filterable size="small"
@@ -44,6 +45,9 @@ const root = 'admin/work-orders';
 export default {
   components: { WorkOrderItem },
   data: () => ({ busy:false, error:false, orders:[], staff:[], username:'', choices:{} }),
+  computed: {
+    overdue() { return this.orders.filter(order => order.escalatedAt).length; }
+  },
   created() { this.refresh(); },
   methods: {
     async refresh() {
