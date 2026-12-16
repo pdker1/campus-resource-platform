@@ -30,26 +30,24 @@
       <p v-if="error" role="alert">{{ error }}</p>
       <div v-loading="loading" class="records" aria-live="polite">
         <el-empty v-if="!loading && !error && !orders.length" description="暂无报修记录" :image-size="100" />
-        <article v-for="order in orders" :key="order.orderId">
-          <header>
-            <strong>{{ order.libraryName }} · {{ order.roomName }}</strong>
-            <el-tag size="small" type="warning">{{ order.status === 'PENDING' ? '待派单' : order.status }}</el-tag>
-          </header>
-          <p class="description">{{ order.description }}</p>
-          <p class="meta">提交时间　{{ new Date(order.createdAt).toLocaleString('zh-CN', { hour12: false }) }}</p>
-          <p class="meta">工单编号　{{ order.orderId }}</p>
-        </article>
+        <WorkOrderItem v-for="order in orders" :key="order.orderId" :order="order" />
+      </div>
+      <div v-if="jobs.length" class="jobs">
+        <h3>我的维修任务</h3>
+        <WorkOrderItem v-for="job in jobs" :key="job.orderId" :order="job" />
       </div>
     </section>
   </div>
 </template>
 <script>
 import { get, post } from '../../utils/web';
+import WorkOrderItem from '../../components/WorkOrderItem.vue';
 
 export default {
+  components: { WorkOrderItem },
   props: { libraries: { type: Array, required: true } },
   data: () => ({
-    libraryId: '', roomId: '', rooms: [], description: '', orders: [],
+    libraryId: '', roomId: '', rooms: [], description: '', orders: [], jobs: [],
     sending: false, loading: false, roomLoading: false, roomError: false, error: ''
   }),
   computed: {
@@ -82,8 +80,11 @@ export default {
       this.loading = true;
       this.error = '';
       try {
-        this.orders = (await get('student/work-orders')).data;
+        const [mine, assigned] = await Promise.all([get('student/work-orders'), get('student/work-orders/assigned')]);
+        this.orders = mine.data;
+        this.jobs = assigned.data;
       } catch (error) {
+        this.jobs = [];
         this.error = '记录加载失败，请刷新后核对工单。';
       } finally { this.loading = false; }
     },
@@ -108,12 +109,9 @@ export default {
 h3{font-size:18px;margin:0;line-height:36px}
 .el-form{margin-top:18px}
 .el-select,.el-button--primary{width:100%}
-.hint,.meta{margin:6px 0 0;color:#617490;font-size:13px;line-height:1.6}
+.hint{margin:6px 0 0;color:#617490;font-size:13px;line-height:1.6}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.el-tag{flex-shrink:0}
+.jobs{margin-top:24px}
 .records{min-height:140px;overflow-wrap:anywhere}
-article{border-top:1px solid #e6edf6;padding:22px 0}
-article:last-child{padding-bottom:0}
-.description{white-space:pre-wrap;line-height:1.7;color:#40536d;font-size:15px;margin:12px 0}
 [role=alert]{color:#ad4118}
 </style>

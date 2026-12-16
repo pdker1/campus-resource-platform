@@ -40,6 +40,9 @@
             <el-menu-item index="credit">
                 <i class="el-icon-bank-card"></i>信用管理
             </el-menu-item>
+            <el-menu-item index="maintenance">
+                <i class="el-icon-set-up"></i>物业派单
+            </el-menu-item>
             <el-menu-item index="feedback">
                 <i class="el-icon-bell"></i>反馈消息
             </el-menu-item>
