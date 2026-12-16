@@ -16,6 +16,7 @@ const path = 'student/work-orders';
 const roomId = 'central-1';
 const report = { roomId, description: '靠窗第三排灯不亮' };
 const users = [];
+const repair = process.argv.includes('--repair');
 let checks = 0;
 async function api(route, token, body, code = 200, method = body ? 'POST' : 'GET') {
   const response = await fetch(base + '/' + route, {
@@ -81,17 +82,28 @@ try {
   await api('student/reservations', a.token, [{libraryId:'central',roomId,seatId:free.seatId,today:false,timeIdx:0}]);
   const booking = (await api('student/reservations', a.token)).data[0];
   assert.equal(booking.seatId, free.seatId);
+  if (repair) {
+    const { verifyRepair } = await import('./work-order-repair.mjs');
+    await verifyRepair({api, admin, a, b, sql, path, report, free:before.filter(s=>!s.repair && !s.red), booking, orderId:created.orderId});
+  }
+  const beforeMigration = (await api(path, a.token)).data;
+  assert.equal(beforeMigration[0].status, repair ? 'ACCEPTED' : 'PENDING');
   const migration = ['002-m3-work-order.sql', '003-m3-order-collation.sql'].map(name =>
     readFileSync(new URL('../Library-Server/src/main/resources/sql/migrations/'+name, import.meta.url), 'utf8')
   ).join('\n');
   sql(migration);
   sql(migration);
-  assert.deepEqual((await api(path, a.token)).data, records);
+  assert.deepEqual((await api(path, a.token)).data, beforeMigration);
   assert.equal((await api('student/reservations', a.token)).data[0].receiveId, booking.receiveId);
   await api('student/reservations/'+booking.receiveId, a.token, undefined, 200, 'DELETE');
   assert.deepEqual(flags(await seats()), flags(before));
 } finally {
-  if (process.argv.includes('--dispatch') && sql("SHOW TABLES LIKE 'm3_dispatch'")) {
+  if (repair) {
+    const owned = `SELECT o.order_id FROM m3_work_order o JOIN web_account a ON a.user_id=o.reporter_id WHERE a.username='${prefix}a'`;
+    sql(`DELETE FROM m1_room_restriction WHERE source_module='M3' AND source_id IN (${owned});
+         DELETE FROM m3_repair_event WHERE order_id IN (${owned});`);
+  }
+  if ((repair || process.argv.includes('--dispatch')) && sql("SHOW TABLES LIKE 'm3_dispatch'")) {
     sql(`DELETE d FROM m3_dispatch d JOIN m3_work_order o ON o.order_id=d.order_id
          JOIN web_account a ON a.user_id=o.reporter_id WHERE a.username='${prefix}a';
          DELETE t FROM m3_technician t JOIN web_account a ON a.user_id=t.user_id
@@ -105,4 +117,4 @@ try {
   for (const user of users) await api('admin/users/'+user.account.userId, admin, undefined, 200, 'DELETE');
   await api('auth/logout', admin, {}, 200);
 }
-console.log('PASS', process.argv.includes('--dispatch') ? 'M3-002' : 'M3-001', checks, 'API checks, isolation, reservation and migration replay');
+console.log('PASS', repair ? 'M3-003' : process.argv.includes('--dispatch') ? 'M3-002' : 'M3-001', checks, 'API checks, isolation, reservation and migration replay');

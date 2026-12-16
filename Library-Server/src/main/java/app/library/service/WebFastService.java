@@ -16,6 +16,7 @@ public class WebFastService {
     @Resource private JdbcTemplate jdbc;
     @Resource private UserSchoolDao memberships;
     @Resource private WebReservationService reservations;
+    @Resource private RoomRestrictions restrictions;
     public Object get(String id) { return ResMap.ok(jdbc.queryForList("SELECT f.*,s.name AS seatName,r.name AS roomName,l.name AS libraryName FROM receive_fast f JOIN library_seat s ON s.seat_id=f.seat_id JOIN library_room r ON r.room_id=f.room_id JOIN library l ON l.library_id=f.library_id WHERE f.user_id=?",id)); }
 
     @Transactional(rollbackFor=Exception.class)
@@ -27,6 +28,7 @@ public class WebFastService {
         if(seats.isEmpty() || !member.getSchoolId().equals(seats.get(0).get("school_id")) || Boolean.TRUE.equals(seats.get(0).get("repair"))) throw new MyException("座位无效或正在维护");
         if(jdbc.queryForObject("SELECT COUNT(*) FROM receive_fast WHERE seat_id=? AND `open`=true AND user_id<>?",Integer.class,seatId,id)>0)throw new MyException("该座位已设置自动预约，请选择其他座位");
         Map<String,Object> seat=seats.get(0);
+        restrictions.checkOpen((String) seat.get("room_id"));
         jdbc.update("INSERT INTO receive_fast (user_id,school_id,library_id,room_id,seat_id,`open`) VALUES (?,?,?,?,?,true) ON DUPLICATE KEY UPDATE library_id=VALUES(library_id),room_id=VALUES(room_id),seat_id=VALUES(seat_id),`open`=true",id,member.getSchoolId(),seat.get("library_id"),seat.get("room_id"),seatId);
         return ResMap.ok();
     }

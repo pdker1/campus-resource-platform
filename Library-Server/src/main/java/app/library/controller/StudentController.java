@@ -33,6 +33,7 @@ public class StudentController {
     @Resource private ReceiveItemDao bookings;
     @Resource private ReceiveService reservations;
     @Resource private WebReservationService webReservations;
+    @Resource private app.library.service.RoomRestrictions restrictions;
     @Resource private UserInfoService profiles;
     @Resource private SchoolNotificationService notifications;
     @Resource private LibraryFeedbackService feedback;
@@ -65,12 +66,21 @@ public class StudentController {
         checkRoom(roomId);
         Map<String, Object> result = roomService.queryById(roomId);
         LibraryRoom room = (LibraryRoom) result.get("data");
+        if (restrictions.blocked(roomId)) {
+            room.setLibrarySeats(Collections.emptyList());
+            result.put("maintenance", true);
+            return result;
+        }
         java.sql.Date day = java.sql.Date.valueOf(LocalDate.now().plusDays(today ? 0 : 1));
         List<String> occupied = jdbc.queryForList("SELECT seat_id FROM receive_item WHERE room_id=? AND receive_date=? AND time_idx=?", String.class, roomId, day, idx);
         for (LibrarySeat seat : room.getLibrarySeats()) seat.setRed(occupied.contains(seat.getSeatId()));
         return result;
     }
-    @GetMapping("reservations") public Object reservations() throws MyException { return reservations.queryAll(userId()); }
+    @GetMapping("reservations") public Object reservations() throws MyException {
+        Map<String,Object> result = reservations.queryAll(userId());
+        result.put("maintenanceRooms", restrictions.affectedRooms(userId()));
+        return result;
+    }
     @PostMapping("reservations") public Object reserve(@RequestBody List<ReceiveItemPost> input) throws MyException { return webReservations.reserve(input, userId()); }
     @GetMapping("attendance") public Object attendance() {
         return ResMap.ok(jdbc.queryForList("SELECT receive_id AS receiveId,status,seconds FROM web_attendance WHERE user_id=?",userId()));

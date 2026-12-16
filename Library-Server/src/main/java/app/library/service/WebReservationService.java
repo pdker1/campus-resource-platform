@@ -19,6 +19,7 @@ import javax.annotation.PostConstruct;
 @Service
 public class WebReservationService {
     @Resource private JdbcTemplate jdbc;
+    @Resource private RoomRestrictions restrictions;
     @Resource private ReceiveItemDao bookings;
     @Resource private UserSchoolDao memberships;
     @Resource private RedisTool cache;
@@ -101,6 +102,7 @@ public class WebReservationService {
             List<Map<String, Object>> seats = jdbc.queryForList("SELECT s.repair, r.library_id, l.school_id, l.weekend, l.begin_time, l.end_time FROM library_seat s JOIN library_room r ON r.room_id=s.room_id JOIN library l ON l.library_id=r.library_id WHERE s.seat_id=? AND s.room_id=? AND r.library_id=? FOR UPDATE", item.getSeatId(), item.getRoomId(), item.getLibraryId());
             if (seats.isEmpty() || !membership.getSchoolId().equals(seats.get(0).get("school_id"))) throw new MyException("座位不属于当前学校");
             Map<String, Object> seat = seats.get(0);
+            restrictions.checkOpen(item.getRoomId());
             if (Boolean.TRUE.equals(seat.get("repair"))) throw new MyException("该座位正在维护");
             LocalDate day = LocalDate.now().plusDays(item.getToday() ? 0 : 1);
             LocalDateTime start = day.atTime(8 + item.getTimeIdx() * 2, 0);
