@@ -13,6 +13,7 @@
         <section class="booking-tip"><i class="el-icon-sunny"></i><div><strong>把时间留给热爱，把位置留给需要的人。</strong><p>如行程有变，请及时取消预约，让座位流动起来。</p></div></section>
       </template>
 
+      <WorkOrders v-else-if="tab === 'repairs'" :libraries="libraries" />
       <FastBooking v-else-if="tab === 'fast'" /><section v-else-if="tab === 'records'" class="surface records-surface" v-loading="loading"><div class="surface-title"><div><h3>我的预约</h3><span>共 {{ records.length }} 条记录</span></div><el-button icon="el-icon-refresh" @click="loadTab">刷新记录</el-button></div><el-table :data="records" empty-text="还没有预约，去选一个好位置吧"><el-table-column label="预约日期" min-width="125"><template slot-scope="scope">{{ formatDate(scope.row.receiveDate) }}</template></el-table-column><el-table-column label="时段" min-width="135"><template slot-scope="scope">{{ times[scope.row.timeIdx] }}</template></el-table-column><el-table-column prop="libraryName" label="图书馆" min-width="140" /><el-table-column prop="roomName" label="阅览室" min-width="140" /><el-table-column prop="seatName" label="座位" min-width="95" /><el-table-column label="状态" width="100"><template slot-scope="scope"><el-tag :type="isPast(scope.row) ? 'info' : 'success'" size="small">{{ attendanceLabel(scope.row) }}</el-tag></template></el-table-column><el-table-column label="操作" min-width="230"><template slot-scope="scope"><AttendanceActions :item="scope.row" :status="attendanceStatus(scope.row)" @updated="loadTab" /><el-button type="text" :disabled="isPast(scope.row)" @click="cancelReservation(scope.row)">取消预约</el-button></template></el-table-column></el-table><div v-if="!records.length" class="empty-action"><el-button type="primary" @click="$router.push('/student/reserve')">前往选座</el-button></div></section>
 
       <div v-else-if="tab === 'notifications'" v-loading="loading" class="notice-list"><el-empty v-if="!notices.length" description="暂无馆内通知" /><article v-for="notice in notices" :key="notice.notificationId" class="surface notice"><span class="notice-tag">馆内公告</span><h3>{{ notice.title }}</h3><time>{{ formatDate(notice.date) }}</time><p>{{ notice.context }}</p></article></div>
@@ -31,6 +32,7 @@ import DepartmentSelect from '../../components/DepartmentSelect.vue';
 import Header from '../../components/Header.vue';
 import FudanBrand from '../../components/FudanBrand.vue';
 import AttendanceActions from './AttendanceActions.vue';
+import WorkOrders from './WorkOrders.vue';
 import FastBooking from './FastBooking.vue';
 import { get, post, put, remove, times } from '../../utils/web';
 const navigation = [
@@ -39,12 +41,13 @@ const navigation = [
   { tab: 'records', label: '我的预约', icon: 'el-icon-date' },
   { tab: 'notifications', label: '馆内通知', icon: 'el-icon-bell' },
   { tab: 'rules', label: '预约规则', icon: 'el-icon-document' },
+  { tab: 'repairs', label: '物业报修', icon: 'el-icon-set-up' },
   { tab: 'feedback', label: '意见反馈', icon: 'el-icon-chat-line-square' },
   { tab: 'profile', label: '个人中心', icon: 'el-icon-user' }
 ];
 export default {
-  components: { DepartmentSelect, Header, AttendanceActions, FastBooking, FudanBrand },
-  data: () => ({ navigation, times, descriptions: {fast:'为固定的学习节奏，安排一个熟悉的位置。',reserve:'选择喜欢的位置，开启今天的专注时光。',records:'查看预约安排，管理你的学习日程。',notifications:'及时了解开放安排与馆内动态。',rules:'有序预约，共建安静、舒适的学习空间。',feedback:'每一条建议，都让学习空间变得更好。',profile:'管理个人资料，查看你的预约数据。'}, libraries: [], libraryId: '', rooms: [], roomId: '', today: new Date().getHours() < 22, timeIdx: Math.min(6, Math.max(0, Math.floor((new Date().getHours()-8)/2))), room: {}, cart: [], agreed: false, rulesVisible: false, loading: false, loadingSeats: false, submitting: false, records: [], attendances: [], notices: [], feedbacks: [], profile: {}, profileName: '', profileDepartment: '', password: { oldPassword: '', newPassword: '', confirm: '' }, feedback: { title: '', context: '' }, savingProfile: false, savingPassword: false, sendingFeedback: false, loadError: '', requestId: 0 }),
+  components: { DepartmentSelect, Header, AttendanceActions, FastBooking, WorkOrders, FudanBrand },
+  data: () => ({ navigation, times, descriptions: {repairs:'选择故障所在的阅览室，提交后可在这里查看处理进度。',fast:'为固定的学习节奏，安排一个熟悉的位置。',reserve:'选择喜欢的位置，开启今天的专注时光。',records:'查看预约安排，管理你的学习日程。',notifications:'及时了解开放安排与馆内动态。',rules:'有序预约，共建安静、舒适的学习空间。',feedback:'每一条建议，都让学习空间变得更好。',profile:'管理个人资料，查看你的预约数据。'}, libraries: [], libraryId: '', rooms: [], roomId: '', today: new Date().getHours() < 22, timeIdx: Math.min(6, Math.max(0, Math.floor((new Date().getHours()-8)/2))), room: {}, cart: [], agreed: false, rulesVisible: false, loading: false, loadingSeats: false, submitting: false, records: [], attendances: [], notices: [], feedbacks: [], profile: {}, profileName: '', profileDepartment: '', password: { oldPassword: '', newPassword: '', confirm: '' }, feedback: { title: '', context: '' }, savingProfile: false, savingPassword: false, sendingFeedback: false, loadError: '', requestId: 0 }),
   computed: {
     account() { return this.$store.state.account || {}; }, school() { return this.$store.state.school; },
     tab() { return this.$route.params.tab || 'reserve'; }, pageTitle() { return (navigation.find(item => item.tab === this.tab) || navigation[0]).label; },
