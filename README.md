@@ -11,6 +11,8 @@
 | 学生 | 注册登录；实时选座；今天/明天分时段预约；取消本人预约；签到、暂离、返回、结束学习；固定座位自动预约；馆内通知与预约规则；意见反馈；修改资料与密码 |
 | 管理员 | 数据工作台；学校信息；图书馆/阅览室/座位布局；维护座位；预约管理；自动预约配置；通知与规则；创建学生账号；信用分调整；反馈处理；账号设置 |
 
+**M3 物业报修**　学生在“物业报修”中上报阅览室故障、验收和评价。管理员在“物业派单”中授权本校维修账号、派单和跟进超时工单。获授权的用户在“我的维修任务”开工、提交完工说明。详见 [M3 课程评审与现场演示](docs/m3-review.md)。
+
 ## 技术栈
 
 | 层 | 技术 |
@@ -73,6 +75,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\start.ps1
 
 3. 管理员账号 `admin`，首次密码取 `LIBRARY_ADMIN_PASSWORD`；该值只在账号不存在时使用，重启不会覆盖已改密码。学生可在登录页注册，或由管理员创建。
 
+4. 体验 M3 时，注册同校两个普通账号，分别用于报修与维修。已有安装切换到 M3 分支后，先停止原服务，再用下方 `-Build` 重建并执行增量迁移。
+
 停止与重建：
 
 ```powershell
@@ -118,6 +122,41 @@ cd .\Library-vue; npm ci --cache ..\.local\npm-cache; npm run serve -- --host 12
 | 后端构建 | `cd Library-Server; mvn clean package` | 产物 `target/Library-Server-1.0.jar` |
 | 交付校验 | `node scripts/delivery.mjs check` | 文档链接、任务字段、验收证据与版本 |
 
+### M3 隔离验证
+
+在本机选择独立 MySQL 测试库、空闲 Redis 逻辑库和端口。以下示例要求已按上文构建当前版本。将配置保存在本机 `.local/m3-test.ps1`，在各测试终端从仓库根目录加载，勿连接共享服务。
+
+```powershell
+. .\.local\env.ps1
+$env:M3_TEST_DB = 'library_m3_qa_demo'
+$env:DB_URL = "jdbc:mysql://127.0.0.1:3306/$($env:M3_TEST_DB)?useUnicode=true&characterEncoding=UTF-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true"
+$env:REDIS_DATABASE = '13'
+$env:SERVER_PORT = '18080'
+$env:TEST_BASE_URL = 'http://127.0.0.1:18080'
+$env:API_TARGET = $env:TEST_BASE_URL
+$env:M3_PENDING_SECONDS = '120'
+$env:M3_ASSIGNED_SECONDS = '150'
+$env:M3_REPAIRING_SECONDS = '210'
+$env:M3_SCAN_MS = '1000'
+```
+
+```powershell
+# 终端一
+. .\.local\m3-test.ps1
+.\scripts\init-local.ps1 -Database $env:M3_TEST_DB
+java -jar .\Library-Server\target\Library-Server-1.0.jar
+
+# 终端二，等后端就绪后逐项执行
+. .\.local\m3-test.ps1
+node tests/work-orders.mjs --dispatch
+node tests/work-orders.mjs --escalation
+node tests/smoke.mjs
+Set-Location Library-vue
+npm run serve -- --host 127.0.0.1 --port 18070
+```
+
+访问 <http://127.0.0.1:18070/#/login> 手工演示。升级测试包含维修与验收流程，使用临时工单验证实际定时扫描。正式默认时限及提醒范围见 [M3 需求](.scratch/maintenance/PRD.md)。若 Windows 的 MySQL 客户端无法打开含中文路径的 SQL 文件，可在纯英文路径下运行。
+
 ## 接口概览
 
 | 模块 | 代表路径 | 说明 |
@@ -126,6 +165,7 @@ cd .\Library-vue; npm ci --cache ..\.local\npm-cache; npm run serve -- --host 12
 | 学生 | `/student/seats`、`/student/reservations`、`/student/attendance` | 选座、预约、签到/暂离/返回/结束 |
 | 预约 | `/receive`、`/receive/fast` | 预约记录、固定座位自动预约 |
 | 管理 | `/admin/dashboard`、`/admin/users`、`/admin/credit` | 工作台、账号、信用分 |
+| 物业 | `/student/work-orders`、`/admin/work-orders`、`/student/room-restrictions` | 报修与评价、授权派单、维修下架与恢复 |
 | 馆舍 | `/school`、`/library`、`/room`、`/seat`、`/table` | 学校、图书馆、阅览室与座位布局 |
 | 内容 | `/notification`、`/rule`、`/feedback` | 通知、预约规则、意见反馈 |
 | 文件 | `/upload`、`/download/{fileName}` | 素材上传与下载 |
@@ -147,7 +187,7 @@ docker run -d -p 8080:8080 --name library library-server:1.0
 
 ## 数据说明
 
-- `scripts/init-local.ps1` 创建数据库并执行 `init-web.sql`、`seed-web.sql`；不删库、不覆盖已有数据，可重复执行。
+- `scripts/init-local.ps1` 创建数据库，执行 `init-web.sql`、`seed-web.sql`，再按文件名顺序执行 `migrations/` 中的增量脚本。脚本可重复执行，不删库。
 - 初始化包含复旦大学资料与五个馆条目：文科馆、江湾馆、理科馆、医科馆、张江服务点。其中文科馆、江湾馆配置 4 个示例阅览室、96 个座位；其余馆由管理员按需配置。
 - 自动预约每天 19:00（中国标准时间）尝试预约次日所有开放时段；冲突与闭馆时段跳过，以「我的预约」实际记录为准。
 - 已有安装同步主题或馆条目：先加载 env，再运行 `node scripts/apply-fudan-branding.mjs` 或 `node scripts/apply-library-catalog.mjs`，不会清除已有学生与预约。

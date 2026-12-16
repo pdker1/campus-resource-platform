@@ -17,6 +17,7 @@
 | --- | --- |
 | 怎么启动、构建、验证、部署 | [根 README](../README.md) |
 | 当前有哪些任务、做到哪一步 | [任务索引](../.scratch/README.md) 与任务文件 |
+| 如何复核物业报修的迭代和预约联动 | [M3 课程评审与现场演示](m3-review.md) |
 | 任务怎么写、验收报告怎么写 | [流程](workflow.md) · [任务模板](templates/task.md) · [验收模板](templates/acceptance.md) |
 | 哪些文件必须提交、提交说明怎么写 | [版本控制](version-control.md) · [合并请求模板](templates/merge-request.md) |
 | 部署版本怎么标记、怎么回溯 | [版本控制](version-control.md) · [发布记录模板](templates/release.md) · [发布记录](releases/README.md) |
