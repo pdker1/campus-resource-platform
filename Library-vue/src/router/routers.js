@@ -47,6 +47,10 @@ export default [
         path: "credit",
         component: () => import('@/pages/admin/Tools.vue'),
     },
+    {
+        path: "maintenance",
+        component: () => import('@/pages/admin/Dispatch.vue'),
+    },
     // feedback
     {
         path: "feedback",

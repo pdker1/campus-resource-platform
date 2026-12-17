@@ -23,7 +23,7 @@ async function api(route, token, body, code = 200, method = body ? 'POST' : 'GET
     body: JSON.stringify(body)
   });
   const data = await response.json();
-  assert.equal(data.code, code, method + ' ' + route + ': ' + (data.msg || data.code));
+  assert.ok([].concat(code).includes(data.code), method + ' ' + route + ': expected ' + code + ', actual ' + data.code);
   checks++;
   return data;
 }
@@ -73,6 +73,11 @@ try {
   assert.equal((await api(path, a.token)).data.length, 1);
   const flags = rows => rows.map(s => [s.seatId, s.repair, s.red]).sort();
   assert.deepEqual(flags(await seats()), flags(before));
+  if (process.argv.includes('--dispatch')) {
+    const { verifyDispatch } = await import('./work-order-dispatch.mjs');
+    await verifyDispatch({ api, admin, a, b, sql, prefix, orderId: created.orderId, path, login, password, users });
+    assert.deepEqual(flags(await seats()), flags(before));
+  }
   await api('student/reservations', a.token, [{libraryId:'central',roomId,seatId:free.seatId,today:false,timeIdx:0}]);
   const booking = (await api('student/reservations', a.token)).data[0];
   assert.equal(booking.seatId, free.seatId);
@@ -86,6 +91,12 @@ try {
   await api('student/reservations/'+booking.receiveId, a.token, undefined, 200, 'DELETE');
   assert.deepEqual(flags(await seats()), flags(before));
 } finally {
+  if (process.argv.includes('--dispatch') && sql("SHOW TABLES LIKE 'm3_dispatch'")) {
+    sql(`DELETE d FROM m3_dispatch d JOIN m3_work_order o ON o.order_id=d.order_id
+         JOIN web_account a ON a.user_id=o.reporter_id WHERE a.username='${prefix}a';
+         DELETE t FROM m3_technician t JOIN web_account a ON a.user_id=t.user_id
+         WHERE a.username IN ('${prefix}a','${prefix}b','${prefix}c');`);
+  }
   sql(`DELETE FROM m3_work_order WHERE reporter_id IN
        (SELECT user_id FROM web_account WHERE username IN ('${prefix}a','${prefix}b'));
        DELETE FROM library_room WHERE room_id='${prefix}';
@@ -94,4 +105,4 @@ try {
   for (const user of users) await api('admin/users/'+user.account.userId, admin, undefined, 200, 'DELETE');
   await api('auth/logout', admin, {}, 200);
 }
-console.log('PASS M3-001:', checks, 'API checks, isolation, reservation and migration replay');
+console.log('PASS', process.argv.includes('--dispatch') ? 'M3-002' : 'M3-001', checks, 'API checks, isolation, reservation and migration replay');
