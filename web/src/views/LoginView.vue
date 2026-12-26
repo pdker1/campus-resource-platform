@@ -48,7 +48,7 @@ async function submit() {
     <section class="access-entry" aria-labelledby="access-title">
       <div class="access-content">
         <h2 id="access-title">{{ isAdmin ? '登录管理工作台' : '登录自习空间' }}</h2>
-        <p class="access-intro">{{ isAdmin ? '使用管理员账号登录管理工作台' : '使用学校名单中的学号登录' }}</p>
+        <p class="access-intro">{{ isAdmin ? '使用管理员账号进入校园空间管理工作台' : '使用学校名单中的学号登录，查询并预约自习座位' }}</p>
 
         <nav class="access-roles" aria-label="登录身份">
           <RouterLink
@@ -68,20 +68,22 @@ async function submit() {
         <form class="access-credentials" :aria-busy="loading" @submit.prevent="submit">
           <label>
             {{ isAdmin ? '管理员账号' : '学号' }}
-            <input v-model="loginName" name="username" autocomplete="username" :disabled="loading" required />
+            <input v-model="loginName" name="username" autocomplete="username" :placeholder="isAdmin ? '请输入管理员登录账号' : '请输入学号'" :disabled="loading" required />
           </label>
           <label>
             密码
-            <input v-model="password" name="password" type="password" autocomplete="current-password" :disabled="loading" required />
+            <input v-model="password" name="password" type="password" autocomplete="current-password" placeholder="请输入登录密码" :disabled="loading" required />
           </label>
           <p v-if="error" class="access-message failure" role="alert">{{ error }}</p>
           <button type="submit" class="access-submit" :disabled="loading">
-            {{ loading ? '正在登录…' : '登录' }}<UiIcon name="arrow" />
+            <span>{{ loading ? '正在登录…' : '登录' }}</span><UiIcon name="arrow" />
           </button>
         </form>
-        <RouterLink class="access-recover" :to="{ name: 'recovery', query: isAdmin ? { role: 'admin' } : {} }">
-          忘记密码？邮箱找回
-        </RouterLink>
+        <div class="access-foot">
+          <RouterLink class="access-recover" :to="{ name: 'recovery', query: isAdmin ? { role: 'admin' } : {} }">
+            忘记密码？通过绑定邮箱找回
+          </RouterLink>
+        </div>
         <p v-if="route.query.reset === 'success'" class="access-message success" role="status">密码已重置，请使用新密码登录。</p>
         <p v-if="route.query.reason === 'expired'" class="access-message failure" role="alert">登录已失效或资格已停用，请重新登录。</p>
       </div>
@@ -91,14 +93,15 @@ async function submit() {
 
 <style scoped>
 .access-page {
-  --campus-ink: #123351;
-  --campus-blue: #155784;
+  --campus-ink: var(--app-nav, #112d4a);
+  --campus-blue: var(--app-brand, #184e7e);
+  --campus-ease: var(--app-ease, cubic-bezier(0.22, 1, 0.36, 1));
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
   min-height: 100vh;
   min-height: 100svh;
-  background: #f5f7f8;
-  color: #263849;
+  background: radial-gradient(circle at 82% 14%, #ffffff 0%, var(--app-workspace, #f4f6f9) 62%);
+  color: var(--app-text, #1e2f42);
 }
 
 .access-poster {
@@ -107,125 +110,197 @@ async function submit() {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  padding: clamp(32px, 4.8vw, 82px);
-  background: linear-gradient(155deg, #123351 22%, #174667 79%, #1d4c6b);
+  padding: clamp(34px, 4.6vw, 76px);
+  background:
+    radial-gradient(circle at 16% 18%, rgba(56, 118, 173, 0.24), transparent 50%),
+    radial-gradient(circle at 88% 88%, rgba(194, 149, 90, 0.14), transparent 44%),
+    linear-gradient(155deg, #0d243d 14%, #133658 64%, #1b4b73 100%);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
   color: #fff;
 }
-.access-poster :deep(.brand) { --brand-width: clamp(152px, 12vw, 195px); align-self: flex-start; }
+.access-poster :deep(.brand) { --brand-width: clamp(156px, 12.5vw, 198px); align-self: flex-start; }
 .access-poster :deep(.brand-light .brand-lockup) { background: transparent; }
-.access-poster :deep(.brand-light .brand-caption) { color: #dfecf3; }
+.access-poster :deep(.brand-light .brand-caption) { color: #dceaf4; font-size: 13px; }
 .access-poster h1 {
-  margin: clamp(42px, 8vh, 96px) 0 0;
-  font: 500 clamp(44px, 4.7vw, 78px)/1.3 "Songti SC", "STSong", "SimSun", serif;
-  letter-spacing: .07em;
-  color: #fff;
+  margin: clamp(40px, 7.5vh, 88px) 0 0;
+  font: 600 clamp(42px, 4.4vw, 72px)/1.28 var(--app-serif, "Songti SC", serif);
+  letter-spacing: .04em;
+  color: #f8fbfe;
 }
 .access-gate {
   flex: 1;
   display: grid;
   align-items: end;
-  min-height: 100px;
-  margin: 0 -4% 0 -3%;
+  min-height: 108px;
+  margin: 18px -4% 0 -3%;
 }
-.access-gate :deep(.library-art) { width: 100%; max-height: 32vh; min-height: 96px; color: #adc5d2; }
+.access-gate :deep(.library-art) { width: 100%; max-height: 31vh; min-height: 96px; color: #b2cbdc; opacity: 0.92; }
 .access-poster .access-motto {
   display: flex;
   align-items: center;
-  gap: .65em;
-  margin: 24px 0 0;
-  font: 400 14px/1.5 "Songti SC", "STSong", "SimSun", serif;
+  gap: .7em;
+  margin: 26px 0 0;
+  font: 400 14px/1.5 var(--app-serif, "Songti SC", serif);
   letter-spacing: .16em;
-  color: #dfecf3;
+  color: #e2eef6;
 }
-.access-motto::before { content: ""; width: 36px; height: 2px; background: #d4ad7b; }
+.access-motto::before { content: ""; width: 38px; height: 2px; border-radius: 2px; background: var(--app-accent-warm, #c2955a); }
 
-.access-entry { display: grid; place-items: center; padding: clamp(34px, 6vw, 100px); }
-.access-content { width: min(100%, 390px); min-width: 0; }
+.access-entry {
+  display: grid;
+  place-items: center;
+  padding: clamp(28px, 5vw, 72px);
+}
+.access-content {
+  width: min(100%, 436px);
+  min-width: 0;
+  background: var(--app-surface, #fff);
+  border: 1px solid var(--app-border, #d7e1ec);
+  border-radius: 16px;
+  padding: clamp(26px, 3.4vw, 40px);
+  box-shadow: 0 18px 46px rgba(17, 45, 74, 0.075);
+}
 .access-content h2 {
   margin: 0;
   color: var(--campus-ink);
-  font: 650 clamp(29px, 2.6vw, 42px)/1.25 var(--sans);
-  letter-spacing: .015em;
+  font: 600 clamp(26px, 2.3vw, 34px)/1.28 var(--app-serif, "Songti SC", serif);
+  letter-spacing: .02em;
 }
-.access-intro { margin: 12px 0 28px; color: #526779; font-size: 15px; line-height: 1.7; }
+.access-intro {
+  margin: 10px 0 24px;
+  color: var(--app-muted, #4d6278);
+  font-size: 15px;
+  line-height: 1.7;
+}
 .access-roles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  border-bottom: 1px solid #bccbd5;
+  gap: 4px;
+  padding: 4px;
+  background: #edf2f7;
+  border: 1px solid #dfe8f0;
+  border-radius: 10px;
 }
 .access-roles a {
   position: relative;
   display: flex;
-  gap: 9px;
+  gap: 8px;
   align-items: center;
   justify-content: center;
-  min-height: 48px;
-  color: #536879;
+  min-height: 44px;
+  border-radius: 7px;
+  color: var(--app-muted, #4d6278);
   font-size: 15px;
+  font-weight: 500;
+  transition: background-color .18s var(--campus-ease), color .18s var(--campus-ease), box-shadow .18s var(--campus-ease);
 }
-.access-roles a:hover { background: #eaf1f5; color: var(--campus-ink); }
-.access-roles a.selected { color: var(--campus-blue); font-weight: 650; background: #e3edf3; }
-.access-roles a.selected::after { position: absolute; right: 0; bottom: -1px; left: 0; height: 3px; background: var(--campus-blue); content: ""; }
+.access-roles a:hover:not(.selected) { color: var(--campus-ink); background: rgba(255, 255, 255, 0.55); }
+.access-roles a.selected {
+  color: var(--campus-ink);
+  font-weight: 600;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(17, 45, 74, 0.08);
+}
 .access-roles :deep(.icon), .access-submit :deep(.icon) { width: 18px; height: 18px; flex: none; }
 
-.access-credentials { display: grid; gap: 20px; margin-top: 30px; }
-.access-credentials label { display: grid; gap: 8px; color: #263849; font-size: 15px; font-weight: 600; }
+.access-credentials { display: grid; gap: 18px; margin-top: 24px; }
+.access-credentials label { display: grid; gap: 8px; color: var(--app-text, #1e2f42); font-size: 15px; font-weight: 600; }
 .access-credentials input {
   width: 100%;
   min-width: 0;
   min-height: 48px;
-  border: 1px solid #93a8b7;
-  border-radius: 5px;
-  padding: 10px 13px;
+  border: 1px solid var(--app-border-strong, #b6c8dc);
+  border-radius: 8px;
+  padding: 11px 14px;
   font: inherit;
+  font-size: 15px;
   font-weight: 400;
-  background: #fff;
+  color: var(--app-text, #1e2f42);
+  background: #fbfcfe;
+  transition: border-color .18s var(--campus-ease), background-color .18s var(--campus-ease), box-shadow .18s var(--campus-ease);
 }
-.access-credentials input:focus { outline: 2px solid var(--campus-blue); outline-offset: 2px; border-color: var(--campus-blue); }
-.access-page :is(button,a):focus-visible { outline: 3px solid #2775a8; outline-offset: 3px; }
+.access-credentials input:hover:not(:disabled):not(:focus) { border-color: #93acc6; background: #fff; }
+.access-credentials input:focus {
+  outline: none;
+  background: #fff;
+  border-color: var(--campus-blue);
+  box-shadow: 0 0 0 3px rgba(24, 78, 126, 0.14);
+}
+.access-credentials input:focus-visible {
+  outline: 2px solid var(--app-focus, #256ba6);
+  outline-offset: 1px;
+}
+.access-page :is(button, a):focus-visible { outline: 3px solid var(--app-focus, #256ba6); outline-offset: 3px; }
 .access-poster :deep(.brand:focus-visible) { outline-color: #dfecf3; }
 .access-credentials .access-submit {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 12px;
-  margin-top: 4px;
-  min-height: 49px;
+  gap: 10px;
+  margin-top: 6px;
+  min-height: 50px;
   border: 0;
-  border-radius: 5px;
-  background: var(--campus-blue);
+  border-radius: 9px;
+  background: linear-gradient(180deg, #1d588d 0%, var(--campus-blue) 100%);
   color: #fff;
-  font: 600 16px/1.5 var(--sans);
+  font: 600 16px/1.5 var(--app-sans, sans-serif);
+  box-shadow: 0 6px 16px rgba(24, 78, 126, 0.2);
   cursor: pointer;
+  transition: background-color .18s var(--campus-ease), box-shadow .18s var(--campus-ease), transform .18s var(--campus-ease);
 }
-.access-submit:enabled:hover { background: var(--campus-ink); }
-.access-submit:disabled { cursor: wait; opacity: .65; }
+.access-submit :deep(.icon) { transition: transform .18s var(--campus-ease); }
+.access-submit:enabled:hover {
+  background: linear-gradient(180deg, var(--campus-blue) 0%, var(--campus-ink) 100%);
+  box-shadow: 0 8px 20px rgba(17, 45, 74, 0.24);
+}
+.access-submit:enabled:hover :deep(.icon) { transform: translateX(3px); }
+.access-submit:disabled { cursor: wait; opacity: .65; box-shadow: none; }
+.access-foot {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #edf2f7;
+  display: flex;
+  justify-content: center;
+}
 .access-content .access-recover {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  margin-top: 8px;
+  min-height: 40px;
   color: var(--campus-blue);
   font-size: 14px;
+  font-weight: 500;
 }
 .access-recover:hover { text-decoration: underline; text-underline-offset: 3px; }
-.access-message { margin: 12px 0 0; border-inline-start: 3px solid; padding: 9px 12px; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.access-message {
+  margin: 14px 0 0;
+  border-inline-start: 3px solid;
+  border-radius: 6px;
+  padding: 10px 13px;
+  font-size: 14px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
 .access-credentials .access-message { margin: 0; }
-.access-message.failure { color: #86353c; background: #f9ecec; }
-.access-message.success { color: #215d46; background: #e7f1eb; }
+.access-message.failure { color: #8c2d35; background: #fbf0f0; border-color: #c2555d; }
+.access-message.success { color: #1f6148; background: #eaf4ef; border-color: #3b8a6b; }
 
-@media (max-width: 760px) {
+@media (max-width: 860px) {
   .access-page { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
-  .access-poster { padding: 23px max(24px, calc((100vw - 440px) / 2)) 22px; }
-  .access-poster :deep(.brand) { --brand-width: 132px; }
-  .access-poster h1 { margin-top: 19px; font-size: clamp(24px, 5.5vw, 32px); letter-spacing: .03em; }
+  .access-poster {
+    padding: 24px max(22px, calc((100vw - 460px) / 2)) 24px;
+    border-right: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .access-poster :deep(.brand) { --brand-width: 136px; }
+  .access-poster h1 { margin-top: 18px; font-size: clamp(25px, 5.8vw, 33px); letter-spacing: .03em; }
   .access-poster h1 br { display: none; }
-  .access-gate { position: absolute; z-index: -1; right: -34px; bottom: -16px; width: min(52%, 310px); min-height: 0; margin: 0; opacity: .55; }
+  .access-gate { position: absolute; z-index: -1; right: -28px; bottom: -14px; width: min(50%, 300px); min-height: 0; margin: 0; opacity: .45; }
   .access-gate :deep(.library-art) { min-height: 0; }
-  .access-poster .access-motto { margin-top: 12px; font-size: 12px; letter-spacing: .04em; }
-  .access-motto::before { width: 20px; }
-  .access-entry { align-items: start; padding: 32px 24px; }
-  .access-intro { margin: 8px 0 20px; }
-  .access-credentials { margin-top: 23px; gap: 16px; }
+  .access-poster .access-motto { margin-top: 12px; font-size: 13px; letter-spacing: .06em; }
+  .access-motto::before { width: 22px; }
+  .access-entry { align-items: start; padding: 24px 18px 40px; }
+  .access-content { padding: 24px 20px; border-radius: 14px; }
+  .access-intro { margin: 8px 0 18px; }
+  .access-credentials { margin-top: 20px; gap: 16px; }
 }
 </style>
