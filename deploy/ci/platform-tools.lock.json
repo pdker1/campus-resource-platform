@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "gitea": {
+    "version": "28.4.0",
+    "url": "https://dl.gitea.com/gitea/28.4.0/gitea-28.4.0-windows-amd64.exe",
+    "checksumUrl": "https://dl.gitea.com/gitea/28.4.0/gitea-28.4.0-windows-amd64.exe.sha256",
+    "sha256": "f67cfc9179dbcf43d730622df5006ee2fa64f626422c734cea89af50f7ad7cc3"
+  },
+  "runner": {
+    "version": "5.4.1",
+    "url": "https://dl.gitea.com/gitea-runner/5.4.1/gitea-runner-5.4.1-windows-amd64.exe",
+    "checksumUrl": "https://dl.gitea.com/gitea-runner/5.4.1/gitea-runner-5.4.1-windows-amd64.exe.sha256",
+    "sha256": "23cdf6f4e0c4d156bcb3dfed58b0416541dc31d8254a96910ec5cf7df543dde9"
+  }
+}

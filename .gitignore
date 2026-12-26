@@ -1,49 +1,17 @@
-.DS_Store
-HELP.md
-target/*
-dist/*
-!.mvn/wrapper/maven-wrapper.jar
-!**/src/main/**/target/
-!**/src/test/**/target/
-
-
-### 隐私 ##
-
-private*
-
-### STS ###
-.apt_generated
-.classpath
-.factorypath
-.project
-.settings
-.springBeans
-.sts4-cache
-
-### IntelliJ IDEA ###
-.idea
-*.iws
-*.iml
-*.ipr
-
-### NetBeans ###
-/nbproject/private/
-/nbbuild/
-/dist/
-/nbdist/
-/.nb-gradle/
-build/
-
-
-### VS Code ###
-.vscode/
 node_modules/
-target/
-dist/
-.local/
-uploads/
 *.log
-.workbuddy/
+.DS_Store
+Thumbs.db
 .env
 .env.*
 !.env.example
+!.env.*.example
+web/dist/
+server/target/
+deploy/runtime/
+.tools/
+.run/
+**/application-local.yml
+**/application-local.properties
+.idea/
+*.iml

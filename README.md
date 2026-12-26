@@ -1,171 +1,154 @@
-# 复旦大学图书馆座位预约系统
+# 复旦大学预约系统
 
-> Campus Resource Platform —— 浏览器端的学生选座、预约与签到系统，含管理员工作台。Vue 2 + Spring Boot + MySQL + Redis，账号密码登录，不依赖微信、小程序、短信或邮件服务。
+项目包括 M1 座位预约、M2 整室申请、M3 物业报修与公共层 D。按任务从[项目文档](docs/README.md)进入，按模块查[实际实现与复验](docs/development/README.md)，课程交付与待本人完成的事项见[课程入口](docs/delivery/README.md)。
 
-[功能](#功能) · [技术栈](#技术栈) · [架构](#架构) · [快速开始](#快速开始) · [配置](#配置) · [验证](#验证) · [部署](#部署) · [文档](#文档与开发约定)
+## 第一次使用
 
-## 功能
+### 默认启动演示环境
 
-| 角色 | 能力 |
-| --- | --- |
-| 学生 | 注册登录；实时选座；今天/明天分时段预约；取消本人预约；签到、暂离、返回、结束学习；固定座位自动预约；馆内通知与预约规则；意见反馈；修改资料与密码 |
-| 管理员 | 数据工作台；学校信息；图书馆/阅览室/座位布局；维护座位；预约管理；自动预约配置；通知与规则；创建学生账号；信用分调整；反馈处理；账号设置 |
-
-## 技术栈
-
-| 层 | 技术 |
-| --- | --- |
-| 前端 | Vue 2.6、Vue Router 3、Vuex 3、Element UI 2、ECharts 5、Axios、Less |
-| 后端 | Spring Boot 2.7、MyBatis、Druid、BCrypt、JWT（HS512） |
-| 数据 | MySQL 8（`library_web`）、Redis（默认第 6 号逻辑库） |
-| 构建 | JDK 8 + Maven 3.9；Node 22 + Vue CLI 5 |
-| 部署 | Nginx 反向代理；后端可用 Docker 运行 |
-
-## 架构
-
-```mermaid
-flowchart LR
-  B[浏览器 Vue SPA] -->|/api| G[Nginx 或 Vue 开发代理]
-  G --> S[Spring Boot :8080]
-  S --> M[(MySQL library_web)]
-  S --> R[(Redis db 6)]
-  S --> F[上传目录 uploads]
-```
-
-前端使用 Hash 路由；开发环境由 Vue CLI 将 `/api` 代理到 `127.0.0.1:8080`，生产环境由 Nginx 去掉 `/api` 前缀后转发。
-
-## 项目结构
-
-```text
-Library/
-├─ Library-vue/        Vue 网页（学生端 + 管理员端）
-├─ Library-Server/     Spring Boot 后端、SQL 初始化脚本、Dockerfile
-├─ deploy/             Nginx 反向代理配置
-├─ docs/               交付流程、版本控制、模板、验收与发布记录
-├─ scripts/            初始化、启停与数据同步脚本
-├─ tests/              HTTP 流程验证与交付校验
-├─ .scratch/           需求与任务记录
-└─ .local/             本机配置与日志（不提交）
-```
-
-## 快速开始
-
-平台假设：Windows + PowerShell；`java`、`mvn`、`node`、`mysql` 在 PATH 中。已验证环境：JDK 8、Maven 3.9、Node 22.22、MySQL 8、Redis。
-
-1. 创建 `.local/env.ps1`（目录已被 Git 忽略，不要提交）：
+“启动项目”和“停止项目”默认操作本机演示环境。在 Windows 上准备 Java 8 JDK、Maven 3.9.16、Node.js 24.14.1、MySQL 8（客户端与服务端）、Redis（含同目录的 `redis-cli.exe`）和 Nginx。从项目根目录执行，首次检出先运行一次 `npm.cmd --prefix web ci` 安装前端依赖。
 
 ```powershell
-$env:DB_PASSWORD = '<MySQL root 密码>'
-$env:LIBRARY_ADMIN_PASSWORD = '<首次管理员密码>'
-$env:JWT_SECRET = '<随机长字符串，建议 openssl rand -base64 32>'
+node scripts/demo.cjs start
 ```
 
-默认连接 `jdbc:mysql://127.0.0.1:3306/library_web`、用户 `root`、Redis `127.0.0.1:6379` 第 6 号库。需要修改时按[配置](#配置)覆盖。
-
-2. 启动：
+看到 `Demo ready` 后，打开[学生端](http://127.0.0.1:28081/login)或[管理端](http://127.0.0.1:28081/login?role=admin)。学生账号为 `2024001001`，管理员账号为 `campus_admin`。首次启动生成的密码保存在本机，可用以下命令查看。
 
 ```powershell
-cd <项目目录>
-powershell -ExecutionPolicy Bypass -File .\scripts\start.ps1
+Get-Content -Raw -Encoding UTF8 .run/campus-demo/accounts.json
 ```
 
-首次启动会创建数据库、执行建表与示例数据、构建后端、安装前端依赖。完成后访问 <http://127.0.0.1:8070/#/login>。
-
-3. 管理员账号 `admin`，首次密码取 `LIBRARY_ADMIN_PASSWORD`；该值只在账号不存在时使用，重启不会覆盖已改密码。学生可在登录页注册，或由管理员创建。
-
-停止与重建：
+首次启动只装载 12 间教室、416 个座位和两个演示账号，预约、整室审批和报修记录从空列表开始。重复启动会复用已运行的实例。体验结束后执行：
 
 ```powershell
-.\scripts\stop.ps1
-.\scripts\start.ps1 -Build
+node scripts/demo.cjs stop
 ```
 
-日志：`.local/server.log`、`server-error.log`、`web.log`、`web-error.log`。
+停止会关闭演示前后端、MySQL 和 Redis，保留账号及使用记录。停止后再次启动会从当前工作区构建前后端。演示数据库和日志位于 `.run/engineering-delivery/environments/demo/`。工具装在其他位置时，可将可执行文件加入 `PATH`，或设置 `DELIVERY_JAVA_EXE`、`DELIVERY_MYSQL_EXE`、`DELIVERY_MYSQLD_EXE`、`DELIVERY_REDIS_EXE`、`DELIVERY_NGINX_EXE`。
 
-### 手动启动
+#### 智能助手（可选）
+
+登录后的学生端和管理端共用壳右下角提供悬浮抽屉“校园助手”，由大模型理解自然语言、再由前端确定性引擎生成确认卡片；所有写操作必须在卡片上确认，并继续调用原有公开接口。模型配置只放在服务端进程环境：`DEEPSEEK_API_KEY`（启用助手时必填，未配置时助手提示“尚未配置模型服务”，其余功能不受影响），可选 `DEEPSEEK_BASE_URL`、`DEEPSEEK_MODEL`（默认 `deepseek-flash`）、`DEEPSEEK_CONNECT_TIMEOUT_MS`、`DEEPSEEK_READ_TIMEOUT_MS`。`scripts/demo.cjs` 与隔离联调脚本只把这些非空变量转发给 workflow 子进程；密钥不进入前端、构建产物、日志或版本库。行为与验证见[前端大模型助手](docs/development/业务代理/前端大模型助手.md)。
+
+### 联调和单模块开发
+
+需要联调时，按[隔离联调说明](deploy/local-integration/README.md#启动与自动验收)单独启动 `18081` 环境。联调实例使用 `.run/maintenance-network/`，其中的 `-Verify` 会创建测试教室和工单；用 `node scripts/maintenance-test-env.cjs down` 停止联调。调试单个模块见[开发启动](#3-开发启动)。
+
+## 1. 工程范围
+
+新接手先从 [AGENTS.md](AGENTS.md) 了解协作与验收，按 [CLAUDE.md](CLAUDE.md) 查项目规范，再从下表选本次任务的入口。
+
+| 位置 | 负责什么，什么时候读 | 先打开 |
+|---|---|---|
+| `docs/` | 查已确认的需求、架构取舍、实施与复验、工程规范或课程交付。 | [按任务阅读](docs/README.md#按任务阅读) |
+| `web/` | Vue 学生端、管理端和签到屏。排查页面时从路由定位 `src/views/`，再查 `src/api/` 发出的请求，前端回归在 `tests/`。 | [页面路由](web/src/router/index.ts) · [API 入口](web/src/api/README.md) |
+| `server/` | M1 座位预约、签到、占用与资源状态，以及 D 的身份、资源、通知和管理审计。改业务时从接口进入 Java 服务和存储，再定位同模块集成测试。 | [应用入口](server/src/main/java/com/fudan/reservation/Application.java) · [M1 接口覆盖检查](scripts/check-api-coverage.py) |
+| `workflow/` | 独立 Spring Boot 服务。M2 管整室申请审批，M3 管维修工单，用自己的库记录流程，跨服务调用 M1 核实授权、写回占用或维修来源；另提供 Web 助手的自然语言解释接口（只解析意图，不写业务）。 | [服务说明](workflow/README.md) · [工作流数据库结构](workflow/src/main/resources/schema.sql) |
+| `plugins/` | 会话业务代理通过公开 API 操作 M1、M2、M3。修改中文对话或 DSH 接入时从插件说明进入。 | [campus-agent 运行与测试](plugins/campus-agent/README.md) |
+| `prototype/` | 早期交互原型及演示资料。对照原始页面时读这里，现行页面实现见 `web/`。 | [原型说明](prototype/README.md) |
+| `deploy/` | 查服务怎么接在一起。`nginx/` 放反向代理配置，`redis/` 放持久化配置示例，`local-integration/` 描述隔离联调，`ci/` 放平台工具版本、Maven 配置及候选文件选择规则。 | [本机部署](deploy/README.md) · [隔离联调](deploy/local-integration/README.md) · [CI 工具版本](deploy/ci/platform-tools.lock.json) |
+| `scripts/` | 启动、迁移和验证的执行入口。`sql/` 放 M1 建表、种子和迁移 SQL，`ci/` 执行自动构建和门禁，`delivery/` 管理两库准备、版本发布与回退。 | [M1 库结构](scripts/sql/schema.sql) · [CI 构建](scripts/ci/build.cjs) · [发布与回退](docs/development/工程交付/02.独立环境发布与回退.md) |
+| `.gitea/` | 查哪些 Git 事件触发 CI、哪些作业依赖构建和测试结果。 | [Gitea 流水线定义](.gitea/workflows/delivery-ci.yaml) |
+| `.delivery/` | 记录候选输入模式。当前候选从选定的 Git 提交生成逐项输入清单，历史组装保留原基线记录。 | [当前提交的构建与核验](docs/development/工程交付/14.本机Git平台与交付流水线.md#按提交构建当前候选) · [输入模式](.delivery/candidate-inputs.json) · [历史基线](.delivery/business-baseline.json) |
+
+**本机目录**中，`.tools/` 和 `.run/` 由 [.gitignore](.gitignore) 排除，新检出时可以没有这两个目录。
+
+- `.tools/` 放本机工具与依赖缓存，例如 Maven 的 `m2/`、`npm-cache/`、Nginx 发行包和 `delivery-platform/` 下的 Gitea 工具。本机还留有早期生成模型或种子的辅助脚本。复现时按下节构建说明、[CI 工具安装脚本](scripts/ci/install-platform.ps1)或 [Nginx 部署说明](deploy/README.md)准备对应工具。
+- `.run/` 保存本机隔离环境的实例状态、日志、制品和验收报告，`deploy/runtime/` 保存开发 Nginx 的运行文件。排查某次运行时先从[实施与验证索引](docs/development/README.md)找到对应测试或脚本，再读该次报告。
+- `.git/` 保存当前检出的 Git 元数据。查工作区差异、提交及某文件的演进，用 `git status`、`git log` 和 `git show`。
+
+登录从 `/login` 开始。学生、管理员、指定教室展示使用同一前端；维修和整室审批请求经 Nginx 转到 workflow，身份、最终资源状态和座位可用性由 M1 核实。
+
+| 手上的问题 | 从实现走到验证 |
+|---|---|
+| 整室终审遇到已有个人预约 | [工作流审批](workflow/src/main/java/com/fudan/workflow/classroom/ClassroomService.java) → [M1 最终占用判定](server/src/main/java/com/fudan/reservation/service/resource/ClassroomBookingService.java) → [冲突集成用例](server/src/test/java/com/fudan/reservation/ClassroomBookingIntegrationTest.java) |
+| 管理端报修操作或状态显示有误 | [维修记录页面](web/src/views/RepairRecordsView.vue) → [工单服务](workflow/src/main/java/com/fudan/workflow/RepairService.java) → [前端动作规则用例](web/tests/repair.test.mjs)和[工单用例](workflow/src/test/java/com/fudan/workflow/RepairServiceTest.java) |
+| 隔离测试部署已启动，需核实跨模块行为 | [环境及端口说明](docs/development/工程交付/02.独立环境发布与回退.md) → [发布执行器](scripts/delivery/manager.cjs) → [跨模块 HTTP 验证](scripts/delivery/verify-module-network.cjs) |
+
+## 2. 环境与安装
+
+Java 8、Maven 3.9.16、Node 24.14.1，依赖精确版本见server/pom.xml、web/package.json及package-lock.json。
+
+在项目根目录执行：
 
 ```powershell
-. .\.local\env.ps1
-.\scripts\init-local.ps1
-cd .\Library-Server; mvn clean package; java -jar .\target\Library-Server-1.0.jar
-# 另一个终端
-cd .\Library-vue; npm ci --cache ..\.local\npm-cache; npm run serve -- --host 127.0.0.1
+mvn.cmd -f server/pom.xml verify
+Set-Location web
+npm.cmd ci
+npm.cmd run build
+npm.cmd test
+Set-Location ..
 ```
 
-## 配置
+若本机npm全局设为离线或配置了不可达代理，需要在自己的可联网环境完成npm ci；不要为本项目覆盖全局配置。本次验证使用项目内.tools缓存，工具和缓存不进入Git。
 
-| 变量 | 默认值 | 说明 |
-| --- | --- | --- |
-| `DB_URL` | `jdbc:mysql://127.0.0.1:3306/library_web?...` | MySQL 连接串 |
-| `DB_USER` | `root` | 数据库用户 |
-| `DB_PASSWORD` | 空 | 数据库密码，必填 |
-| `SERVER_PORT` | `8080` | 后端端口 |
-| `REDIS_HOST` / `REDIS_PORT` | `127.0.0.1` / `6379` | Redis 地址 |
-| `REDIS_DATABASE` | `6` | Redis 逻辑库 |
-| `REDIS_PASSWORD` | 空 | Redis 密码，默认无 |
-| `JWT_SECRET` | 随机生成 | 登录令牌签名密钥；生产必须固定 |
-| `LIBRARY_ADMIN_PASSWORD` | 空 | 首次创建 `admin` 的密码，也被接口验证脚本使用 |
-| `UPLOAD_DIR` | `./uploads` | 上传文件目录 |
+## 3. 开发启动
 
-改过管理员密码后，`tests/smoke.mjs` 会登录失败：同步更新 `.local/env.ps1` 中的 `LIBRARY_ADMIN_PASSWORD` 即可。
+分别在两个终端的项目根目录执行：
 
-## 验证
-
-| 范围 | 命令 | 说明 |
-| --- | --- | --- |
-| 接口流程 | `node .\tests\smoke.mjs` | 需服务已启动并加载 env；使用隔离账号，结束自动清理 |
-| 前端构建 | `cd Library-vue; npm run build` | 产物 `dist/` |
-| 后端构建 | `cd Library-Server; mvn clean package` | 产物 `target/Library-Server-1.0.jar` |
-| 交付校验 | `node scripts/delivery.mjs check` | 文档链接、任务字段、验收证据与版本 |
-
-## 接口概览
-
-| 模块 | 代表路径 | 说明 |
-| --- | --- | --- |
-| 认证 | `/auth/login`、`/auth/register`、`/auth/me`、`/auth/password` | 登录、注册、当前账号、改密、退出 |
-| 学生 | `/student/seats`、`/student/reservations`、`/student/attendance` | 选座、预约、签到/暂离/返回/结束 |
-| 预约 | `/receive`、`/receive/fast` | 预约记录、固定座位自动预约 |
-| 管理 | `/admin/dashboard`、`/admin/users`、`/admin/credit` | 工作台、账号、信用分 |
-| 馆舍 | `/school`、`/library`、`/room`、`/seat`、`/table` | 学校、图书馆、阅览室与座位布局 |
-| 内容 | `/notification`、`/rule`、`/feedback` | 通知、预约规则、意见反馈 |
-| 文件 | `/upload`、`/download/{fileName}` | 素材上传与下载 |
-
-所有业务接口通过 `token` 请求头传递登录令牌；学生接口限定本人与本校数据。
-
-## 部署
-
-前端执行 `npm run build` 生成 `dist/`；Nginx 配置见 [`deploy/nginx.conf`](deploy/nginx.conf)，将 `/api/` 反向代理到后端并去掉前缀。源码使用 Hash 路由，刷新子页面不需要后端回退。
-
-后端镜像见 [`Library-Server/Dockerfile`](Library-Server/Dockerfile)，构建前需先产出 `target/Library-Server-1.0.jar`：
-
-```bash
-docker build -t library-server:1.0 Library-Server
-docker run -d -p 8080:8080 --name library library-server:1.0
+```powershell
+./scripts/start-server.ps1
 ```
 
-部署前请确认 `DB_URL`、`REDIS_*`、`JWT_SECRET` 已注入运行环境，且 `UPLOAD_DIR` 指向持久化目录。
+```powershell
+./scripts/start-web.ps1
+```
 
-## 数据说明
+打开 http://127.0.0.1:5173 。工作流路由 /api/v1/workflow/ 转至本地 workflow 服务，其余 /api/v1 和 /actuator/health 由 Vite 代理到 M1。完整两服务运行与复验见[隔离联调](deploy/local-integration/README.md)。
 
-- `scripts/init-local.ps1` 创建数据库并执行 `init-web.sql`、`seed-web.sql`；不删库、不覆盖已有数据，可重复执行。
-- 初始化包含复旦大学资料与五个馆条目：文科馆、江湾馆、理科馆、医科馆、张江服务点。其中文科馆、江湾馆配置 4 个示例阅览室、96 个座位；其余馆由管理员按需配置。
-- 自动预约每天 19:00（中国标准时间）尝试预约次日所有开放时段；冲突与闭馆时段跳过，以「我的预约」实际记录为准。
-- 已有安装同步主题或馆条目：先加载 env，再运行 `node scripts/apply-fudan-branding.mjs` 或 `node scripts/apply-library-catalog.mjs`，不会清除已有学生与预约。
+默认foundation配置允许在未初始化业务数据库时启动，仅用于基础工程验证；真实登录仍需要数据库和Redis。其GET /actuator/health只表示进程存活，采用Actuator原生`{"status":"UP"}`响应。实际登录联调应按下一节使用local配置，检查MySQL / Redis整体健康状态。探针不计入业务 API，不返回内部组件细节。
 
-## 文档与开发约定
+## 4. 本地存储配置
 
-运行与部署以本 README 为准；流程、版本控制与验收记录在 [`docs/`](docs/README.md)。
+正式接入存储前，通过进程环境设置DB_HOST / DB_PORT / DB_NAME / DB_USERNAME / DB_PASSWORD和REDIS_HOST / REDIS_PORT / REDIS_DATABASE / REDIS_PASSWORD。默认库名fudan_reservation，连接UTC时区；实际口令不进入仓库。
 
-- [`docs/workflow.md`](docs/workflow.md)：需求 → 任务 → 自测 → 固定版本 → 独立验收 → 完成门禁
-- [`docs/version-control.md`](docs/version-control.md)：产物范围、提交规范、分支合并、发布标签
-- [`AGENTS.md`](AGENTS.md)：协作红线与上手顺序
-- [`.scratch/README.md`](.scratch/README.md)：当前需求与任务
+```powershell
+$env:DB_PASSWORD = '替换为本机数据库口令'
+./scripts/start-server.ps1 -Profile local
+```
 
-## 已知限制
+也可将server/src/main/resources/application-local.yml.example复制为同目录application-local.yml，按文件说明配置，实际文件已忽略。启用local配置后，健康探针包含数据库及Redis连接的整体状态；缺失数据库、口令错误或服务不可达时应为DOWN，而不是伪装就绪。
 
-- 本项目是课程/毕业设计的网页端重构版，未做生产级压测与多租户隔离；不要直接用于真实场馆的正式预约。
-- 无短信、邮件或微信通知；自动预约只在服务运行时执行。
-- 示例数据与馆舍图片仅用于演示；替换为真实数据前请核对学校、馆条目与座位布局。
-- 未配置 CI/CD；提交前请在本地执行「验证」中的命令。
+首次准备全新专用数据库时，先核对目标库名和实际数据目录。下例只预览；连接身份、MySQL 可执行文件以及 `DELIVERY_EXPECTED_DATADIR` 由操作者为该环境提供。
 
-如果这个项目对你有帮助，欢迎 Star 或提交 Issue。
+```powershell
+./scripts/initialize-database.ps1 -DatabaseName delivery_m1_test
+```
+
+显式 `-Apply` 才写入。M1 与 workflow 分库，正式种子不创建账号，首个系统管理员由专用 bootstrap 步骤以私有凭据建立；已授权的测试环境可另选 examples。原有数据走有版本与校验和的 upgrade。[数据库入口、历史模型和复验](docs/development/工程交付/数据初始化与版本演进.md)
+
+2026-11-04 的 15 表和管理员／学生样例为早期本机初始化记录。正式库的基础初始化只写入基础种子。28081 演示环境会在首次启动时单独装载 12 间教室和 416 个座位。
+
+## 5. 本机交付入口
+
+2026-11-05按用户要求另行装载了30名独立演示学生及168笔历史预约，供运营统计展示；原账号、资源及预约保留，当前座位不受占用。来源、口径和可选脚本见[统计演示数据](docs/development/M1座位/统计演示数据.md)。这批历史样例不加入首次初始化或应用启动流程。
+
+2026-11-06按官网「院系专业」栏目补齐院系选项，保留既有归属后共48项；数学楼宇名称去掉「模拟」后缀，内部ID与历史关联保留。已有库增量脚本、来源及验证见[院系字典同步](docs/development/公共层/院系字典同步.md)，不重新初始化数据库。
+
+前端构建后，按[部署说明](deploy/README.md)使用Nginx。访问 http://127.0.0.1:8081 ，后端Jar仍独立运行。源码不包含Nginx二进制；本次验证下载的官方发行仅保存在被忽略的.tools目录。
+
+## 6. 基础层使用约定
+
+- 业务返回使用ApiResponse，分页使用PageResult，接口ID在VO中定义为String；没有将所有Long全局转换为字符串，统计计数仍为数值。
+- PageQuery用于格式校验，必须由调用接口使用@Valid；业务输入使用DTO且未知写入字段拒绝，Entity不直接作为HTTP输入输出。
+- Service采用接口及业务模块内impl实现，Mapper使用对应业务包和@Mapper。当前package-info.java声明模块边界，不提供空业务增删改查实现。
+- 后端认证已接入Sa-Token及每Token独立版本绑定，每次受保护请求核对MySQL凭据版本、学生资格及身份范围。无效登录返回401，角色错误返回403，资格停用按11002处理。
+- 前端会话只存Pinia内存，刷新即清除；路由守卫只做导航，服务端继续负责真实权限。请求层没有自动重试；预约重试必须由业务调用方复用原Idempotency-Key。
+- 明确校验错误不清理当前登录；会话失效或资格停用才清理。提交结果不明保留错误数据供业务处理，不以超时推断事务回滚。
+- local配置启动时补齐并每5秒扫描预约节点，业务视图每15秒、教室展示每30秒及整点边界查询；foundation不运行业务调度。所有GET只读，最终业务判断仍由后端完成。
+
+## 7. 验证命令及边界
+
+```powershell
+mvn.cmd -f server/pom.xml verify
+npm.cmd --prefix web run build
+npm.cmd --prefix web test
+```
+
+后端基础集成测试覆盖统一错误、分页范围、未知字段、认证边界、结果不明及时间 / ID传输；前端基础测试覆盖响应识别、会话清理条件及结果不明标记。它们不替代预约并发、数据库事务、Redis故障、密码重置和1000条导入等后续业务验收。
+
+2026-11-04已完成：Java8下Maven verify（7项通过）、前端类型检查及生产构建、前端基础测试（3项通过）、Nginx配置检查与8081入口验证。已验证代理可连接后端进程；深层路由可直接访问，未知API返回JSON错误。原临时工程检查页已按用户纠正改为统一登录入口，不保留三个并列入口；健康检查使用/actuator/health，不放在产品登录流程中。Element Plus采用按需引入，当前生产构建无大文件警告。
+
+上述为基础阶段记录；第一阶段进一步验证密码、会话、验证码、真实存储及故障边界，运行方式见[实施说明](docs/development/公共层/01.登录与账号安全.md)。集成测试须显式设置RUN_AUTH_INTEGRATION=true与DB_PASSWORD，使用自动清理的独立测试账号，不改动初始化管理员或学生。
+
+院系空间现已统一绑定校区 / 楼宇 / 楼层，求索实验室归属邯郸，致远自习室归属江湾（模拟位置）；筛选仍仅包含公共及本院系空间。既有库已完成保留ID的增量迁移，详情见[院系空间位置对齐](docs/development/公共层/院系空间位置对齐.md)。

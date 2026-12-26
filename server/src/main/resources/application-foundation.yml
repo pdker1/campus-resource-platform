@@ -1,0 +1,7 @@
+# 基础工程可独立启动；健康探针只表示进程存活，不表示业务或存储就绪。
+management:
+  health:
+    db:
+      enabled: false
+    redis:
+      enabled: false

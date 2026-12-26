@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "deliveryTools": [
+    ".gitea/workflows/delivery-ci.yaml",
+    "scripts/ci",
+    "scripts/delivery",
+    "deploy/ci",
+    "scripts/verify-database-delivery.cjs",
+    "scripts/verify-database-control-guards.cjs",
+    "scripts/verify-database-history-recovery.cjs",
+    "scripts/verify-delivery-bootstrap.cjs",
+    "scripts/verify-agent-m1-lifecycle.cjs"
+  ],
+  "modernData": [
+    "scripts/sql",
+    "scripts/initialize-database.ps1",
+    "scripts/migrate-management-access.ps1"
+  ],
+  "finalBusinessCorrections": [
+    "server/src/main/java/com/fudan/reservation/service/reservation/impl/ReservationDueServiceImpl.java"
+  ],
+  "finalRegression": [
+    "server/src/test/java/com/fudan/reservation/AgentLifecycleIntegrationTest.java",
+    "server/src/test/java/com/fudan/reservation/AgentExistingRulesIntegrationTest.java",
+    "server/src/test/java/com/fudan/reservation/IsolatedIntegrationTestConfiguration.java"
+  ],
+  "finalDocumentationAndAgent": [
+    "docs",
+    "README.md",
+    "deploy/README.md",
+    "deploy/local-integration/README.md",
+    "workflow/README.md",
+    "web/src/api/README.md",
+    "web/src/utils/README.md",
+    "web/src/views/admin/README.md",
+    "web/src/views/display/README.md",
+    "web/src/views/student/README.md",
+    "scripts/check-api-coverage.py",
+    "scripts/check-doc-links.py",
+    "plugins/campus-agent"
+  ],
+  "neverCopyWorkspace": ["prototype/", ".run/", ".tools/", ".git/", "__pycache__/", "*.pyc", "node_modules/", "target/", "dist/", ".env*"]
+}

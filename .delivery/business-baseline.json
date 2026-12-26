@@ -1,0 +1,4 @@
+{
+  "commit": "524ce61d9575b4d1ed932db1dbefde6faf3223b4",
+  "scope": "Previously accepted business/schema compatibility baseline. For committed-tree candidates, the build compares this commit with the selected sourceCommit and records production path changes in the artifact manifest."
+}

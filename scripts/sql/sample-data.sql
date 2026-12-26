@@ -1,0 +1,14 @@
+-- Explicit optional examples. Existing accounts/profiles/passwords and all grants stay untouched.;
+SET NAMES utf8mb4;
+SET time_zone='+00:00';
+START TRANSACTION;
+INSERT INTO login_account(account_type,login_name,email,password_hash,must_change_password) SELECT 'ADMIN','admin','admin@example.edu','pbkdf2-sha256$600000$gKL/BH1cMM02VNZ81kYPlg==$Bnkt8tQIaKxhkzoLr+N06JgckLhuGEya5No+JEDJu4Y=',0 WHERE NOT EXISTS (SELECT 1 FROM login_account WHERE account_type='ADMIN' AND login_name='admin');
+INSERT INTO login_account(account_type,login_name,email,password_hash,must_change_password) SELECT 'STUDENT','2024001001','linzhixia@example.edu','pbkdf2-sha256$600000$cQsIaw+K1m4M7SZnyecYUg==$/BSuCO3rlrh7E9GZDIXwanDArsiAgkDvG1L+zxZpKO4=',1 WHERE NOT EXISTS (SELECT 1 FROM login_account WHERE account_type='STUDENT' AND login_name='2024001001');
+SET @sample_account_created=ROW_COUNT();
+SET @sample_account_id=LAST_INSERT_ID();
+INSERT INTO student_profile(account_id,name,department_id) SELECT @sample_account_id,'林知夏',(SELECT id FROM department WHERE name='计算机科学技术学院') WHERE @sample_account_created=1;
+INSERT INTO login_account(account_type,login_name,email,password_hash,must_change_password) SELECT 'STUDENT','2024001002','chenyizhou@example.edu','pbkdf2-sha256$600000$Bd3zvxIwnw65RS2puskayw==$49mMAJQZVQQqjt1/PJNRjZvt0O+idIbDEvjfiZLeHRM=',1 WHERE NOT EXISTS (SELECT 1 FROM login_account WHERE account_type='STUDENT' AND login_name='2024001002');
+SET @sample_account_created=ROW_COUNT();
+SET @sample_account_id=LAST_INSERT_ID();
+INSERT INTO student_profile(account_id,name,department_id) SELECT @sample_account_id,'陈一舟',(SELECT id FROM department WHERE name='数学科学学院') WHERE @sample_account_created=1;
+COMMIT;

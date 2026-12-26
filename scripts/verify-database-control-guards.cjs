@@ -1,0 +1,25 @@
+// Opt-in isolated regression for the data controller's own tables; no existing database is reused.
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{spawnSync}=require('node:child_process');
+const m=require('./delivery/database-model.cjs'),d=require('./delivery/manage-database.cjs');
+async function main(){
+  if(process.env.RUN_DATABASE_DELIVERY_TESTS!=='true'||process.env.DB_HOST!=='127.0.0.1'||['3306','13306'].includes(process.env.DB_PORT)||!process.env.DELIVERY_EXPECTED_DATADIR||/maintenance-network/i.test(process.env.DELIVERY_EXPECTED_DATADIR))throw Error('Explicit separate owned test instance required.');
+  const root=path.resolve(__dirname,'..'),sql=m.client({mysql:process.env.MYSQL_EXE||'mysql',host:process.env.DB_HOST,port:process.env.DB_PORT,user:process.env.DB_USERNAME,password:process.env.DB_PASSWORD});
+  const normalize=value=>value.replaceAll('\\','/').replace(/\/+$/,'').toLowerCase();assert.equal(normalize(sql('SELECT @@datadir')),normalize(process.env.DELIVERY_EXPECTED_DATADIR));
+  const database='delivery_data_control_guard_'+Date.now()+'_it',checks=[];
+  const run=(action,success=true)=>{const result=spawnSync(process.execPath,[path.join(root,'scripts/delivery/manage-database.cjs'),'--module','m1','--database',database,'--action',action,'--source-root',root,'--apply'],{cwd:root,env:{...process.env,DB_NAME:database},encoding:'utf8',windowsHide:true,maxBuffer:2*1024*1024});assert.equal(result.status===0,success,success?'Correct owned metadata was rejected':'Malformed owned metadata was accepted');if(!success)assert.match(result.stderr,/Incompatible control table/);};
+  run('initialize');sql(d.bootstrapDDL+d.legacyDDL,database);
+  sql("INSERT INTO delivery_bootstrap(account_id,login_name) VALUES(987654,'synthetic_owner');INSERT INTO delivery_legacy_admin(account_id,migrated_at) VALUES(987654,'2030-01-01');",database);
+  const before=sql('SELECT JSON_ARRAY(id,account_id,login_name,created_at) FROM delivery_bootstrap;SELECT JSON_ARRAY(id,account_id,migrated_at) FROM delivery_legacy_admin;',database);run('seed');assert.equal(sql('SELECT JSON_ARRAY(id,account_id,login_name,created_at) FROM delivery_bootstrap;SELECT JSON_ARRAY(id,account_id,migrated_at) FROM delivery_legacy_admin;',database),before);checks.push('Correct prior control structures and ownership rows are retained');
+  const variants=[
+    ['delivery_schema_history','ALTER TABLE delivery_schema_history MODIFY id BIGINT NOT NULL','ALTER TABLE delivery_schema_history MODIFY id BIGINT NOT NULL AUTO_INCREMENT','missing auto-increment primary-key property'],
+    ['delivery_schema_history','ALTER TABLE delivery_schema_history DROP INDEX uk_delivery_schema_version','ALTER TABLE delivery_schema_history ADD UNIQUE KEY uk_delivery_schema_version(version_key)','missing migration unique key'],
+    ['delivery_schema_history','ALTER TABLE delivery_schema_history DROP CHECK ck_delivery_schema_state',"ALTER TABLE delivery_schema_history ADD CONSTRAINT ck_delivery_schema_state CHECK(state IN ('RUNNING','APPLIED'))",'missing state CHECK'],
+    ['delivery_bootstrap','ALTER TABLE delivery_bootstrap MODIFY account_id VARCHAR(40) NOT NULL','ALTER TABLE delivery_bootstrap MODIFY account_id BIGINT NOT NULL','incompatible account-id type'],
+    ['delivery_bootstrap','ALTER TABLE delivery_bootstrap DROP INDEX uk_delivery_bootstrap_login','ALTER TABLE delivery_bootstrap ADD UNIQUE KEY uk_delivery_bootstrap_login(login_name)','missing login unique key'],
+    ['delivery_legacy_admin','ALTER TABLE delivery_legacy_admin DROP INDEX uk_delivery_legacy_admin','ALTER TABLE delivery_legacy_admin ADD UNIQUE KEY uk_delivery_legacy_admin(account_id)','missing frozen-account unique key'],
+    ['delivery_legacy_admin','ALTER TABLE delivery_legacy_admin ENGINE=MyISAM','ALTER TABLE delivery_legacy_admin ENGINE=InnoDB','incompatible table engine'],
+  ];
+  for(const [table,alter,restore,label]of variants){const grants=sql('SELECT COUNT(*) FROM management_account_role',database),metadataBefore=m.metadata(sql,database);sql(alter,database);const damaged=m.metadata(sql,database,{includeOwned:true})[table];run('seed',false);assert.ok(m.equal(m.metadata(sql,database,{includeOwned:true})[table],damaged));assert.ok(m.equal(m.metadata(sql,database),metadataBefore));assert.equal(sql('SELECT COUNT(*) FROM management_account_role',database),grants);sql(restore,database);run('status');checks.push('Correct comment with '+label+' is refused before any business/schema change');}
+  const directory=path.join(root,'.run/data-evolution');fs.mkdirSync(directory,{recursive:true});fs.writeFileSync(path.join(directory,'control-guard-verification.json'),JSON.stringify({passed:true,checkedAt:new Date().toISOString(),database,port:Number(process.env.DB_PORT),checks},null,2)+'\n');console.log(JSON.stringify({passed:true,checks:checks.length,report:'.run/data-evolution/control-guard-verification.json'}));
+}
+if(require.main===module)main().catch(()=>{console.error('Control-table regression failed; inspect only its dedicated test target. No SQL, rows or credentials are printed.');process.exitCode=1});module.exports={main};

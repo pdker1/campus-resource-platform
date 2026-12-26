@@ -1,0 +1,103 @@
+server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: ${SERVER_PORT:8080}
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-binding-errors: never
+
+spring:
+  application:
+    name: reservation-server
+  profiles:
+    default: foundation
+  datasource:
+    url: jdbc:mysql://${DB_HOST:127.0.0.1}:${DB_PORT:3306}/${DB_NAME:fudan_reservation}?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&characterEncoding=UTF-8
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 3000
+      initialization-fail-timeout: -1
+  sql:
+    init:
+      mode: never
+  redis:
+    host: ${REDIS_HOST:127.0.0.1}
+    port: ${REDIS_PORT:6379}
+    database: ${REDIS_DATABASE:0}
+    password: ${REDIS_PASSWORD:}
+    timeout: 3000ms
+    connect-timeout: 3000ms
+  jackson:
+    time-zone: UTC
+    deserialization:
+      fail-on-unknown-properties: true
+    serialization:
+      write-dates-as-timestamps: false
+  servlet:
+    multipart:
+      max-file-size: 1MB
+      max-request-size: 2MB
+  mvc:
+    throw-exception-if-no-handler-found: true
+  web:
+    resources:
+      add-mappings: false
+
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false
+    db-config:
+      id-type: auto
+
+sa-token:
+  token-name: Authorization
+  token-prefix: Bearer
+  timeout: 28800
+  active-timeout: -1
+  auto-renew: false
+  is-concurrent: true
+  is-share: false
+  is-read-cookie: false
+  is-read-body: false
+  is-read-header: true
+  is-print: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+reservation:
+  workflow-service-token: ${M1_WORKFLOW_SERVICE_TOKEN:}
+  redis-key-prefix: 'fudan:reservation:'
+  due-scan-delay: PT5S
+  business-poll-interval: 15s
+  display-poll-interval: 30s
+
+logging:
+  file:
+    name: ${LOG_PATH:logs}/reservation-server.log
+
+booking-email:
+  enabled: ${BOOKING_EMAIL_ENABLED:false}
+  dispatch-enabled: ${BOOKING_EMAIL_DISPATCH_ENABLED:true}
+  host: ${BOOKING_EMAIL_HOST:127.0.0.1}
+  port: ${BOOKING_EMAIL_PORT:12525}
+  from: ${BOOKING_EMAIL_FROM:reservation@example.invalid}
+  username: ${BOOKING_EMAIL_USERNAME:}
+  password: ${BOOKING_EMAIL_PASSWORD:}
+  start-tls-required: ${BOOKING_EMAIL_START_TLS_REQUIRED:true}
+  max-attempts: 5
+  batch-size: 10
+  scan-delay-ms: 5000
+  retry-delay-seconds: 15

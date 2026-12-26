@@ -1,0 +1,4139 @@
+{
+  "format": 1,
+  "description": "Reviewed committed MySQL 8 schema shapes; no business rows, credentials or generated runtime data.",
+  "profiles": {
+    "m1": {
+      "d7ceb5ff4b3fffd1e4949b7669545ff204657f16e13ca71b4d55ffc55058258e": {
+        "commits": [
+          "a26f98f"
+        ],
+        "tableRefs": {
+          "building": "44ec7fbeccfb8f8f14715581c13b6d4fa6c2bc2a7040ec4ebf334ff49326a5d6",
+          "building_floor": "a8c12a11f959889dcf280ca59918e172aadb8bc909f1d745f99e9367dfa37b61",
+          "campus": "2c13a27e421d6b48df099c0958888839a964dac02f006f8d0cc0e7520fe587a7",
+          "department": "1309362b96b4b7e716a20f916588a557734281a39fadf88458c7f8ae1a52636e",
+          "login_account": "f441f99e5fd29bb7345f3f92c9740d2614f80e5fd8277c1a939baccb5f18c810",
+          "mock_email": "9269cfe8453ff98d7a5bf3ab8039128ae60e12ab62dc2bd040e1dd8c0432018d",
+          "operation_log": "d2ffca6beb8d33f67df12202bfb3e67166d6aade12bb5794d02e17321f17a081",
+          "reservation": "2015c141c9dce36c63f67d10c07bc9d5489a331a04675b7d4302ff8966f33bce",
+          "reservation_slot": "d531c07f13221fd0607894bcded57d2081e7505d8d5d7cb036ec6322ace10dba",
+          "reservation_suspension": "9b874557c70ec5d5a5728619bc043aa786db7535f68ba56dacc255dbcf15f99b",
+          "seat": "04122fe7defed2d93aca1a529a0eb347d9b977528e3b541a6241b0185c7b80c9",
+          "student_profile": "bf0e3727ae9302635d7578d3c5a98c3e8a0487267e4452892ef3180a378fd2dd",
+          "study_room": "28a30e7d11b869e51d196169a0bd2d6e3358b562ebfd9d8d5c51a234aa5e9dae",
+          "suspension_basis": "0260ad6eeb3a89620949a18ca35a2c12081fd1280dadf18fddc5da4cb1e9690c",
+          "violation_record": "0ca5608004f90e15b8f6b3544a1b53bcc8d2097aad2f91481d4f33baa2c5fe09"
+        }
+      },
+      "e558fe69fa4a54e0d70b63e7436123eff2b907667ff63ca3405ecb64cb1d3252": {
+        "commits": [
+          "cefaffb"
+        ],
+        "tableRefs": {
+          "building": "44ec7fbeccfb8f8f14715581c13b6d4fa6c2bc2a7040ec4ebf334ff49326a5d6",
+          "building_floor": "a8c12a11f959889dcf280ca59918e172aadb8bc909f1d745f99e9367dfa37b61",
+          "campus": "2c13a27e421d6b48df099c0958888839a964dac02f006f8d0cc0e7520fe587a7",
+          "department": "1309362b96b4b7e716a20f916588a557734281a39fadf88458c7f8ae1a52636e",
+          "login_account": "f441f99e5fd29bb7345f3f92c9740d2614f80e5fd8277c1a939baccb5f18c810",
+          "mock_email": "9269cfe8453ff98d7a5bf3ab8039128ae60e12ab62dc2bd040e1dd8c0432018d",
+          "operation_log": "d2ffca6beb8d33f67df12202bfb3e67166d6aade12bb5794d02e17321f17a081",
+          "reservation": "2015c141c9dce36c63f67d10c07bc9d5489a331a04675b7d4302ff8966f33bce",
+          "reservation_slot": "d531c07f13221fd0607894bcded57d2081e7505d8d5d7cb036ec6322ace10dba",
+          "reservation_suspension": "9b874557c70ec5d5a5728619bc043aa786db7535f68ba56dacc255dbcf15f99b",
+          "room_maintenance_source": "5b93920f5c1dee52c1a902d0e1358a0056c8c6b3a357ca36346c91a87a4d3577",
+          "seat": "04122fe7defed2d93aca1a529a0eb347d9b977528e3b541a6241b0185c7b80c9",
+          "student_profile": "bf0e3727ae9302635d7578d3c5a98c3e8a0487267e4452892ef3180a378fd2dd",
+          "study_room": "28a30e7d11b869e51d196169a0bd2d6e3358b562ebfd9d8d5c51a234aa5e9dae",
+          "suspension_basis": "0260ad6eeb3a89620949a18ca35a2c12081fd1280dadf18fddc5da4cb1e9690c",
+          "violation_record": "0ca5608004f90e15b8f6b3544a1b53bcc8d2097aad2f91481d4f33baa2c5fe09"
+        }
+      },
+      "34c11ad59eb97ad92f9ad485024363f4b8068fd0ffe648fb66a6011e3c43f2e0": {
+        "commits": [
+          "8bb19ac"
+        ],
+        "tableRefs": {
+          "booking_email_delivery": "d680f09ea36397c8968dd4d87f85dc96479907300d7659a70f5414c235938a37",
+          "building": "44ec7fbeccfb8f8f14715581c13b6d4fa6c2bc2a7040ec4ebf334ff49326a5d6",
+          "building_floor": "a8c12a11f959889dcf280ca59918e172aadb8bc909f1d745f99e9367dfa37b61",
+          "campus": "2c13a27e421d6b48df099c0958888839a964dac02f006f8d0cc0e7520fe587a7",
+          "department": "1309362b96b4b7e716a20f916588a557734281a39fadf88458c7f8ae1a52636e",
+          "login_account": "f441f99e5fd29bb7345f3f92c9740d2614f80e5fd8277c1a939baccb5f18c810",
+          "management_account_role": "ca6d80b0028fac9b6ad8975e7c4bc0dfb7f7131b7d8bd794e4ed11a6e38e528c",
+          "management_account_room": "7b9cd3bea88fa2bd7d8fc315f593918eb9a03e52ad61b0f8469b2577fff6ace7",
+          "management_role": "d37f8944a5f0e11db1983616cc386422d5abad10da5347dda10a23217e734892",
+          "management_role_permission": "f9464ceb9a7c2dd9f463fc380a60ec148f59162dca65d62806a227fde64f7f54",
+          "mock_email": "9269cfe8453ff98d7a5bf3ab8039128ae60e12ab62dc2bd040e1dd8c0432018d",
+          "operation_log": "e868bed8b7533f8d86214bf494d9365406de7e34cceef9babc41b7371e059d62",
+          "reservation": "2015c141c9dce36c63f67d10c07bc9d5489a331a04675b7d4302ff8966f33bce",
+          "reservation_policy": "75b79b8c7fdc569a6040c9b77c62e53e59d325718a154810947fbd02c806505e",
+          "reservation_slot": "d531c07f13221fd0607894bcded57d2081e7505d8d5d7cb036ec6322ace10dba",
+          "reservation_suspension": "9b874557c70ec5d5a5728619bc043aa786db7535f68ba56dacc255dbcf15f99b",
+          "room_maintenance_source": "5b93920f5c1dee52c1a902d0e1358a0056c8c6b3a357ca36346c91a87a4d3577",
+          "seat": "04122fe7defed2d93aca1a529a0eb347d9b977528e3b541a6241b0185c7b80c9",
+          "student_profile": "bf0e3727ae9302635d7578d3c5a98c3e8a0487267e4452892ef3180a378fd2dd",
+          "study_room": "28a30e7d11b869e51d196169a0bd2d6e3358b562ebfd9d8d5c51a234aa5e9dae",
+          "suspension_basis": "0260ad6eeb3a89620949a18ca35a2c12081fd1280dadf18fddc5da4cb1e9690c",
+          "violation_record": "0ca5608004f90e15b8f6b3544a1b53bcc8d2097aad2f91481d4f33baa2c5fe09"
+        }
+      },
+      "127aa9d5d5d5873999930837a11019483ac13254b4ea9b4c59c998d9e6d5a68b": {
+        "commits": [
+          "2fdaa07",
+          "524ce61"
+        ],
+        "tableRefs": {
+          "booking_email_delivery": "d680f09ea36397c8968dd4d87f85dc96479907300d7659a70f5414c235938a37",
+          "building": "44ec7fbeccfb8f8f14715581c13b6d4fa6c2bc2a7040ec4ebf334ff49326a5d6",
+          "building_floor": "a8c12a11f959889dcf280ca59918e172aadb8bc909f1d745f99e9367dfa37b61",
+          "campus": "2c13a27e421d6b48df099c0958888839a964dac02f006f8d0cc0e7520fe587a7",
+          "classroom_applicant": "bab9b494b075a98ed77cd7b2330ae4bdb0ad203599adedc6293e51d539a785e4",
+          "classroom_booking_source": "1d7a165d2ce43590a127c4c5727a314d1733a9ce3c86f3320fe604e965eff37c",
+          "department": "1309362b96b4b7e716a20f916588a557734281a39fadf88458c7f8ae1a52636e",
+          "login_account": "f441f99e5fd29bb7345f3f92c9740d2614f80e5fd8277c1a939baccb5f18c810",
+          "management_account_role": "ca6d80b0028fac9b6ad8975e7c4bc0dfb7f7131b7d8bd794e4ed11a6e38e528c",
+          "management_account_room": "7b9cd3bea88fa2bd7d8fc315f593918eb9a03e52ad61b0f8469b2577fff6ace7",
+          "management_role": "d37f8944a5f0e11db1983616cc386422d5abad10da5347dda10a23217e734892",
+          "management_role_permission": "f9464ceb9a7c2dd9f463fc380a60ec148f59162dca65d62806a227fde64f7f54",
+          "mock_email": "9269cfe8453ff98d7a5bf3ab8039128ae60e12ab62dc2bd040e1dd8c0432018d",
+          "operation_log": "12d91696b42d53636502a59e08bce60d56d4c46bb96f9092f2d91a650409000c",
+          "reservation": "2015c141c9dce36c63f67d10c07bc9d5489a331a04675b7d4302ff8966f33bce",
+          "reservation_policy": "75b79b8c7fdc569a6040c9b77c62e53e59d325718a154810947fbd02c806505e",
+          "reservation_slot": "d531c07f13221fd0607894bcded57d2081e7505d8d5d7cb036ec6322ace10dba",
+          "reservation_suspension": "9b874557c70ec5d5a5728619bc043aa786db7535f68ba56dacc255dbcf15f99b",
+          "room_maintenance_source": "5b93920f5c1dee52c1a902d0e1358a0056c8c6b3a357ca36346c91a87a4d3577",
+          "seat": "04122fe7defed2d93aca1a529a0eb347d9b977528e3b541a6241b0185c7b80c9",
+          "student_profile": "bf0e3727ae9302635d7578d3c5a98c3e8a0487267e4452892ef3180a378fd2dd",
+          "study_room": "c18f96917e42cf13e26b0e883853ac4a8e9d4fafcc2be4a36556abfaa0297c3d",
+          "suspension_basis": "0260ad6eeb3a89620949a18ca35a2c12081fd1280dadf18fddc5da4cb1e9690c",
+          "violation_record": "0ca5608004f90e15b8f6b3544a1b53bcc8d2097aad2f91481d4f33baa2c5fe09"
+        }
+      }
+    },
+    "workflow": {
+      "7d8eb4b55ab4dc9fcdd06595b69e089280c90c2313c14cc6a33a6da5976e0f8b": {
+        "commits": [
+          "cefaffb",
+          "8bb19ac"
+        ],
+        "tableRefs": {
+          "workflow_repair_order": "70bca53244e8746dbcd119b37f95fb1fe410ee6efff28b4e1cf703214f960128"
+        }
+      },
+      "71188243a09cd316b9563cebd2a7b6057d3c6964a30accdb2f93876e5aebb774": {
+        "commits": [
+          "2fdaa07"
+        ],
+        "tableRefs": {
+          "workflow_classroom_application": "e5da93d240c6fe5925f6b619d194258f66035674c5a91c8157fa93c2882349e0",
+          "workflow_classroom_event": "58f18dbd7001f52e4ff7825d5a492be83691f9b2e783528df6e968e6d4c382d7",
+          "workflow_repair_order": "70bca53244e8746dbcd119b37f95fb1fe410ee6efff28b4e1cf703214f960128"
+        }
+      },
+      "67f044512b84f77e2eae503290c5705735f4df64baecc4ce19280e9abb5c501d": {
+        "commits": [
+          "524ce61"
+        ],
+        "tableRefs": {
+          "workflow_classroom_application": "e5da93d240c6fe5925f6b619d194258f66035674c5a91c8157fa93c2882349e0",
+          "workflow_classroom_event": "58f18dbd7001f52e4ff7825d5a492be83691f9b2e783528df6e968e6d4c382d7",
+          "workflow_repair_event": "c8ccc0f3f95d6fd7f49bdc399a8dc60ad93c13ff5cee36dbbc84256a8a30c259",
+          "workflow_repair_order": "83794e8e5f48cd3cbb86ef11f4cac3f756d996c3b8c7c13a7c01152aa6059aa5"
+        }
+      }
+    }
+  },
+  "tables": {
+    "44ec7fbeccfb8f8f14715581c13b6d4fa6c2bc2a7040ec4ebf334ff49326a5d6": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "campus_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "created_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "name": {
+          "type": "varchar(100)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        },
+        "uk_building_campus_name": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "campus_id,name"
+        }
+      },
+      "checks": {
+        "ck_building_name": {
+          "clause": "(char_length(trim(`name`)) > 0)",
+          "enforced": "YES"
+        }
+      },
+      "foreignKeys": []
+    },
+    "a8c12a11f959889dcf280ca59918e172aadb8bc909f1d745f99e9367dfa37b61": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "building_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "created_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "floor_label": {
+          "type": "varchar(32)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        },
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        },
+        "uk_building_floor_building_label": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "building_id,floor_label"
+        }
+      },
+      "checks": {
+        "ck_building_floor_label": {
+          "clause": "(char_length(trim(`floor_label`)) > 0)",
+          "enforced": "YES"
+        }
+      },
+      "foreignKeys": []
+    },
+    "2c13a27e421d6b48df099c0958888839a964dac02f006f8d0cc0e7520fe587a7": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "created_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "name": {
+          "type": "varchar(100)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        },
+        "uk_campus_name": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "name"
+        }
+      },
+      "checks": {
+        "ck_campus_name": {
+          "clause": "(char_length(trim(`name`)) > 0)",
+          "enforced": "YES"
+        }
+      },
+      "foreignKeys": []
+    },
+    "1309362b96b4b7e716a20f916588a557734281a39fadf88458c7f8ae1a52636e": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "created_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "name": {
+          "type": "varchar(100)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        },
+        "uk_department_name": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "name"
+        }
+      },
+      "checks": {
+        "ck_department_name": {
+          "clause": "(char_length(trim(`name`)) > 0)",
+          "enforced": "YES"
+        }
+      },
+      "foreignKeys": []
+    },
+    "f441f99e5fd29bb7345f3f92c9740d2614f80e5fd8277c1a939baccb5f18c810": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "account_type": {
+          "type": "varchar(16)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        },
+        "created_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "credential_version": {
+          "type": "bigint",
+          "extra": "",
+          "default": "0",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "email": {
+          "type": "varchar(254)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "login_name": {
+          "type": "varchar(32)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        },
+        "must_change_password": {
+          "type": "tinyint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "password_hash": {
+          "type": "varchar(255)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "updated_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED on update CURRENT_TIMESTAMP(3)",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        },
+        "uk_login_account_type_login": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "account_type,login_name"
+        }
+      },
+      "checks": {
+        "ck_login_account_credential_version": {
+          "clause": "(`credential_version` >= 0)",
+          "enforced": "YES"
+        },
+        "ck_login_account_email": {
+          "clause": "(char_length(trim(`email`)) > 0)",
+          "enforced": "YES"
+        },
+        "ck_login_account_login_name": {
+          "clause": "(char_length(trim(`login_name`)) > 0)",
+          "enforced": "YES"
+        },
+        "ck_login_account_must_change": {
+          "clause": "((`must_change_password` in (0,1)) and ((`account_type` = _utf8mb4\\'STUDENT\\') or (`must_change_password` = 0)))",
+          "enforced": "YES"
+        },
+        "ck_login_account_password_hash": {
+          "clause": "(char_length(trim(`password_hash`)) > 0)",
+          "enforced": "YES"
+        },
+        "ck_login_account_type": {
+          "clause": "(`account_type` in (_utf8mb4\\'STUDENT\\',_utf8mb4\\'ADMIN\\'))",
+          "enforced": "YES"
+        }
+      },
+      "foreignKeys": []
+    },
+    "9269cfe8453ff98d7a5bf3ab8039128ae60e12ab62dc2bd040e1dd8c0432018d": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "body": {
+          "type": "text",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "created_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "event_key": {
+          "type": "binary(32)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "occurred_at": {
+          "type": "datetime(3)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "recipient_account_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "recipient_email": {
+          "type": "varchar(254)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "reservation_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "subject": {
+          "type": "varchar(200)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "template_code": {
+          "type": "varchar(40)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "idx_mock_email_recipient_time": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "recipient_account_id,occurred_at,id"
+        },
+        "idx_mock_email_time": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "occurred_at,id"
+        },
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        },
+        "uk_mock_email_event": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "event_key"
+        },
+        "uk_mock_email_reservation_template": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "reservation_id,template_code"
+        }
+      },
+      "checks": {
+        "ck_mock_email_recipient": {
+          "clause": "(char_length(trim(`recipient_email`)) > 0)",
+          "enforced": "YES"
+        },
+        "ck_mock_email_subject": {
+          "clause": "(char_length(trim(`subject`)) > 0)",
+          "enforced": "YES"
+        },
+        "ck_mock_email_template": {
+          "clause": "(((`template_code` = _utf8mb4\\'PASSWORD_RECOVERY\\') and (`reservation_id` is null)) or ((`template_code` in (_utf8mb4\\'BEFORE_REMINDER\\',_utf8mb4\\'UNSIGNED_REMINDER\\',_utf8mb4\\'NO_SHOW_CANCELLED\\',_utf8mb4\\'RESOURCE_CANCELLED\\',_utf8mb4\\'QUALIFICATION_CANCELLED\\')) and (`reservation_id` is not null)))",
+          "enforced": "YES"
+        }
+      },
+      "foreignKeys": []
+    },
+    "d2ffca6beb8d33f67df12202bfb3e67166d6aade12bb5794d02e17321f17a081": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "action_type": {
+          "type": "varchar(40)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        },
+        "created_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "details": {
+          "type": "json",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "event_key": {
+          "type": "binary(32)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "object_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "object_label": {
+          "type": "varchar(255)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "object_type": {
+          "type": "varchar(16)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        },
+        "occurred_at": {
+          "type": "datetime(3)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "operation_source": {
+          "type": "varchar(24)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        },
+        "operator_account_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "reason": {
+          "type": "varchar(500)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "result_status": {
+          "type": "varchar(16)",
+          "extra": "",
+          "default": "SUCCESS",
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "idx_operation_log_object": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "object_type,object_id,occurred_at"
+        },
+        "idx_operation_log_operator_time": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "operator_account_id,occurred_at"
+        },
+        "idx_operation_log_time": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "occurred_at,id"
+        },
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        },
+        "uk_operation_log_event": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "event_key"
+        }
+      },
+      "checks": {
+        "ck_operation_log_action": {
+          "clause": "(`action_type` in (_utf8mb4\\'ADMIN_RESET_PASSWORD\\',_utf8mb4\\'EMAIL_RESET_PASSWORD\\',_utf8mb4\\'DISABLE_STUDENT\\',_utf8mb4\\'DISABLE_RESOURCE\\',_utf8mb4\\'ARCHIVE_RESOURCE\\',_utf8mb4\\'REVOKE_VIOLATION\\',_utf8mb4\\'UPDATE_ROOM_RULES\\'))",
+          "enforced": "YES"
+        },
+        "ck_operation_log_details": {
+          "clause": "((`details` is null) or (json_type(`details`) = _utf8mb4\\'OBJECT\\'))",
+          "enforced": "YES"
+        },
+        "ck_operation_log_object": {
+          "clause": "(((`action_type` in (_utf8mb4\\'ADMIN_RESET_PASSWORD\\',_utf8mb4\\'EMAIL_RESET_PASSWORD\\')) and (`object_type` = _utf8mb4\\'ACCOUNT\\')) or ((`action_type` = _utf8mb4\\'DISABLE_STUDENT\\') and (`object_type` = _utf8mb4\\'STUDENT\\')) or ((`action_type` in (_utf8mb4\\'DISABLE_RESOURCE\\',_utf8mb4\\'ARCHIVE_RESOURCE\\')) and (`object_type` in (_utf8mb4\\'ROOM\\',_utf8mb4\\'SEAT\\'))) or ((`action_type` = _utf8mb4\\'REVOKE_VIOLATION\\') and (`object_type` = _utf8mb4\\'VIOLATION\\')) or ((`action_type` = _utf8mb4\\'UPDATE_ROOM_RULES\\') and (`object_type` = _utf8mb4\\'ROOM\\')))",
+          "enforced": "YES"
+        },
+        "ck_operation_log_object_id": {
+          "clause": "(`object_id` > 0)",
+          "enforced": "YES"
+        },
+        "ck_operation_log_object_label": {
+          "clause": "(char_length(trim(`object_label`)) > 0)",
+          "enforced": "YES"
+        },
+        "ck_operation_log_reason": {
+          "clause": "((`action_type` not in (_utf8mb4\\'ADMIN_RESET_PASSWORD\\',_utf8mb4\\'REVOKE_VIOLATION\\')) or ((`reason` is not null) and (char_length(trim(`reason`)) > 0)))",
+          "enforced": "YES"
+        },
+        "ck_operation_log_result": {
+          "clause": "(`result_status` = _utf8mb4\\'SUCCESS\\')",
+          "enforced": "YES"
+        },
+        "ck_operation_log_source": {
+          "clause": "(((`action_type` = _utf8mb4\\'EMAIL_RESET_PASSWORD\\') and (`operation_source` = _utf8mb4\\'EMAIL_SELF_SERVICE\\') and (`object_type` = _utf8mb4\\'ACCOUNT\\') and (`object_id` = `operator_account_id`)) or ((`action_type` <> _utf8mb4\\'EMAIL_RESET_PASSWORD\\') and (`operation_source` = _utf8mb4\\'ADMIN\\')))",
+          "enforced": "YES"
+        }
+      },
+      "foreignKeys": []
+    },
+    "2015c141c9dce36c63f67d10c07bc9d5489a331a04675b7d4302ff8966f33bce": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "cancel_reason": {
+          "type": "varchar(32)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        },
+        "cancelled_at": {
+          "type": "datetime(3)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "created_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "end_at": {
+          "type": "datetime(3)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "request_key_hash": {
+          "type": "binary(32)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "request_payload_hash": {
+          "type": "binary(32)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "seat_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "sign_in_source": {
+          "type": "varchar(16)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        },
+        "signed_at": {
+          "type": "datetime(3)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "start_at": {
+          "type": "datetime(3)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "status": {
+          "type": "varchar(16)",
+          "extra": "",
+          "default": "RESERVED",
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        },
+        "student_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "study_room_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "updated_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED on update CURRENT_TIMESTAMP(3)",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "usage_date": {
+          "type": "date",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "idx_reservation_due_end": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "status,end_at,id"
+        },
+        "idx_reservation_due_start": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "status,start_at,id"
+        },
+        "idx_reservation_room_day_status": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "study_room_id,usage_date,status,start_at"
+        },
+        "idx_reservation_seat_status_start": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "seat_id,status,start_at,id"
+        },
+        "idx_reservation_student_day_start": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "student_id,usage_date,start_at,id"
+        },
+        "idx_reservation_usage_date": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "usage_date,id"
+        },
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        },
+        "uk_reservation_student_request": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "student_id,request_key_hash"
+        }
+      },
+      "checks": {
+        "ck_reservation_auto_sign_time": {
+          "clause": "((`sign_in_source` is null) or (`sign_in_source` <> _utf8mb4\\'AUTO\\') or (`signed_at` = `start_at`))",
+          "enforced": "YES"
+        },
+        "ck_reservation_business_day": {
+          "clause": "((`usage_date` = cast((`start_at` + interval 8 hour) as date)) and (`end_at` <= ((cast(`usage_date` as datetime) + interval 1 day) - interval 8 hour)))",
+          "enforced": "YES"
+        },
+        "ck_reservation_cancel_shape": {
+          "clause": "(((`status` = _utf8mb4\\'CANCELLED\\') and (`cancelled_at` is not null) and (`cancel_reason` is not null) and (`cancel_reason` in (_utf8mb4\\'STUDENT\\',_utf8mb4\\'NO_SHOW\\',_utf8mb4\\'RESOURCE_DISABLED\\',_utf8mb4\\'QUALIFICATION_DISABLED\\'))) or ((`status` <> _utf8mb4\\'CANCELLED\\') and (`cancelled_at` is null) and (`cancel_reason` is null)))",
+          "enforced": "YES"
+        },
+        "ck_reservation_cancel_time": {
+          "clause": "((`status` <> _utf8mb4\\'CANCELLED\\') or ((`cancelled_at` < `end_at`) and ((`cancel_reason` <> _utf8mb4\\'STUDENT\\') or (`cancelled_at` < `start_at`)) and ((`cancel_reason` <> _utf8mb4\\'NO_SHOW\\') or (`cancelled_at` = (`start_at` + interval 15 minute))) and ((`signed_at` is null) or (`cancelled_at` >= `signed_at`))))",
+          "enforced": "YES"
+        },
+        "ck_reservation_interval": {
+          "clause": "(`end_at` > `start_at`)",
+          "enforced": "YES"
+        },
+        "ck_reservation_no_show_unsigned": {
+          "clause": "((`cancel_reason` is null) or (`cancel_reason` <> _utf8mb4\\'NO_SHOW\\') or (`signed_at` is null))",
+          "enforced": "YES"
+        },
+        "ck_reservation_sign_shape": {
+          "clause": "(((`signed_at` is null) and (`sign_in_source` is null)) or ((`signed_at` is not null) and (`sign_in_source` is not null) and (`sign_in_source` in (_utf8mb4\\'MANUAL\\',_utf8mb4\\'AUTO\\'))))",
+          "enforced": "YES"
+        },
+        "ck_reservation_sign_window": {
+          "clause": "((`signed_at` is null) or ((`signed_at` >= (`start_at` - interval 15 minute)) and (`signed_at` < (`start_at` + interval 15 minute))))",
+          "enforced": "YES"
+        },
+        "ck_reservation_status": {
+          "clause": "(`status` in (_utf8mb4\\'RESERVED\\',_utf8mb4\\'SIGNED\\',_utf8mb4\\'COMPLETED\\',_utf8mb4\\'CANCELLED\\'))",
+          "enforced": "YES"
+        },
+        "ck_reservation_status_sign": {
+          "clause": "(((`status` = _utf8mb4\\'RESERVED\\') and (`signed_at` is null)) or ((`status` in (_utf8mb4\\'SIGNED\\',_utf8mb4\\'COMPLETED\\')) and (`signed_at` is not null)) or (`status` = _utf8mb4\\'CANCELLED\\'))",
+          "enforced": "YES"
+        },
+        "ck_reservation_whole_hour": {
+          "clause": "((minute(`start_at`) = 0) and (second(`start_at`) = 0) and (microsecond(`start_at`) = 0) and (minute(`end_at`) = 0) and (second(`end_at`) = 0) and (microsecond(`end_at`) = 0))",
+          "enforced": "YES"
+        }
+      },
+      "foreignKeys": []
+    },
+    "d531c07f13221fd0607894bcded57d2081e7505d8d5d7cb036ec6322ace10dba": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "created_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "reservation_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "seat_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "slot_start_at": {
+          "type": "datetime(3)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "student_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        },
+        "uk_reservation_slot_reservation_hour": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "reservation_id,slot_start_at"
+        },
+        "uk_reservation_slot_seat_hour": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "seat_id,slot_start_at"
+        },
+        "uk_reservation_slot_student_hour": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "student_id,slot_start_at"
+        }
+      },
+      "checks": {
+        "ck_reservation_slot_whole_hour": {
+          "clause": "((minute(`slot_start_at`) = 0) and (second(`slot_start_at`) = 0) and (microsecond(`slot_start_at`) = 0))",
+          "enforced": "YES"
+        }
+      },
+      "foreignKeys": []
+    },
+    "9b874557c70ec5d5a5728619bc043aa786db7535f68ba56dacc255dbcf15f99b": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "created_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "invalidated_at": {
+          "type": "datetime(3)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "is_valid": {
+          "type": "tinyint",
+          "extra": "",
+          "default": "1",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "student_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "suspended_until": {
+          "type": "datetime(3)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "trigger_violation_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "triggered_at": {
+          "type": "datetime(3)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "updated_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED on update CURRENT_TIMESTAMP(3)",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "idx_reservation_suspension_student_until": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "student_id,is_valid,suspended_until,id"
+        },
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        },
+        "uk_reservation_suspension_trigger": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "trigger_violation_id"
+        }
+      },
+      "checks": {
+        "ck_reservation_suspension_duration": {
+          "clause": "(`suspended_until` = (`triggered_at` + interval 7 day))",
+          "enforced": "YES"
+        },
+        "ck_reservation_suspension_validity": {
+          "clause": "(((`is_valid` = 1) and (`invalidated_at` is null)) or ((`is_valid` = 0) and (`invalidated_at` is not null)))",
+          "enforced": "YES"
+        }
+      },
+      "foreignKeys": []
+    },
+    "04122fe7defed2d93aca1a529a0eb347d9b977528e3b541a6241b0185c7b80c9": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "archived_at": {
+          "type": "datetime(3)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "column_no": {
+          "type": "int unsigned",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "created_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "has_power": {
+          "type": "tinyint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "live_unique_key": {
+          "type": "tinyint",
+          "extra": "VIRTUAL GENERATED",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": "(case when (`resource_status` = _utf8mb4\\'ARCHIVED\\') then NULL else 1 end)"
+        },
+        "resource_status": {
+          "type": "varchar(16)",
+          "extra": "",
+          "default": "ENABLED",
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        },
+        "row_no": {
+          "type": "int unsigned",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "seat_code": {
+          "type": "varchar(20)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        },
+        "study_room_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "updated_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED on update CURRENT_TIMESTAMP(3)",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "idx_seat_room_status_power": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "study_room_id,resource_status,has_power,id"
+        },
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        },
+        "uk_seat_live_code": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "study_room_id,seat_code,live_unique_key"
+        },
+        "uk_seat_live_position": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "study_room_id,row_no,column_no,live_unique_key"
+        }
+      },
+      "checks": {
+        "ck_seat_archived_shape": {
+          "clause": "(((`resource_status` = _utf8mb4\\'ARCHIVED\\') and (`archived_at` is not null)) or ((`resource_status` in (_utf8mb4\\'ENABLED\\',_utf8mb4\\'DISABLED\\')) and (`archived_at` is null)))",
+          "enforced": "YES"
+        },
+        "ck_seat_code": {
+          "clause": "(char_length(trim(`seat_code`)) > 0)",
+          "enforced": "YES"
+        },
+        "ck_seat_position": {
+          "clause": "((`row_no` > 0) and (`column_no` > 0))",
+          "enforced": "YES"
+        },
+        "ck_seat_power": {
+          "clause": "(`has_power` in (0,1))",
+          "enforced": "YES"
+        },
+        "ck_seat_resource_status": {
+          "clause": "(`resource_status` in (_utf8mb4\\'ENABLED\\',_utf8mb4\\'DISABLED\\',_utf8mb4\\'ARCHIVED\\'))",
+          "enforced": "YES"
+        }
+      },
+      "foreignKeys": []
+    },
+    "bf0e3727ae9302635d7578d3c5a98c3e8a0487267e4452892ef3180a378fd2dd": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "account_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "created_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "department_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "disabled_at": {
+          "type": "datetime(3)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "name": {
+          "type": "varchar(50)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "qualification_status": {
+          "type": "varchar(16)",
+          "extra": "",
+          "default": "ENABLED",
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        },
+        "updated_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED on update CURRENT_TIMESTAMP(3)",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "idx_student_profile_department_status": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "department_id,qualification_status,id"
+        },
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        },
+        "uk_student_profile_account": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "account_id"
+        }
+      },
+      "checks": {
+        "ck_student_profile_disabled_shape": {
+          "clause": "(((`qualification_status` = _utf8mb4\\'ENABLED\\') and (`disabled_at` is null)) or ((`qualification_status` = _utf8mb4\\'DISABLED\\') and (`disabled_at` is not null)))",
+          "enforced": "YES"
+        },
+        "ck_student_profile_name": {
+          "clause": "(char_length(trim(`name`)) > 0)",
+          "enforced": "YES"
+        },
+        "ck_student_profile_qualification": {
+          "clause": "(`qualification_status` in (_utf8mb4\\'ENABLED\\',_utf8mb4\\'DISABLED\\'))",
+          "enforced": "YES"
+        }
+      },
+      "foreignKeys": []
+    },
+    "28a30e7d11b869e51d196169a0bd2d6e3358b562ebfd9d8d5c51a234aa5e9dae": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "archived_at": {
+          "type": "datetime(3)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "building_floor_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "close_hour": {
+          "type": "tinyint unsigned",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "created_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "department_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "location_description": {
+          "type": "varchar(200)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "name": {
+          "type": "varchar(100)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "open_hour": {
+          "type": "tinyint unsigned",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "resource_status": {
+          "type": "varchar(16)",
+          "extra": "",
+          "default": "ENABLED",
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        },
+        "room_type": {
+          "type": "varchar(16)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        },
+        "updated_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED on update CURRENT_TIMESTAMP(3)",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "idx_study_room_department_status": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "department_id,resource_status,id"
+        },
+        "idx_study_room_floor_status": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "building_floor_id,resource_status,id"
+        },
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        }
+      },
+      "checks": {
+        "ck_study_room_archived_shape": {
+          "clause": "(((`resource_status` = _utf8mb4\\'ARCHIVED\\') and (`archived_at` is not null)) or ((`resource_status` in (_utf8mb4\\'ENABLED\\',_utf8mb4\\'DISABLED\\')) and (`archived_at` is null)))",
+          "enforced": "YES"
+        },
+        "ck_study_room_hours": {
+          "clause": "((`open_hour` between 0 and 23) and (`close_hour` between 1 and 24) and (`open_hour` < `close_hour`))",
+          "enforced": "YES"
+        },
+        "ck_study_room_location": {
+          "clause": "(char_length(trim(`location_description`)) > 0)",
+          "enforced": "YES"
+        },
+        "ck_study_room_name": {
+          "clause": "(char_length(trim(`name`)) > 0)",
+          "enforced": "YES"
+        },
+        "ck_study_room_ownership": {
+          "clause": "(((`room_type` = _utf8mb4\\'PUBLIC\\') and (`department_id` is null)) or ((`room_type` = _utf8mb4\\'DEPARTMENT\\') and (`department_id` is not null)))",
+          "enforced": "YES"
+        },
+        "ck_study_room_resource_status": {
+          "clause": "(`resource_status` in (_utf8mb4\\'ENABLED\\',_utf8mb4\\'DISABLED\\',_utf8mb4\\'ARCHIVED\\'))",
+          "enforced": "YES"
+        }
+      },
+      "foreignKeys": []
+    },
+    "0260ad6eeb3a89620949a18ca35a2c12081fd1280dadf18fddc5da4cb1e9690c": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "created_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "reservation_suspension_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "violation_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "idx_suspension_basis_violation_suspension": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "violation_id,reservation_suspension_id"
+        },
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        },
+        "uk_suspension_basis_suspension_violation": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "reservation_suspension_id,violation_id"
+        }
+      },
+      "checks": {},
+      "foreignKeys": []
+    },
+    "0ca5608004f90e15b8f6b3544a1b53bcc8d2097aad2f91481d4f33baa2c5fe09": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "created_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "occurred_at": {
+          "type": "datetime(3)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "reservation_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "revocation_reason": {
+          "type": "varchar(500)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "revoked_at": {
+          "type": "datetime(3)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "revoked_by_account_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "student_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "updated_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED on update CURRENT_TIMESTAMP(3)",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "idx_violation_record_student_time": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "student_id,occurred_at,id"
+        },
+        "idx_violation_record_time": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "occurred_at,id"
+        },
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        },
+        "uk_violation_record_reservation": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "reservation_id"
+        }
+      },
+      "checks": {
+        "ck_violation_record_revoke_shape": {
+          "clause": "(((`revoked_at` is null) and (`revoked_by_account_id` is null) and (`revocation_reason` is null)) or ((`revoked_at` is not null) and (`revoked_by_account_id` is not null) and (`revocation_reason` is not null) and (char_length(trim(`revocation_reason`)) > 0) and (`revoked_at` >= `occurred_at`)))",
+          "enforced": "YES"
+        }
+      },
+      "foreignKeys": []
+    },
+    "5b93920f5c1dee52c1a902d0e1358a0056c8c6b3a357ca36346c91a87a4d3577": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "accepted_at": {
+          "type": "datetime(3)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "created_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "source_module": {
+          "type": "varchar(8)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        },
+        "started_at": {
+          "type": "datetime(3)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "state": {
+          "type": "varchar(16)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        },
+        "study_room_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "updated_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED on update CURRENT_TIMESTAMP(3)",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "work_order_id": {
+          "type": "varchar(64)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "idx_room_maintenance_room_state": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "study_room_id,state,id"
+        },
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        },
+        "uk_room_maintenance_work_order": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "work_order_id"
+        }
+      },
+      "checks": {
+        "ck_room_maintenance_order": {
+          "clause": "(char_length(`work_order_id`) between 1 and 64)",
+          "enforced": "YES"
+        },
+        "ck_room_maintenance_source": {
+          "clause": "(`source_module` = _utf8mb4\\'M3\\')",
+          "enforced": "YES"
+        },
+        "ck_room_maintenance_state": {
+          "clause": "(((`state` = _utf8mb4\\'IN_REPAIR\\') and (`started_at` is not null) and (`accepted_at` is null)) or ((`state` = _utf8mb4\\'ACCEPTED\\') and (`accepted_at` is not null) and ((`started_at` is null) or (`accepted_at` >= `started_at`))))",
+          "enforced": "YES"
+        }
+      },
+      "foreignKeys": []
+    },
+    "d680f09ea36397c8968dd4d87f85dc96479907300d7659a70f5414c235938a37": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "accepted_at": {
+          "type": "datetime(3)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "attempt_count": {
+          "type": "int unsigned",
+          "extra": "",
+          "default": "0",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "attempt_limit": {
+          "type": "int unsigned",
+          "extra": "",
+          "default": "5",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "created_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "last_error_code": {
+          "type": "varchar(40)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "lease_token": {
+          "type": "char(36)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": "ascii_bin",
+          "generation": ""
+        },
+        "lease_until": {
+          "type": "datetime(3)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "mock_email_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "next_attempt_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "status": {
+          "type": "varchar(16)",
+          "extra": "",
+          "default": "PENDING",
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        },
+        "updated_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED on update CURRENT_TIMESTAMP(3)",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "idx_booking_email_delivery_due": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "status,next_attempt_at,id"
+        },
+        "idx_booking_email_delivery_lease": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "status,lease_until,id"
+        },
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        },
+        "uk_booking_email_delivery_event": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "mock_email_id"
+        }
+      },
+      "checks": {
+        "ck_booking_email_delivery_accepted": {
+          "clause": "(((`status` = _utf8mb4\\'ACCEPTED\\') and (`accepted_at` is not null)) or ((`status` <> _utf8mb4\\'ACCEPTED\\') and (`accepted_at` is null)))",
+          "enforced": "YES"
+        },
+        "ck_booking_email_delivery_lease": {
+          "clause": "(((`status` = _utf8mb4\\'SENDING\\') and (`lease_token` is not null) and (`lease_until` is not null)) or ((`status` <> _utf8mb4\\'SENDING\\') and (`lease_token` is null) and (`lease_until` is null)))",
+          "enforced": "YES"
+        },
+        "ck_booking_email_delivery_limit": {
+          "clause": "(`attempt_limit` > 0)",
+          "enforced": "YES"
+        },
+        "ck_booking_email_delivery_status": {
+          "clause": "(`status` in (_utf8mb4\\'PENDING\\',_utf8mb4\\'SENDING\\',_utf8mb4\\'ACCEPTED\\',_utf8mb4\\'RETRY\\',_utf8mb4\\'FAILED\\',_utf8mb4\\'UNCERTAIN\\',_utf8mb4\\'SUPPRESSED\\'))",
+          "enforced": "YES"
+        }
+      },
+      "foreignKeys": []
+    },
+    "ca6d80b0028fac9b6ad8975e7c4bc0dfb7f7131b7d8bd794e4ed11a6e38e528c": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "account_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "role_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "idx_management_account_role_role": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "role_id,account_id"
+        },
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        },
+        "uk_management_account_role": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "account_id,role_id"
+        }
+      },
+      "checks": {},
+      "foreignKeys": []
+    },
+    "7b9cd3bea88fa2bd7d8fc315f593918eb9a03e52ad61b0f8469b2577fff6ace7": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "account_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "room_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        },
+        "uk_management_account_room": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "account_id,room_id"
+        }
+      },
+      "checks": {},
+      "foreignKeys": []
+    },
+    "d37f8944a5f0e11db1983616cc386422d5abad10da5347dda10a23217e734892": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "builtin": {
+          "type": "tinyint",
+          "extra": "",
+          "default": "0",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "code": {
+          "type": "varchar(48)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        },
+        "created_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "name": {
+          "type": "varchar(50)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "scope_type": {
+          "type": "varchar(20)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        },
+        "updated_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED on update CURRENT_TIMESTAMP(3)",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "version": {
+          "type": "bigint",
+          "extra": "",
+          "default": "0",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        },
+        "uk_management_role_code": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "code"
+        }
+      },
+      "checks": {
+        "ck_management_role_builtin": {
+          "clause": "((`builtin` in (0,1)) and ((`builtin` = 0) or ((`code` = _utf8mb4\\'SYSTEM_ADMIN\\') and (`scope_type` = _utf8mb4\\'ALL_ROOMS\\'))))",
+          "enforced": "YES"
+        },
+        "ck_management_role_name": {
+          "clause": "(char_length(trim(`name`)) > 0)",
+          "enforced": "YES"
+        },
+        "ck_management_role_scope": {
+          "clause": "(`scope_type` in (_utf8mb4\\'ALL_ROOMS\\',_utf8mb4\\'ASSIGNED_ROOMS\\'))",
+          "enforced": "YES"
+        },
+        "ck_management_role_version": {
+          "clause": "(`version` >= 0)",
+          "enforced": "YES"
+        }
+      },
+      "foreignKeys": []
+    },
+    "f9464ceb9a7c2dd9f463fc380a60ec148f59162dca65d62806a227fde64f7f54": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "permission_key": {
+          "type": "varchar(64)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        },
+        "role_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        },
+        "uk_management_role_permission": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "role_id,permission_key"
+        }
+      },
+      "checks": {},
+      "foreignKeys": []
+    },
+    "e868bed8b7533f8d86214bf494d9365406de7e34cceef9babc41b7371e059d62": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "action_type": {
+          "type": "varchar(40)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        },
+        "created_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "details": {
+          "type": "json",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "event_key": {
+          "type": "binary(32)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "object_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "object_label": {
+          "type": "varchar(255)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "object_type": {
+          "type": "varchar(16)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        },
+        "occurred_at": {
+          "type": "datetime(3)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "operation_source": {
+          "type": "varchar(24)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        },
+        "operator_account_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "reason": {
+          "type": "varchar(500)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "result_status": {
+          "type": "varchar(16)",
+          "extra": "",
+          "default": "SUCCESS",
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "idx_operation_log_object": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "object_type,object_id,occurred_at"
+        },
+        "idx_operation_log_operator_time": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "operator_account_id,occurred_at"
+        },
+        "idx_operation_log_time": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "occurred_at,id"
+        },
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        },
+        "uk_operation_log_event": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "event_key"
+        }
+      },
+      "checks": {
+        "ck_operation_log_action": {
+          "clause": "(`action_type` in (_utf8mb4\\'ADMIN_RESET_PASSWORD\\',_utf8mb4\\'EMAIL_RESET_PASSWORD\\',_utf8mb4\\'DISABLE_STUDENT\\',_utf8mb4\\'DISABLE_RESOURCE\\',_utf8mb4\\'ARCHIVE_RESOURCE\\',_utf8mb4\\'REVOKE_VIOLATION\\',_utf8mb4\\'UPDATE_ROOM_RULES\\',_utf8mb4\\'MANAGE_ACCESS\\',_utf8mb4\\'UPDATE_SYSTEM_SETTINGS\\',_utf8mb4\\'RETRY_BOOKING_EMAIL\\'))",
+          "enforced": "YES"
+        },
+        "ck_operation_log_details": {
+          "clause": "((`details` is null) or (json_type(`details`) = _utf8mb4\\'OBJECT\\'))",
+          "enforced": "YES"
+        },
+        "ck_operation_log_object": {
+          "clause": "(((`action_type` in (_utf8mb4\\'ADMIN_RESET_PASSWORD\\',_utf8mb4\\'EMAIL_RESET_PASSWORD\\')) and (`object_type` = _utf8mb4\\'ACCOUNT\\')) or ((`action_type` = _utf8mb4\\'DISABLE_STUDENT\\') and (`object_type` = _utf8mb4\\'STUDENT\\')) or ((`action_type` in (_utf8mb4\\'DISABLE_RESOURCE\\',_utf8mb4\\'ARCHIVE_RESOURCE\\')) and (`object_type` in (_utf8mb4\\'ROOM\\',_utf8mb4\\'SEAT\\'))) or ((`action_type` = _utf8mb4\\'REVOKE_VIOLATION\\') and (`object_type` = _utf8mb4\\'VIOLATION\\')) or ((`action_type` = _utf8mb4\\'UPDATE_ROOM_RULES\\') and (`object_type` = _utf8mb4\\'ROOM\\')) or ((`action_type` = _utf8mb4\\'MANAGE_ACCESS\\') and (`object_type` in (_utf8mb4\\'ACCOUNT\\',_utf8mb4\\'MANAGEMENT_ROLE\\'))) or ((`action_type` = _utf8mb4\\'UPDATE_SYSTEM_SETTINGS\\') and (`object_type` = _utf8mb4\\'SYSTEM_SETTINGS\\')) or ((`action_type` = _utf8mb4\\'RETRY_BOOKING_EMAIL\\') and (`object_type` = _utf8mb4\\'MOCK_EMAIL\\')))",
+          "enforced": "YES"
+        },
+        "ck_operation_log_object_id": {
+          "clause": "(`object_id` > 0)",
+          "enforced": "YES"
+        },
+        "ck_operation_log_object_label": {
+          "clause": "(char_length(trim(`object_label`)) > 0)",
+          "enforced": "YES"
+        },
+        "ck_operation_log_reason": {
+          "clause": "((`action_type` not in (_utf8mb4\\'ADMIN_RESET_PASSWORD\\',_utf8mb4\\'REVOKE_VIOLATION\\')) or ((`reason` is not null) and (char_length(trim(`reason`)) > 0)))",
+          "enforced": "YES"
+        },
+        "ck_operation_log_result": {
+          "clause": "(`result_status` = _utf8mb4\\'SUCCESS\\')",
+          "enforced": "YES"
+        },
+        "ck_operation_log_source": {
+          "clause": "(((`action_type` = _utf8mb4\\'EMAIL_RESET_PASSWORD\\') and (`operation_source` = _utf8mb4\\'EMAIL_SELF_SERVICE\\') and (`object_type` = _utf8mb4\\'ACCOUNT\\') and (`object_id` = `operator_account_id`)) or ((`action_type` <> _utf8mb4\\'EMAIL_RESET_PASSWORD\\') and (`operation_source` = _utf8mb4\\'ADMIN\\')))",
+          "enforced": "YES"
+        }
+      },
+      "foreignKeys": []
+    },
+    "75b79b8c7fdc569a6040c9b77c62e53e59d325718a154810947fbd02c806505e": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "created_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "max_single_hours": {
+          "type": "tinyint",
+          "extra": "",
+          "default": "4",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "policy_key": {
+          "type": "varchar(16)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        },
+        "updated_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "updated_by": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "version": {
+          "type": "bigint",
+          "extra": "",
+          "default": "0",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        },
+        "uk_reservation_policy_key": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "policy_key"
+        }
+      },
+      "checks": {
+        "ck_reservation_policy_global": {
+          "clause": "(`policy_key` = _utf8mb4\\'GLOBAL\\')",
+          "enforced": "YES"
+        },
+        "ck_reservation_policy_hours": {
+          "clause": "(`max_single_hours` between 1 and 24)",
+          "enforced": "YES"
+        },
+        "ck_reservation_policy_version": {
+          "clause": "(`version` >= 0)",
+          "enforced": "YES"
+        }
+      },
+      "foreignKeys": []
+    },
+    "bab9b494b075a98ed77cd7b2330ae4bdb0ad203599adedc6293e51d539a785e4": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "account_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "created_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "eligible": {
+          "type": "tinyint",
+          "extra": "",
+          "default": "0",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "updated_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED on update CURRENT_TIMESTAMP(3)",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "updated_by": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "version": {
+          "type": "bigint",
+          "extra": "",
+          "default": "0",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        },
+        "uk_classroom_applicant_account": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "account_id"
+        }
+      },
+      "checks": {
+        "ck_classroom_applicant_eligible": {
+          "clause": "(`eligible` in (0,1))",
+          "enforced": "YES"
+        },
+        "ck_classroom_applicant_version": {
+          "clause": "(`version` >= 0)",
+          "enforced": "YES"
+        }
+      },
+      "foreignKeys": []
+    },
+    "1d7a165d2ce43590a127c4c5727a314d1733a9ce3c86f3320fe604e965eff37c": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "applicant_account_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "application_id": {
+          "type": "varchar(64)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        },
+        "created_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "deadline_at": {
+          "type": "datetime(3)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "effective_at": {
+          "type": "datetime(3)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "end_at": {
+          "type": "datetime(3)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "final_reviewer_account_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "initial_reviewer_account_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "released_at": {
+          "type": "datetime(3)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "request_hash": {
+          "type": "char(64)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        },
+        "source_module": {
+          "type": "varchar(8)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        },
+        "start_at": {
+          "type": "datetime(3)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "state": {
+          "type": "varchar(16)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        },
+        "study_room_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "submitted_at": {
+          "type": "datetime(3)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "updated_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED on update CURRENT_TIMESTAMP(3)",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "idx_classroom_booking_interval": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "study_room_id,state,start_at,end_at"
+        },
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        },
+        "uk_classroom_booking_application": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "application_id"
+        }
+      },
+      "checks": {
+        "ck_classroom_booking_hour": {
+          "clause": "((`start_at` is null) or ((minute(`start_at`) = 0) and (second(`start_at`) = 0) and (microsecond(`start_at`) = 0) and (minute(`end_at`) = 0) and (second(`end_at`) = 0) and (microsecond(`end_at`) = 0)))",
+          "enforced": "YES"
+        },
+        "ck_classroom_booking_module": {
+          "clause": "(`source_module` = _utf8mb4\\'M2\\')",
+          "enforced": "YES"
+        },
+        "ck_classroom_booking_payload": {
+          "clause": "(((`request_hash` is null) and (`applicant_account_id` is null) and (`initial_reviewer_account_id` is null) and (`final_reviewer_account_id` is null) and (`start_at` is null) and (`end_at` is null) and (`submitted_at` is null) and (`deadline_at` is null) and (`effective_at` is null)) or ((`request_hash` is not null) and (`applicant_account_id` is not null) and (`initial_reviewer_account_id` is not null) and (`final_reviewer_account_id` is not null) and (`start_at` is not null) and (`end_at` is not null) and (`submitted_at` is not null) and (`deadline_at` is not null) and (`effective_at` is not null) and (`end_at` > `start_at`) and (`submitted_at` <= `effective_at`) and (`effective_at` < `deadline_at`) and (`applicant_account_id` <> `initial_reviewer_account_id`) and (`applicant_account_id` <> `final_reviewer_account_id`) and (`initial_reviewer_account_id` <> `final_reviewer_account_id`)))",
+          "enforced": "YES"
+        },
+        "ck_classroom_booking_state": {
+          "clause": "(((`state` = _utf8mb4\\'ACTIVE\\') and (`released_at` is null) and (`request_hash` is not null)) or ((`state` = _utf8mb4\\'RELEASED\\') and (`released_at` is not null)))",
+          "enforced": "YES"
+        }
+      },
+      "foreignKeys": []
+    },
+    "12d91696b42d53636502a59e08bce60d56d4c46bb96f9092f2d91a650409000c": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "action_type": {
+          "type": "varchar(40)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        },
+        "created_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "details": {
+          "type": "json",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "event_key": {
+          "type": "binary(32)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "object_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "object_label": {
+          "type": "varchar(255)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "object_type": {
+          "type": "varchar(16)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        },
+        "occurred_at": {
+          "type": "datetime(3)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "operation_source": {
+          "type": "varchar(24)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        },
+        "operator_account_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "reason": {
+          "type": "varchar(500)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "result_status": {
+          "type": "varchar(16)",
+          "extra": "",
+          "default": "SUCCESS",
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "idx_operation_log_object": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "object_type,object_id,occurred_at"
+        },
+        "idx_operation_log_operator_time": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "operator_account_id,occurred_at"
+        },
+        "idx_operation_log_time": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "occurred_at,id"
+        },
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        },
+        "uk_operation_log_event": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "event_key"
+        }
+      },
+      "checks": {
+        "ck_operation_log_action": {
+          "clause": "(`action_type` in (_utf8mb4\\'ADMIN_RESET_PASSWORD\\',_utf8mb4\\'EMAIL_RESET_PASSWORD\\',_utf8mb4\\'DISABLE_STUDENT\\',_utf8mb4\\'DISABLE_RESOURCE\\',_utf8mb4\\'ARCHIVE_RESOURCE\\',_utf8mb4\\'REVOKE_VIOLATION\\',_utf8mb4\\'UPDATE_ROOM_RULES\\',_utf8mb4\\'MANAGE_ACCESS\\',_utf8mb4\\'UPDATE_SYSTEM_SETTINGS\\',_utf8mb4\\'RETRY_BOOKING_EMAIL\\',_utf8mb4\\'UPDATE_CLASSROOM_CONFIG\\'))",
+          "enforced": "YES"
+        },
+        "ck_operation_log_details": {
+          "clause": "((`details` is null) or (json_type(`details`) = _utf8mb4\\'OBJECT\\'))",
+          "enforced": "YES"
+        },
+        "ck_operation_log_object": {
+          "clause": "(((`action_type` in (_utf8mb4\\'ADMIN_RESET_PASSWORD\\',_utf8mb4\\'EMAIL_RESET_PASSWORD\\')) and (`object_type` = _utf8mb4\\'ACCOUNT\\')) or ((`action_type` = _utf8mb4\\'DISABLE_STUDENT\\') and (`object_type` = _utf8mb4\\'STUDENT\\')) or ((`action_type` in (_utf8mb4\\'DISABLE_RESOURCE\\',_utf8mb4\\'ARCHIVE_RESOURCE\\')) and (`object_type` in (_utf8mb4\\'ROOM\\',_utf8mb4\\'SEAT\\'))) or ((`action_type` = _utf8mb4\\'REVOKE_VIOLATION\\') and (`object_type` = _utf8mb4\\'VIOLATION\\')) or ((`action_type` = _utf8mb4\\'UPDATE_ROOM_RULES\\') and (`object_type` = _utf8mb4\\'ROOM\\')) or ((`action_type` = _utf8mb4\\'MANAGE_ACCESS\\') and (`object_type` in (_utf8mb4\\'ACCOUNT\\',_utf8mb4\\'MANAGEMENT_ROLE\\'))) or ((`action_type` = _utf8mb4\\'UPDATE_SYSTEM_SETTINGS\\') and (`object_type` = _utf8mb4\\'SYSTEM_SETTINGS\\')) or ((`action_type` = _utf8mb4\\'RETRY_BOOKING_EMAIL\\') and (`object_type` = _utf8mb4\\'MOCK_EMAIL\\')) or ((`action_type` = _utf8mb4\\'UPDATE_CLASSROOM_CONFIG\\') and (`object_type` in (_utf8mb4\\'ACCOUNT\\',_utf8mb4\\'ROOM\\'))))",
+          "enforced": "YES"
+        },
+        "ck_operation_log_object_id": {
+          "clause": "(`object_id` > 0)",
+          "enforced": "YES"
+        },
+        "ck_operation_log_object_label": {
+          "clause": "(char_length(trim(`object_label`)) > 0)",
+          "enforced": "YES"
+        },
+        "ck_operation_log_reason": {
+          "clause": "((`action_type` not in (_utf8mb4\\'ADMIN_RESET_PASSWORD\\',_utf8mb4\\'REVOKE_VIOLATION\\')) or ((`reason` is not null) and (char_length(trim(`reason`)) > 0)))",
+          "enforced": "YES"
+        },
+        "ck_operation_log_result": {
+          "clause": "(`result_status` = _utf8mb4\\'SUCCESS\\')",
+          "enforced": "YES"
+        },
+        "ck_operation_log_source": {
+          "clause": "(((`action_type` = _utf8mb4\\'EMAIL_RESET_PASSWORD\\') and (`operation_source` = _utf8mb4\\'EMAIL_SELF_SERVICE\\') and (`object_type` = _utf8mb4\\'ACCOUNT\\') and (`object_id` = `operator_account_id`)) or ((`action_type` <> _utf8mb4\\'EMAIL_RESET_PASSWORD\\') and (`operation_source` = _utf8mb4\\'ADMIN\\')))",
+          "enforced": "YES"
+        }
+      },
+      "foreignKeys": []
+    },
+    "c18f96917e42cf13e26b0e883853ac4a8e9d4fafcc2be4a36556abfaa0297c3d": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "archived_at": {
+          "type": "datetime(3)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "building_floor_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "classroom_booking_enabled": {
+          "type": "tinyint",
+          "extra": "",
+          "default": "0",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "close_hour": {
+          "type": "tinyint unsigned",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "created_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "department_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "location_description": {
+          "type": "varchar(200)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "name": {
+          "type": "varchar(100)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "open_hour": {
+          "type": "tinyint unsigned",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "resource_status": {
+          "type": "varchar(16)",
+          "extra": "",
+          "default": "ENABLED",
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        },
+        "room_type": {
+          "type": "varchar(16)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_bin",
+          "generation": ""
+        },
+        "updated_at": {
+          "type": "datetime(3)",
+          "extra": "DEFAULT_GENERATED on update CURRENT_TIMESTAMP(3)",
+          "default": "CURRENT_TIMESTAMP(3)",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "idx_study_room_department_status": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "department_id,resource_status,id"
+        },
+        "idx_study_room_floor_status": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "building_floor_id,resource_status,id"
+        },
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        }
+      },
+      "checks": {
+        "ck_study_room_archived_shape": {
+          "clause": "(((`resource_status` = _utf8mb4\\'ARCHIVED\\') and (`archived_at` is not null)) or ((`resource_status` in (_utf8mb4\\'ENABLED\\',_utf8mb4\\'DISABLED\\')) and (`archived_at` is null)))",
+          "enforced": "YES"
+        },
+        "ck_study_room_classroom": {
+          "clause": "(`classroom_booking_enabled` in (0,1))",
+          "enforced": "YES"
+        },
+        "ck_study_room_hours": {
+          "clause": "((`open_hour` between 0 and 23) and (`close_hour` between 1 and 24) and (`open_hour` < `close_hour`))",
+          "enforced": "YES"
+        },
+        "ck_study_room_location": {
+          "clause": "(char_length(trim(`location_description`)) > 0)",
+          "enforced": "YES"
+        },
+        "ck_study_room_name": {
+          "clause": "(char_length(trim(`name`)) > 0)",
+          "enforced": "YES"
+        },
+        "ck_study_room_ownership": {
+          "clause": "(((`room_type` = _utf8mb4\\'PUBLIC\\') and (`department_id` is null)) or ((`room_type` = _utf8mb4\\'DEPARTMENT\\') and (`department_id` is not null)))",
+          "enforced": "YES"
+        },
+        "ck_study_room_resource_status": {
+          "clause": "(`resource_status` in (_utf8mb4\\'ENABLED\\',_utf8mb4\\'DISABLED\\',_utf8mb4\\'ARCHIVED\\'))",
+          "enforced": "YES"
+        }
+      },
+      "foreignKeys": []
+    },
+    "70bca53244e8746dbcd119b37f95fb1fe410ee6efff28b4e1cf703214f960128": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "created_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "created_by": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "created_by_name": {
+          "type": "varchar(100)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "description": {
+          "type": "varchar(2000)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "effective_resource_status": {
+          "type": "varchar(32)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "idempotency_key": {
+          "type": "varchar(36)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "ascii_bin",
+          "generation": ""
+        },
+        "last_sync_error": {
+          "type": "varchar(240)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "last_synced_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "m1_state": {
+          "type": "varchar(16)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "maintenance_blocked": {
+          "type": "tinyint(1)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "pending_target": {
+          "type": "varchar(16)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "request_hash": {
+          "type": "varchar(64)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "ascii_bin",
+          "generation": ""
+        },
+        "room_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "status": {
+          "type": "varchar(32)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "sync_status": {
+          "type": "varchar(16)",
+          "extra": "",
+          "default": "CONFIRMED",
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "title": {
+          "type": "varchar(120)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "updated_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "work_order_id": {
+          "type": "varchar(64)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "ascii_bin",
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "idx_workflow_repair_creator": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "created_by,created_at,work_order_id"
+        },
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        },
+        "uk_workflow_repair_order": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "work_order_id"
+        },
+        "uk_workflow_repair_request": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "created_by,idempotency_key"
+        }
+      },
+      "checks": {
+        "ck_workflow_repair_status": {
+          "clause": "(`status` in (_utf8mb4\\'CREATED\\',_utf8mb4\\'IN_REPAIR\\',_utf8mb4\\'AWAITING_ACCEPTANCE\\',_utf8mb4\\'ACCEPTED\\'))",
+          "enforced": "YES"
+        },
+        "ck_workflow_repair_target": {
+          "clause": "((`pending_target` is null) or (`pending_target` in (_utf8mb4\\'IN_REPAIR\\',_utf8mb4\\'ACCEPTED\\')))",
+          "enforced": "YES"
+        }
+      },
+      "foreignKeys": []
+    },
+    "e5da93d240c6fe5925f6b619d194258f66035674c5a91c8157fa93c2882349e0": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "applicant_account_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "applicant_name": {
+          "type": "varchar(100)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "application_id": {
+          "type": "varchar(64)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "ascii_bin",
+          "generation": ""
+        },
+        "created_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "deadline_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "effective_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "end_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "final_comment": {
+          "type": "varchar(500)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "final_reviewed_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "final_reviewer_account_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "idempotency_key": {
+          "type": "varchar(36)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "ascii_bin",
+          "generation": ""
+        },
+        "initial_comment": {
+          "type": "varchar(500)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "initial_reviewed_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "initial_reviewer_account_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "last_sync_error": {
+          "type": "varchar(240)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "last_synced_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "pending_target": {
+          "type": "varchar(8)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": "ascii_bin",
+          "generation": ""
+        },
+        "purpose": {
+          "type": "varchar(2000)",
+          "extra": "",
+          "default": "",
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "released_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "request_hash": {
+          "type": "char(64)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "ascii_bin",
+          "generation": ""
+        },
+        "result_code": {
+          "type": "varchar(48)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": "ascii_bin",
+          "generation": ""
+        },
+        "room_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "room_name": {
+          "type": "varchar(100)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "start_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "status": {
+          "type": "varchar(24)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "ascii_bin",
+          "generation": ""
+        },
+        "submitted_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "sync_status": {
+          "type": "varchar(12)",
+          "extra": "",
+          "default": "CONFIRMED",
+          "nullable": "NO",
+          "collation": "ascii_bin",
+          "generation": ""
+        },
+        "updated_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "idx_classroom_application_owner": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "applicant_account_id,created_at,application_id"
+        },
+        "idx_classroom_application_room": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "room_id,created_at,application_id"
+        },
+        "idx_classroom_application_work": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "status,deadline_at,end_at,updated_at"
+        },
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        },
+        "uk_classroom_application": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "application_id"
+        },
+        "uk_classroom_application_request": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "applicant_account_id,idempotency_key"
+        }
+      },
+      "checks": {
+        "ck_classroom_application_final": {
+          "clause": "((`final_reviewer_account_id` is null) or ((`initial_reviewer_account_id` is not null) and (`final_reviewer_account_id` <> `initial_reviewer_account_id`) and (`final_reviewer_account_id` <> `applicant_account_id`)))",
+          "enforced": "YES"
+        },
+        "ck_classroom_application_initial": {
+          "clause": "((`initial_reviewer_account_id` is null) or (`initial_reviewer_account_id` <> `applicant_account_id`))",
+          "enforced": "YES"
+        },
+        "ck_classroom_application_interval": {
+          "clause": "(((`start_at` % 3600000) = 0) and ((`end_at` % 3600000) = 0) and (floor(((`start_at` + 28800000) / 86400000)) = floor((((`end_at` - 1) + 28800000) / 86400000))))",
+          "enforced": "YES"
+        },
+        "ck_classroom_application_status": {
+          "clause": "(`status` in (_utf8mb4\\'PENDING_INITIAL\\',_utf8mb4\\'PENDING_FINAL\\',_utf8mb4\\'CONFIRMING\\',_utf8mb4\\'APPROVED\\',_utf8mb4\\'REJECTED\\',_utf8mb4\\'EXPIRED\\',_utf8mb4\\'COMPLETED\\'))",
+          "enforced": "YES"
+        },
+        "ck_classroom_application_sync": {
+          "clause": "(((`pending_target` is null) and (`sync_status` = _utf8mb4\\'CONFIRMED\\')) or ((`pending_target` is not null) and (`pending_target` in (_utf8mb4\\'ACTIVE\\',_utf8mb4\\'RELEASED\\')) and (`sync_status` = _utf8mb4\\'PENDING\\')))",
+          "enforced": "YES"
+        },
+        "ck_classroom_application_times": {
+          "clause": "((`start_at` < `end_at`) and (`submitted_at` < `deadline_at`) and (`deadline_at` <= `start_at`) and (`deadline_at` <= (`submitted_at` + 86400000)))",
+          "enforced": "YES"
+        }
+      },
+      "foreignKeys": []
+    },
+    "58f18dbd7001f52e4ff7825d5a492be83691f9b2e783528df6e968e6d4c382d7": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "actor_account_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "actor_name": {
+          "type": "varchar(100)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "application_id": {
+          "type": "varchar(64)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "ascii_bin",
+          "generation": ""
+        },
+        "comment": {
+          "type": "varchar(500)",
+          "extra": "",
+          "default": "",
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "event_key": {
+          "type": "varchar(32)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "ascii_bin",
+          "generation": ""
+        },
+        "event_type": {
+          "type": "varchar(32)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "ascii_bin",
+          "generation": ""
+        },
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "occurred_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "result_code": {
+          "type": "varchar(48)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "ascii_bin",
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "idx_classroom_event_application": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "application_id,occurred_at,id"
+        },
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        },
+        "uk_classroom_event": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "application_id,event_key"
+        }
+      },
+      "checks": {
+        "ck_classroom_event_type": {
+          "clause": "(`event_type` in (_utf8mb4\\'SUBMITTED\\',_utf8mb4\\'INITIAL_REVIEW\\',_utf8mb4\\'FINAL_REVIEW\\',_utf8mb4\\'M1_CONFIRMED\\',_utf8mb4\\'EXPIRED\\',_utf8mb4\\'REJECTED\\',_utf8mb4\\'COMPLETED\\'))",
+          "enforced": "YES"
+        }
+      },
+      "foreignKeys": []
+    },
+    "c8ccc0f3f95d6fd7f49bdc399a8dc60ad93c13ff5cee36dbbc84256a8a30c259": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "actor_account_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "actor_name": {
+          "type": "varchar(100)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "comment": {
+          "type": "varchar(500)",
+          "extra": "",
+          "default": "",
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "event_key": {
+          "type": "varchar(80)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "ascii_bin",
+          "generation": ""
+        },
+        "event_type": {
+          "type": "varchar(32)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "ascii_bin",
+          "generation": ""
+        },
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "occurred_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "recorded_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "result_code": {
+          "type": "varchar(80)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "ascii_bin",
+          "generation": ""
+        },
+        "work_order_id": {
+          "type": "varchar(64)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "ascii_bin",
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        },
+        "uk_workflow_repair_event": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "work_order_id,event_key"
+        }
+      },
+      "checks": {
+        "ck_workflow_repair_event_type": {
+          "clause": "(`event_type` in (_utf8mb4\\'CREATED\\',_utf8mb4\\'ASSIGNMENT\\',_utf8mb4\\'START_REQUESTED\\',_utf8mb4\\'COMPLETION\\',_utf8mb4\\'ACCEPTANCE_REQUESTED\\',_utf8mb4\\'M1_CONFIRMED\\',_utf8mb4\\'ESCALATION\\',_utf8mb4\\'EVALUATION\\'))",
+          "enforced": "YES"
+        }
+      },
+      "foreignKeys": []
+    },
+    "83794e8e5f48cd3cbb86ef11f4cac3f756d996c3b8c7c13a7c01152aa6059aa5": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "accepted_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "assigned_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "assigned_by_account_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "assigned_by_name": {
+          "type": "varchar(100)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "assignee_account_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "assignee_name": {
+          "type": "varchar(100)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "assignment_version": {
+          "type": "bigint",
+          "extra": "",
+          "default": "0",
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "completed_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "created_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "created_by": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "created_by_name": {
+          "type": "varchar(100)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "deadline_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "description": {
+          "type": "varchar(2000)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "effective_resource_status": {
+          "type": "varchar(32)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "escalated_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "escalation_recorded_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "evaluated_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "evaluation_comment": {
+          "type": "varchar(500)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "flow_version": {
+          "type": "varchar(20)",
+          "extra": "",
+          "default": "LEGACY",
+          "nullable": "NO",
+          "collation": "ascii_bin",
+          "generation": ""
+        },
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "idempotency_key": {
+          "type": "varchar(36)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "ascii_bin",
+          "generation": ""
+        },
+        "last_sync_error": {
+          "type": "varchar(240)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "last_synced_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "m1_state": {
+          "type": "varchar(16)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "maintenance_blocked": {
+          "type": "tinyint(1)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "pending_target": {
+          "type": "varchar(16)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "rating": {
+          "type": "tinyint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "request_hash": {
+          "type": "varchar(64)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "ascii_bin",
+          "generation": ""
+        },
+        "room_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "started_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "status": {
+          "type": "varchar(32)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "sync_status": {
+          "type": "varchar(16)",
+          "extra": "",
+          "default": "CONFIRMED",
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "title": {
+          "type": "varchar(120)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "updated_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "work_order_id": {
+          "type": "varchar(64)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "ascii_bin",
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "idx_workflow_repair_creator": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "created_by,created_at,work_order_id"
+        },
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        },
+        "uk_workflow_repair_order": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "work_order_id"
+        },
+        "uk_workflow_repair_request": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "created_by,idempotency_key"
+        }
+      },
+      "checks": {
+        "ck_workflow_repair_flow": {
+          "clause": "(`flow_version` in (_utf8mb4\\'LEGACY\\',_utf8mb4\\'DISPATCH_V1\\'))",
+          "enforced": "YES"
+        },
+        "ck_workflow_repair_rating": {
+          "clause": "(((`rating` is null) and (`evaluated_at` is null) and (`evaluation_comment` is null)) or ((`rating` is not null) and (`rating` between 1 and 5) and (`evaluated_at` is not null) and (`evaluation_comment` is not null) and (`status` = _utf8mb4\\'ACCEPTED\\')))",
+          "enforced": "YES"
+        },
+        "ck_workflow_repair_status": {
+          "clause": "(`status` in (_utf8mb4\\'CREATED\\',_utf8mb4\\'ASSIGNED\\',_utf8mb4\\'IN_REPAIR\\',_utf8mb4\\'AWAITING_ACCEPTANCE\\',_utf8mb4\\'ACCEPTED\\'))",
+          "enforced": "YES"
+        },
+        "ck_workflow_repair_target": {
+          "clause": "((`pending_target` is null) or (`pending_target` in (_utf8mb4\\'IN_REPAIR\\',_utf8mb4\\'ACCEPTED\\')))",
+          "enforced": "YES"
+        }
+      },
+      "foreignKeys": []
+    }
+  }
+}

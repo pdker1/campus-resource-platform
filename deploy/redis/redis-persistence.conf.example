@@ -1,0 +1,5 @@
+# 仅配置参考，不替换现有Redis配置、不在本轮执行CONFIG或重启服务。
+# 合并前确认现有配置、数据路径与备份。本文件不能单独取代完整Redis配置。
+appendonly yes
+appendfsync everysec
+# dir应设为本机实际的独立持久目录，不在仓库保存Redis数据库或有效凭据。

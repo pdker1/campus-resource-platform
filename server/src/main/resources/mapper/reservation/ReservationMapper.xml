@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fudan.reservation.mapper.reservation.ReservationMapper">
+  <sql id="columns">CAST(r.id AS CHAR) id,CAST(r.student_id AS CHAR) student_id,CAST(r.study_room_id AS CHAR) study_room_id,CAST(r.seat_id AS CHAR) seat_id,
+    r.usage_date,r.start_at,r.end_at,r.status,r.signed_at,r.sign_in_source,r.cancelled_at,r.cancel_reason,r.created_at,r.updated_at,
+    room.name room_name,s.seat_code,room.location_description</sql>
+  <sql id="joins"> FROM reservation r JOIN study_room room ON room.id=r.study_room_id JOIN seat s ON s.id=r.seat_id</sql>
+  <sql id="adminJoins"><include refid="joins"/> JOIN student_profile st ON st.id=r.student_id JOIN login_account a ON a.id=st.account_id</sql>
+  <sql id="filter">
+    <where>
+      <if test="scopeRoomIds != null"><choose><when test="scopeRoomIds.size() > 0">AND r.study_room_id IN <foreach collection="scopeRoomIds" item="allowed" open="(" close=")" separator=",">#{allowed}</foreach></when><otherwise>AND 1=0</otherwise></choose></if>
+      <if test="student != null">AND r.student_id=#{student}</if>
+      <if test="q.scope == 'UPCOMING'">AND r.status IN ('RESERVED','SIGNED')</if>
+      <if test="q.scope == 'HISTORY'">AND r.status IN ('COMPLETED','CANCELLED')</if>
+      <if test="q.usageDate != null">AND r.usage_date=#{q.usageDate}</if>
+      <if test="q.status != null">AND r.status=#{q.status}</if>
+      <if test="q.studyRoomId != null">AND r.study_room_id=#{q.studyRoomId}</if>
+      <if test="q.seatId != null">AND r.seat_id=#{q.seatId}</if>
+      <if test="pattern != null">AND (st.name LIKE #{pattern} ESCAPE '!' OR a.login_name LIKE #{pattern} COLLATE utf8mb4_0900_bin ESCAPE '!' OR s.seat_code LIKE #{pattern} COLLATE utf8mb4_0900_bin ESCAPE '!'<if test="exact != null"> OR r.id=#{exact}</if>)</if>
+    </where>
+  </sql>
+  <select id="view" resultType="com.fudan.reservation.vo.reservation.ReservationView">SELECT <include refid="columns"/><include refid="joins"/> WHERE r.id=#{id}</select>
+  <select id="adminView" resultType="com.fudan.reservation.vo.reservation.AdminReservationView">SELECT <include refid="columns"/>,a.login_name,st.name student_name<include refid="adminJoins"/> WHERE r.id=#{id}</select>
+  <select id="list" resultType="com.fudan.reservation.vo.reservation.AdminReservationView">SELECT <include refid="columns"/>,a.login_name,st.name student_name<include refid="adminJoins"/><include refid="filter"/> ORDER BY r.start_at DESC,r.id DESC LIMIT #{q.pageSize} OFFSET #{offset}</select>
+  <select id="count" resultType="long">SELECT COUNT(*)<include refid="adminJoins"/><include refid="filter"/></select>
+  <select id="seats" resultType="com.fudan.reservation.vo.reservation.SeatAvailability">
+    SELECT CAST(id AS CHAR) id,CAST(study_room_id AS CHAR) study_room_id,seat_code,row_no,column_no,has_power,resource_status,archived_at,created_at,updated_at
+    FROM seat WHERE resource_status != 'ARCHIVED' AND study_room_id IN <foreach collection="rooms" item="id" open="(" close=")" separator=",">#{id}</foreach> ORDER BY row_no,column_no,id
+  </select>
+  <select id="occupied" resultType="com.fudan.reservation.entity.reservation.Reservation">
+    SELECT * FROM reservation WHERE status IN ('RESERVED','SIGNED') AND start_at &lt; #{end} AND end_at &gt; #{start}
+    AND (student_id=#{student} OR study_room_id IN <foreach collection="rooms" item="id" open="(" close=")" separator=",">#{id}</foreach>)
+  </select>
+</mapper>

@@ -1,0 +1,37 @@
+name: delivery-ci
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: gitea.event_name != 'pull_request' || gitea.event.pull_request.head.repo.full_name == gitea.repository
+    runs-on: fudan-windows
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: builtin:checkout
+        with:
+          ref: ${{ gitea.event.pull_request.head.sha || gitea.sha }}
+          fetch-depth: 0
+      - name: Real module tests and immutable build
+        run: |
+          node "$env:DELIVERY_CONTROL_ROOT/scripts/ci/build.cjs" --source . --run-id '${{ gitea.run_id }}' --pipeline-commit '${{ gitea.event.pull_request.head.sha || gitea.sha }}'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+  deploy-test:
+    needs: verify
+    if: gitea.ref_name != 'ci/history-m2'
+    runs-on: fudan-windows
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - name: Attested automatic all-module test deployment and HTTP verification
+        run: |
+          node "$env:DELIVERY_CONTROL_ROOT/scripts/ci/deploy-request.cjs" '${{ gitea.run_id }}' '${{ gitea.event.pull_request.head.sha || gitea.sha }}'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -1,7 +1,0 @@
-[
-  {"seedId":"central","name":"文科馆","campus":"邯郸校区","descs":"邯郸校区 · 人文社会科学阅读与学习空间。","background":"/libraries/fudan-arts.jpg"},
-  {"seedId":"east","name":"江湾馆","campus":"江湾校区","descs":"江湾校区 · 李兆基图书馆，服务阅读、学习与学术研究。","background":"/libraries/fudan-jiangwan.jpg"},
-  {"seedId":"fudan-science","name":"理科馆","campus":"邯郸校区","descs":"邯郸校区 · 理科图书馆，位于中央草坪西侧望道路。","background":"/libraries/fudan-science.jpg"},
-  {"seedId":"fudan-medical","name":"医科馆","campus":"枫林校区","descs":"枫林校区 · 康泉图书馆，面向生物医学与医学人文的阅读空间。","background":"/libraries/fudan-medical.jpg"},
-  {"seedId":"fudan-zhangjiang","name":"张江服务点","campus":"张江校区","descs":"张江校区 · 提供文献借阅与学习支持服务。","background":"/libraries/fudan-zhangjiang.jpg"}
-]

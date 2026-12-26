@@ -1,0 +1,47 @@
+server:
+  address: ${WORKFLOW_SERVER_ADDRESS:127.0.0.1}
+  port: ${WORKFLOW_PORT:8082}
+  error:
+    include-message: never
+    include-stacktrace: never
+spring:
+  application:
+    name: reservation-workflow
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+    serialization:
+      write-dates-as-timestamps: false
+  sql:
+    init:
+      mode: always
+  mvc:
+    throw-exception-if-no-handler-found: true
+  web:
+    resources:
+      add-mappings: false
+workflow:
+  repair-scheduling-enabled: ${WORKFLOW_REPAIR_SCHEDULING_ENABLED:true}
+  classroom-scheduling-enabled: ${WORKFLOW_CLASSROOM_SCHEDULING_ENABLED:true}
+  database-host: ${WORKFLOW_DB_HOST:127.0.0.1}
+  database-port: ${WORKFLOW_DB_PORT:3306}
+  database-name: ${WORKFLOW_DB_NAME:fudan_workflow}
+  database-username: ${WORKFLOW_DB_USERNAME:workflow}
+  database-password: ${WORKFLOW_DB_PASSWORD:}
+  database-connection-timeout-ms: ${WORKFLOW_DB_CONNECTION_TIMEOUT_MS:10000}
+  m1-base-url: ${M1_BASE_URL:http://127.0.0.1:8080}
+  service-token: ${M1_WORKFLOW_SERVICE_TOKEN:}
+  assistant:
+    api-key: ${DEEPSEEK_API_KEY:}
+    base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}
+    model: ${DEEPSEEK_MODEL:deepseek-flash}
+    connect-timeout-ms: ${DEEPSEEK_CONNECT_TIMEOUT_MS:5000}
+    read-timeout-ms: ${DEEPSEEK_READ_TIMEOUT_MS:30000}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
