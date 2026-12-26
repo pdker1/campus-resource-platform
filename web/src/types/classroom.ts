@@ -1,5 +1,5 @@
-export type ApplicationStatus = 'PENDING_INITIAL' | 'PENDING_FINAL' | 'CONFIRMING' | 'APPROVED' | 'COMPLETED' | 'REJECTED' | 'EXPIRED'
-export type ApplicationAction = 'initial-approval' | 'final-approval' | 'rejection' | 'sync'
+export type ApplicationStatus = 'PENDING_INITIAL' | 'PENDING_FINAL' | 'CONFIRMING' | 'APPROVED' | 'COMPLETED' | 'REJECTED' | 'EXPIRED' | 'WITHDRAWN'
+export type ApplicationAction = 'initial-approval' | 'final-approval' | 'rejection' | 'sync' | 'withdrawal'
 export type ApplicationScope = 'mine' | 'review' | 'pending'
 
 export interface EligibleClassroom {
@@ -7,18 +7,21 @@ export interface EligibleClassroom {
   name: string
   openHour: number
   closeHour: number
+  registeredSeatCount: number
 }
 export interface ApplicationInput {
   roomId: string
   startAt: string
   endAt: string
   purpose?: string
+  attendeeCount?: number
 }
 export interface ClassroomApplication {
   id: string
   roomId: string
   roomName?: string | null
   purpose: string | null
+  attendeeCount: number | null
   applicantAccountId: string
   applicantName: string
   startAt: string

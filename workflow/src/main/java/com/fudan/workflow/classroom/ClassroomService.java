@@ -38,13 +38,21 @@ public class ClassroomService {
         if(key==null || !key.matches("(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"))throw ClassroomRules.invalid("提交需要UUID格式的Idempotency-Key");
         String normalized=key.toLowerCase(Locale.ROOT),purpose=ClassroomRules.text(input.purpose,2000);
         Instant start=ClassroomRules.instant(input.startAt),end=ClassroomRules.instant(input.endAt);
-        String hash=hash(Arrays.asList(input.roomId,start.toString(),end.toString(),purpose));
+        if(input.attendeeCount<1)throw ClassroomRules.invalid("申请人数须为正整数");
+        // 旧请求省略人数，与显式 1 人共用原摘要，迁移前的提交键仍可回放。
+        List<Object> content=new ArrayList<>(Arrays.asList(input.roomId,start.toString(),end.toString(),purpose));
+        if(input.attendeeCount!=1)content.add(input.attendeeCount);
+        String hash=hash(content);
         ClassroomApplication previous=applications.byRequest(user.accountId,normalized);
         if(previous!=null)return replay(previous,hash);
         if(!user.classroomApplicationEligible)throw new WorkflowException(403,10003,"当前账号未获整室申请资格");
         if("STUDENT".equals(user.accountType) && user.mustChangePassword)throw new WorkflowException(403,11003,"请先修改初始或重置密码，再新建整室申请");
         ClassroomRules.interval(start,end,now());
         JsonNode room=m1.classroomRoom(input.roomId,authorization);
+        JsonNode capacity=room.path("registeredSeatCount");
+        if(!capacity.isIntegralNumber() || !capacity.canConvertToInt() || capacity.intValue()<0)
+            throw new WorkflowException(503,10005,"暂时无法核实教室容量，请稍后重试");
+        if(input.attendeeCount>capacity.intValue())throw ClassroomRules.invalid("申请人数超过教室登记座位数（"+capacity.intValue()+" 人）");
         int open=room.path("openHour").asInt(-1),close=room.path("closeHour").asInt(-1);
         LocalDate day=start.atZone(ClassroomRules.ZONE).toLocalDate();
         int startHour=start.atZone(ClassroomRules.ZONE).getHour();
@@ -55,6 +63,7 @@ public class ClassroomService {
             ClassroomApplication existing=applications.byRequest(user.accountId,normalized);
             if(existing!=null)return replay(existing,hash);
             ClassroomApplication a=new ClassroomApplication();a.id="M2-"+UUID.randomUUID();a.roomId=input.roomId;a.roomName=room.path("name").asText();a.purpose=purpose;
+            a.attendeeCount=input.attendeeCount;
             a.applicantAccountId=user.accountId;a.applicantName=user.name;a.startAt=start;a.endAt=end;a.submittedAt=at;a.deadlineAt=ClassroomRules.deadline(at,start);
             a.idempotencyKey=normalized;a.requestHash=hash;a.status="PENDING_INITIAL";a.syncStatus="CONFIRMED";a.createdAt=at;a.updatedAt=at;
             applications.insert(a);applications.event(a,"CREATE","SUBMITTED",user.accountId,user.name,"SUBMITTED","",at);
@@ -77,6 +86,23 @@ public class ClassroomService {
     }
     public ClassroomApplication detail(String id,M1Client.UserIdentity user) {
         ClassroomApplication a=require(id,false);canRead(a,user);a.events=applications.events(id);return a;
+    }
+    public ClassroomApplication withdraw(String id,M1Client.UserIdentity user) {
+        return transactions.execute(tx->{
+            ClassroomApplication a=require(id,true);
+            if(!user.accountId.equals(a.applicantAccountId))throw new WorkflowException(404,10004,"申请不存在或无权访问");
+            if("WITHDRAWN".equals(a.status))return a;
+            Instant at=now();
+            expireWaiting(a,at);
+            if("EXPIRED".equals(a.status))return a;
+            if(!("PENDING_INITIAL".equals(a.status) || "PENDING_FINAL".equals(a.status))
+                    || a.pendingTarget!=null || !"CONFIRMED".equals(a.syncStatus))throw ClassroomRules.conflict();
+            // 两级待审均未占用教室，撤回只在本地落状态和事件。
+            a.status="WITHDRAWN";a.resultCode="WITHDRAWN";a.updatedAt=at;
+            applications.save(a);
+            applications.event(a,"WITHDRAWN","WITHDRAWN",user.accountId,user.name,a.resultCode,"",at);
+            return a;
+        });
     }
     public ClassroomApplication initialApproval(String id,String comment,M1Client.UserIdentity user,String authorization) {
         ClassroomApplication before=require(id,false);initialActor(before,user);String text=ClassroomRules.text(comment,500);

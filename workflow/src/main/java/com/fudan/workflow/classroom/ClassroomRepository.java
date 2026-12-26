@@ -29,8 +29,8 @@ public class ClassroomRepository {
         catch(EmptyResultDataAccessException missing){return null;}
     }
     public void insert(ClassroomApplication a) {
-        jdbc.update("INSERT INTO workflow_classroom_application(application_id,room_id,room_name,purpose,applicant_account_id,applicant_name,idempotency_key,request_hash,start_at,end_at,submitted_at,deadline_at,status,sync_status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                a.id,a.roomId,a.roomName,a.purpose,a.applicantAccountId,a.applicantName,a.idempotencyKey,a.requestHash,
+        jdbc.update("INSERT INTO workflow_classroom_application(application_id,room_id,room_name,purpose,attendee_count,applicant_account_id,applicant_name,idempotency_key,request_hash,start_at,end_at,submitted_at,deadline_at,status,sync_status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                a.id,a.roomId,a.roomName,a.purpose,a.attendeeCount,a.applicantAccountId,a.applicantName,a.idempotencyKey,a.requestHash,
                 millis(a.startAt),millis(a.endAt),millis(a.submittedAt),millis(a.deadlineAt),a.status,a.syncStatus,millis(a.createdAt),millis(a.updatedAt));
     }
     public void save(ClassroomApplication a) {
@@ -91,6 +91,7 @@ public class ClassroomRepository {
     private static Instant instant(ResultSet row,String column)throws SQLException{Object value=row.getObject(column);return value==null?null:Instant.ofEpochMilli(((Number)value).longValue());}
     private ClassroomApplication map(ResultSet row)throws SQLException {
         ClassroomApplication a=new ClassroomApplication();a.id=row.getString("application_id");a.roomId=row.getString("room_id");a.roomName=row.getString("room_name");a.purpose=row.getString("purpose");
+        a.attendeeCount=(Integer)row.getObject("attendee_count");
         a.applicantAccountId=row.getString("applicant_account_id");a.applicantName=row.getString("applicant_name");a.idempotencyKey=row.getString("idempotency_key");a.requestHash=row.getString("request_hash");
         a.status=row.getString("status");a.syncStatus=row.getString("sync_status");a.pendingTarget=row.getString("pending_target");a.lastSyncError=row.getString("last_sync_error");a.resultCode=row.getString("result_code");
         a.initialReviewerAccountId=row.getString("initial_reviewer_account_id");a.initialComment=row.getString("initial_comment");a.finalReviewerAccountId=row.getString("final_reviewer_account_id");a.finalComment=row.getString("final_comment");

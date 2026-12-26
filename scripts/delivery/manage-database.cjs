@@ -68,6 +68,9 @@ function migrationPlan(module,source,actual,target){
     const schema=fs.readFileSync(path.join(source,'workflow/src/main/resources/schema.sql'),'utf8');
     if(!actual.workflow_repair_order){const table=m.creates(schema).find(item=>item.name==='workflow_repair_order');steps.push({version:'core/workflow_repair_order',checksum:m.hash(table.sql),sql:table.sql});}
     if(target.workflow_classroom_application&&(!actual.workflow_classroom_application||!actual.workflow_classroom_event))add('workflow/src/main/resources/db/migrations/20261123-classroom-applications.sql');
+    if(target.workflow_classroom_application?.columns.attendee_count &&
+        (!actual.workflow_classroom_application?.columns.attendee_count || !m.equal(actual.workflow_classroom_event,target.workflow_classroom_event)))
+      add('workflow/src/main/resources/db/migrations/20261226-classroom-withdrawal.sql');
     if(target.workflow_repair_event&&(!actual.workflow_repair_event||!m.equal(actual.workflow_repair_order,target.workflow_repair_order)))add('workflow/src/main/resources/db/migrations/20261123-repair-dispatch.sql');
   }
   return steps;

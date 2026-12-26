@@ -34,7 +34,7 @@ public class ClassroomBookingService {
     }
     public List<RoomView> candidates() {requireApplicant();return rooms.classroomCandidates();}
     public RoomView candidate(String rawRoom) {
-        requireApplicant();RoomView room=rooms.view(id(rawRoom));
+        requireApplicant();RoomView room=rooms.classroomCandidate(id(rawRoom));
         if(room==null || !room.getClassroomBookingEnabled() || !"ENABLED".equals(room.getResourceStatus()) || room.getMaintenanceBlocked())throw new BusinessException(ErrorCode.NOT_FOUND);return room;
     }
     public Map<String,Object> availability(String rawRoom,String usageDate,String startAt,String endAt) {
@@ -92,7 +92,7 @@ public class ClassroomBookingService {
         }
         if(!"ACTIVE".equals(input.state))throw new BusinessException(ErrorCode.INVALID_PARAMETER);
         ClassroomSourceView requested=request(roomId,application,input);
-        if(current!=null) {if(!Objects.equals(current.requestHash,requested.requestHash))throw new BusinessException(ErrorCode.CONFLICT,"同一申请编号不能更换时段或审批归属",null);return current;}
+        if(current!=null) {if(!Objects.equals(current.requestHash,requested.requestHash))throw new BusinessException(ErrorCode.CONFLICT,"同一申请编号不能更换人数、时段或审批归属",null);return current;}
         long applicant=id(input.applicantAccountId),initial=id(input.initialReviewerAccountId),reviewer=id(input.finalReviewerAccountId);
         if(applicant==initial || applicant==reviewer || initial==reviewer)throw new BusinessException(ErrorCode.FORBIDDEN);
         LoginAccount account=accounts.lock(applicant);IdentityView identity=account==null?null:accounts.identity(applicant);
@@ -105,6 +105,9 @@ public class ClassroomBookingService {
         Instant now=ClassroomBookingTime.now(clock);if(requested.submittedAt.isAfter(now))throw new BusinessException(ErrorCode.INVALID_PARAMETER);
         if(!now.isBefore(requested.deadlineAt))throw new BusinessException(ErrorCode.CLASSROOM_DEADLINE);
         ClassroomBookingTime.interval(requested.startAt,requested.endAt,now,room.getOpenHour(),room.getCloseHour());
+        // 座位注销与首次占用共用教室行锁。已生效的重试沿用原结果。
+        int attendees=input.attendeeCount==null?1:input.attendeeCount;
+        if(attendees>rooms.classroomCandidate(roomId).getRegisteredSeatCount())throw new BusinessException(ErrorCode.CLASSROOM_CAPACITY);
         if(store.personalConflicts(roomId,requested.startAt,requested.endAt)>0)throw new BusinessException(ErrorCode.CLASSROOM_PERSONAL_CONFLICT);
         if(store.blocked(roomId,requested.startAt,requested.endAt))throw new BusinessException(ErrorCode.CLASSROOM_OCCUPIED);
         requested.effectiveAt=ClassroomBookingTime.now(clock);
@@ -120,7 +123,9 @@ public class ClassroomBookingService {
         v.startAt=ClassroomBookingTime.instant(input.startAt);v.endAt=ClassroomBookingTime.instant(input.endAt);v.submittedAt=ClassroomBookingTime.instant(input.submittedAt);v.deadlineAt=ClassroomBookingTime.instant(input.deadlineAt);
         Instant expected=v.submittedAt.plusSeconds(86400).isBefore(v.startAt)?v.submittedAt.plusSeconds(86400):v.startAt;
         if(!expected.equals(v.deadlineAt))throw new BusinessException(ErrorCode.INVALID_PARAMETER);
-        v.requestHash=Digests.hex(String.join("|",v.roomId,v.applicationId,v.applicantAccountId,v.initialReviewerAccountId,v.finalReviewerAccountId,v.startAt.toString(),v.endAt.toString(),v.submittedAt.toString(),v.deadlineAt.toString()));return v;
+        String content=String.join("|",v.roomId,v.applicationId,v.applicantAccountId,v.initialReviewerAccountId,v.finalReviewerAccountId,v.startAt.toString(),v.endAt.toString(),v.submittedAt.toString(),v.deadlineAt.toString());
+        if(input.attendeeCount!=null && input.attendeeCount!=1)content+="|"+input.attendeeCount;
+        v.requestHash=Digests.hex(content);return v;
     }
     private void audit(String type,long id,String label,Object before,Object after) {
         try {jdbc.update("INSERT INTO operation_log(operator_account_id,operation_source,action_type,object_type,object_id,object_label,details,event_key,occurred_at) VALUES(?,'ADMIN','UPDATE_CLASSROOM_CONFIG',?,?,?,?,?,?)",sessions.currentAccount().getId(),type,id,label,json.writeValueAsString(map("before",before,"after",after)),Digests.sha256("CLASSROOM_CONFIG:"+UUID.randomUUID()),Timestamp.from(ClassroomBookingTime.now(clock)));}

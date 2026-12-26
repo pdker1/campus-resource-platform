@@ -35,7 +35,8 @@ public enum ErrorCode {
     CLASSROOM_DEADLINE(14003,HttpStatus.CONFLICT,"已过整室审批截止，不能首次生效"),
     CLASSROOM_NOT_AVAILABLE(14004,HttpStatus.CONFLICT,"教室当前不可整室借用"),
     CLASSROOM_ELIGIBILITY(14005,HttpStatus.FORBIDDEN,"未获整室申请资格"),
-    CLASSROOM_INTERVAL(14006,HttpStatus.CONFLICT,"整室申请时段或日期不符合规则");
+    CLASSROOM_INTERVAL(14006,HttpStatus.CONFLICT,"整室申请时段或日期不符合规则"),
+    CLASSROOM_CAPACITY(14007,HttpStatus.CONFLICT,"申请人数超过教室当前登记座位数");
 
     private final int code;
     private final HttpStatus status;

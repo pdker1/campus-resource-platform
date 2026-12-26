@@ -36,6 +36,10 @@ public class ClassroomController {
             @RequestHeader(value="Authorization",required=false)String authorization,@RequestBody(required=false)ClassroomReviewInput input) {
         return result(service.reject(id,input==null?null:input.comment,m1.identity(authorization),authorization));
     }
+    @PostMapping("/{id}/withdrawal")public ResponseEntity<ApiResponse<ClassroomApplication>> withdraw(@PathVariable String id,
+            @RequestHeader(value="Authorization",required=false)String authorization) {
+        return result(service.withdraw(id,m1.identity(authorization)));
+    }
     @PostMapping("/{id}/sync")public ResponseEntity<ApiResponse<ClassroomApplication>> sync(@PathVariable String id,
             @RequestHeader(value="Authorization",required=false)String authorization) {
         return result(service.sync(id,m1.identity(authorization)));

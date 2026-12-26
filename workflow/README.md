@@ -40,7 +40,7 @@ mvn.cmd -o '-Dmaven.repo.local=D:\project\big_pj\.tools\m2' -f workflow/pom.xml 
 
 ## M2整教室申请
 
-前缀为`/api/v1/workflow/classroom-applications`：本人申请／列表／详情，以及初审、终审、驳回和结果核对。资格、显式教室初审范围、当前系统终审及资源占用由M1真实HTTP协作；待审不占座，未知结果持久保留PENDING，用同一申请ID核对。新增两张M2表使用追加建表语句及启动结构检查，原M3记录继续保留。
+前缀为`/api/v1/workflow/classroom-applications`：本人申请／列表／详情／待审撤回，以及初审、终审、驳回和结果核对。资格、显式教室初审范围、当前系统终审及资源占用由M1真实HTTP协作；待审不占座，未知结果持久保留PENDING，用同一申请ID核对。M2 表按版本升级，启动时在工作流迁移锁内补齐人数列和撤回约束。旧单人数保留为空，旧客户端省略人数时按 1 人新建。
 
 已确认规则、完整接口、截止与恢复语义、迁移和实际验收集中见[M2实施专题](../docs/development/M2整室/12.M2整教室预约.md)。可用`node workflow/scripts/verify-classroom.cjs`在已识别归属的本机隔离MySQL中复跑工作流测试；该入口使用专用测试库和隔离构建副本，真实跨服务网络另按专题第4节执行。
 

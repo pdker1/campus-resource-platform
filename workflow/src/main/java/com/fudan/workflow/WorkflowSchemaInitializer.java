@@ -37,6 +37,9 @@ public class WorkflowSchemaInitializer implements InitializingBean {
                 }
                 execute(connection, "UPDATE workflow_repair_order SET sync_status='PENDING' WHERE pending_target IS NOT NULL AND sync_status='CONFIRMED'");
                 RepairSchemaUpgrade.apply(connection);
+                // 两张 M2 表各自原子升级，中途重启时只补未完成的步骤。
+                org.springframework.jdbc.datasource.init.ScriptUtils.executeSqlScript(connection,
+                        new org.springframework.core.io.ClassPathResource("db/migrations/20261226-classroom-withdrawal.sql"));
             } finally {
                 execute(connection, "DO RELEASE_LOCK('fudan_workflow_schema')");
             }

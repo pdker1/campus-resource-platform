@@ -33,7 +33,7 @@ class ClassroomServiceTest {
         doAnswer(i->{ClassroomApplication a=i.getArgument(0);rows.put(a.id,a);return null;}).when(repository).insert(any());
         doAnswer(i->{ClassroomApplication a=i.getArgument(0);events.putIfAbsent(a.id+":"+i.getArgument(1),i.getArgument(5));return null;}).when(repository).event(any(),anyString(),anyString(),nullable(String.class),anyString(),anyString(),nullable(String.class),any());
         when(repository.work(any(),anyInt())).thenReturn(Collections.singletonList(app.id));
-        when(m1.classroomRoom(anyString(),anyString())).thenReturn(new ObjectMapper().readTree("{\"id\":\"1\",\"name\":\"Test\",\"openHour\":0,\"closeHour\":24}"));
+        when(m1.classroomRoom(anyString(),anyString())).thenReturn(new ObjectMapper().readTree("{\"id\":\"1\",\"name\":\"Test\",\"openHour\":0,\"closeHour\":24,\"registeredSeatCount\":2}"));
         when(m1.writeClassroom(any(),eq("ACTIVE"),eq(false))).thenAnswer(i->new M1Client.ClassroomRemoteState("ACTIVE",time,null));
         when(m1.writeClassroom(any(),eq("RELEASED"),anyBoolean())).thenAnswer(i->new M1Client.ClassroomRemoteState("RELEASED",null,time));
     }
@@ -41,6 +41,41 @@ class ClassroomServiceTest {
     ClassroomApplication finalFor(M1Client.UserIdentity actor,String comment){when(m1.identity("Bearer final")).thenReturn(actor);return service.finalApproval(app.id,comment,actor,"Bearer final");}
     ClassroomApplication rejectFor(M1Client.UserIdentity actor,String comment){when(m1.identity("Bearer reject")).thenReturn(actor);return service.reject(app.id,comment,actor,"Bearer reject");}
     void initiallyApproved(){assertEquals("PENDING_FINAL",initialFor(initial,null).status);}
+    @Test void onlyTheOwnerMayWithdrawAndTheDeadlineWinsEvenBeforeTheSchedulerRuns() {
+        assertEquals(404,assertThrows(WorkflowException.class,()->service.withdraw(app.id,terminal)).status);
+        assertEquals("PENDING_INITIAL",app.status);
+        time=app.deadlineAt;
+        assertEquals("EXPIRED",service.withdraw(app.id,applicant).status);
+        assertEquals("DEADLINE_EXCEEDED",events.get(app.id+":EXPIRED"));
+        assertFalse(events.containsKey(app.id+":WITHDRAWN"));
+        verifyNoInteractions(m1);
+    }
+    @Test void withdrawalCannotReopenOrReleaseAnExistingDecision() {
+        for(String status:Arrays.asList("CONFIRMING","APPROVED","REJECTED","COMPLETED")) {
+            app.status=status;
+            assertEquals(409,assertThrows(WorkflowException.class,()->service.withdraw(app.id,applicant)).status);
+            assertEquals(status,app.status);
+        }
+        verifyNoInteractions(m1);
+    }
+    @Test void attendanceDefaultsOnlyOnOmissionAndCannotExceedTheRegisteredCapacity() throws Exception {
+        ObjectMapper mapper=new ObjectMapper();
+        CreateClassroomInput input=mapper.readValue("{}",CreateClassroomInput.class);
+        assertEquals(1,input.attendeeCount);
+        for(String invalid:Arrays.asList("1.5","true","null","\"2\"","2147483648"))
+            assertThrows(com.fasterxml.jackson.core.JsonProcessingException.class,
+                    ()->mapper.readValue("{\"attendeeCount\":"+invalid+"}",CreateClassroomInput.class));
+        input.roomId="1";input.startAt=app.startAt.toString();input.endAt=app.endAt.toString();
+        String key=UUID.randomUUID().toString();
+        for(int n:new int[]{-1,0,3}){
+            input.attendeeCount=n;
+            assertEquals(400,assertThrows(WorkflowException.class,()->service.create(input,key,applicant,"Bearer test")).status);
+        }
+        input.attendeeCount=2;
+        assertEquals(2,service.create(input,key,applicant,"Bearer test").attendeeCount);
+        when(m1.classroomRoom(anyString(),anyString())).thenReturn(mapper.readTree("{}"));
+        assertEquals(503,assertThrows(WorkflowException.class,()->service.create(input,UUID.randomUUID().toString(),applicant,"Bearer test")).status);
+    }
     @Test void submissionIsEligibleOnlyAndIdempotencyBindsNormalizedContent() {
         CreateClassroomInput input=new CreateClassroomInput();input.roomId="1";input.startAt=app.startAt.toString();input.endAt=app.endAt.toString();String key=UUID.randomUUID().toString();
         assertThrows(WorkflowException.class,()->service.create(input,key,user("10",false,Collections.emptyMap(),false),"Bearer test"));verifyNoInteractions(m1);

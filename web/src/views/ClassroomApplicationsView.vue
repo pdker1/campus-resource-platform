@@ -153,7 +153,7 @@ useVisiblePolling(load)
     <article v-for="row in items" :key="row.id" class="admin-panel application-card">
       <div class="account-heading"><h2>{{ row.roomName || ('教室 ' + row.roomId) }}</h2><strong>{{ applicationStatus[row.status] }}</strong></div>
       <p>{{ beijingTime(row.startAt) }} — {{ beijingTime(row.endAt) }}</p>
-      <p class="muted">{{ row.applicantName }} · {{ row.id }}</p>
+      <p class="muted">{{ row.applicantName }} · {{ row.attendeeCount == null ? '历史人数未填' : row.attendeeCount + ' 人' }} · {{ row.id }}</p>
       <p v-if="row.status === 'PENDING_INITIAL' || row.status === 'PENDING_FINAL'" class="muted">审批截止 {{ beijingTime(row.deadlineAt) }}</p>
       <button class="btn ghost" :aria-label="'查看申请 ' + row.id" @click="readDetail(row.id)">查看详情</button>
     </article>
@@ -170,8 +170,10 @@ useVisiblePolling(load)
         <dl class="identity-grid">
           <div><dt>申请编号</dt><dd>{{ detail.id }}</dd></div><div><dt>申请人</dt><dd>{{ detail.applicantName }}（{{ detail.applicantAccountId }}）</dd></div>
           <div><dt>申请时段</dt><dd>{{ beijingTime(detail.startAt) }} — {{ beijingTime(detail.endAt) }}</dd></div>
+          <div><dt>使用人数</dt><dd>{{ detail.attendeeCount == null ? '历史申请未填写' : detail.attendeeCount + ' 人' }}</dd></div>
           <div><dt>审批截止</dt><dd>{{ beijingTime(detail.deadlineAt) }}</dd></div>
           <div><dt>提交时间</dt><dd>{{ beijingTime(detail.submittedAt) }}</dd></div>
+          <div v-if="detail.status === 'WITHDRAWN'"><dt>撤回时间</dt><dd>{{ beijingTime(detail.updatedAt) }}</dd></div>
           <div v-if="detail.effectiveAt"><dt>占用生效</dt><dd>{{ beijingTime(detail.effectiveAt) }}</dd></div>
           <div v-if="detail.releasedAt"><dt>占用结束</dt><dd>{{ beijingTime(detail.releasedAt) }}</dd></div>
         </dl>
@@ -182,7 +184,8 @@ useVisiblePolling(load)
         <p v-if="detail.syncStatus === 'PENDING'" class="notice">正在核对预约系统的占用结果。{{ detail.lastSyncError }}</p>
         <p v-if="actionError" class="form-error" role="alert">{{ actionError }}</p>
         <form v-if="pendingAction" class="auth-form" @submit.prevent="execute">
-          <label v-if="pendingAction !== 'sync'">审批意见（选填）<textarea v-model="comment" rows="2" :disabled="busy"/></label>
+          <p v-if="pendingAction === 'withdrawal'">撤回后将停止审批，保留已有记录。如需再次借用，请重新提交申请。</p>
+          <label v-else-if="pendingAction !== 'sync'">审批意见（选填）<textarea v-model="comment" rows="2" :disabled="busy"/></label>
           <p v-if="pendingAction === 'final-approval'">终审将向预约系统核对完整时段并申请占用全部座位。</p>
           <div class="button-row"><button class="btn primary" :disabled="busy">确认{{ actionLabel[pendingAction] }}</button>
             <button type="button" class="btn ghost" :disabled="busy" @click="pendingAction = null">取消</button></div>
@@ -199,4 +202,6 @@ useVisiblePolling(load)
 .application-card h2 { font-size: 20px; }
 .application-card p { margin: 10px 0; }
 .application-text, dd { white-space: pre-wrap; overflow-wrap: anywhere; }
+.identity-grid dt { white-space: nowrap; }
+.identity-grid { row-gap: 8px; }
 </style>

@@ -140,6 +140,15 @@
           "workflow_repair_event": "c8ccc0f3f95d6fd7f49bdc399a8dc60ad93c13ff5cee36dbbc84256a8a30c259",
           "workflow_repair_order": "83794e8e5f48cd3cbb86ef11f4cac3f756d996c3b8c7c13a7c01152aa6059aa5"
         }
+      },
+      "e46f125b6f80eaf00cda6519c863d83a88054b5c384cbf28f84f4455b412f2a3": {
+        "commits": [],
+        "tableRefs": {
+          "workflow_classroom_application": "9fb990a802ab69fa44e0f4dd56dfa645b8e729cb52691810a40a373abb87f64b",
+          "workflow_classroom_event": "72c2b6c4aa8eba560730cdb32b1d3c111bd72402b96cf60f627836242cc53f47",
+          "workflow_repair_event": "c8ccc0f3f95d6fd7f49bdc399a8dc60ad93c13ff5cee36dbbc84256a8a30c259",
+          "workflow_repair_order": "83794e8e5f48cd3cbb86ef11f4cac3f756d996c3b8c7c13a7c01152aa6059aa5"
+        }
       }
     }
   },
@@ -4130,6 +4139,419 @@
         },
         "ck_workflow_repair_target": {
           "clause": "((`pending_target` is null) or (`pending_target` in (_utf8mb4\\'IN_REPAIR\\',_utf8mb4\\'ACCEPTED\\')))",
+          "enforced": "YES"
+        }
+      },
+      "foreignKeys": []
+    },
+    "9fb990a802ab69fa44e0f4dd56dfa645b8e729cb52691810a40a373abb87f64b": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "applicant_account_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "applicant_name": {
+          "type": "varchar(100)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "application_id": {
+          "type": "varchar(64)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "ascii_bin",
+          "generation": ""
+        },
+        "attendee_count": {
+          "type": "int",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "created_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "deadline_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "effective_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "end_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "final_comment": {
+          "type": "varchar(500)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "final_reviewed_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "final_reviewer_account_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "idempotency_key": {
+          "type": "varchar(36)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "ascii_bin",
+          "generation": ""
+        },
+        "initial_comment": {
+          "type": "varchar(500)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "initial_reviewed_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "initial_reviewer_account_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "last_sync_error": {
+          "type": "varchar(240)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "last_synced_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "pending_target": {
+          "type": "varchar(8)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": "ascii_bin",
+          "generation": ""
+        },
+        "purpose": {
+          "type": "varchar(2000)",
+          "extra": "",
+          "default": "",
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "released_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "request_hash": {
+          "type": "char(64)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "ascii_bin",
+          "generation": ""
+        },
+        "result_code": {
+          "type": "varchar(48)",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": "ascii_bin",
+          "generation": ""
+        },
+        "room_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "room_name": {
+          "type": "varchar(100)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "start_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "status": {
+          "type": "varchar(24)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "ascii_bin",
+          "generation": ""
+        },
+        "submitted_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "sync_status": {
+          "type": "varchar(12)",
+          "extra": "",
+          "default": "CONFIRMED",
+          "nullable": "NO",
+          "collation": "ascii_bin",
+          "generation": ""
+        },
+        "updated_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "idx_classroom_application_owner": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "applicant_account_id,created_at,application_id"
+        },
+        "idx_classroom_application_room": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "room_id,created_at,application_id"
+        },
+        "idx_classroom_application_work": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "status,deadline_at,end_at,updated_at"
+        },
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        },
+        "uk_classroom_application": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "application_id"
+        },
+        "uk_classroom_application_request": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "applicant_account_id,idempotency_key"
+        }
+      },
+      "checks": {
+        "ck_classroom_application_final": {
+          "clause": "((`final_reviewer_account_id` is null) or ((`initial_reviewer_account_id` is not null) and (`final_reviewer_account_id` <> `initial_reviewer_account_id`) and (`final_reviewer_account_id` <> `applicant_account_id`)))",
+          "enforced": "YES"
+        },
+        "ck_classroom_application_initial": {
+          "clause": "((`initial_reviewer_account_id` is null) or (`initial_reviewer_account_id` <> `applicant_account_id`))",
+          "enforced": "YES"
+        },
+        "ck_classroom_application_interval": {
+          "clause": "(((`start_at` % 3600000) = 0) and ((`end_at` % 3600000) = 0) and (floor(((`start_at` + 28800000) / 86400000)) = floor((((`end_at` - 1) + 28800000) / 86400000))))",
+          "enforced": "YES"
+        },
+        "ck_classroom_application_status": {
+          "clause": "(`status` in (_utf8mb4\\'PENDING_INITIAL\\',_utf8mb4\\'PENDING_FINAL\\',_utf8mb4\\'CONFIRMING\\',_utf8mb4\\'APPROVED\\',_utf8mb4\\'REJECTED\\',_utf8mb4\\'EXPIRED\\',_utf8mb4\\'COMPLETED\\',_utf8mb4\\'WITHDRAWN\\'))",
+          "enforced": "YES"
+        },
+        "ck_classroom_application_sync": {
+          "clause": "(((`pending_target` is null) and (`sync_status` = _utf8mb4\\'CONFIRMED\\')) or ((`pending_target` is not null) and (`pending_target` in (_utf8mb4\\'ACTIVE\\',_utf8mb4\\'RELEASED\\')) and (`sync_status` = _utf8mb4\\'PENDING\\')))",
+          "enforced": "YES"
+        },
+        "ck_classroom_application_times": {
+          "clause": "((`start_at` < `end_at`) and (`submitted_at` < `deadline_at`) and (`deadline_at` <= `start_at`) and (`deadline_at` <= (`submitted_at` + 86400000)))",
+          "enforced": "YES"
+        },
+        "ck_classroom_attendees": {
+          "clause": "((`attendee_count` is null) or (`attendee_count` > 0))",
+          "enforced": "YES"
+        }
+      },
+      "foreignKeys": []
+    },
+    "72c2b6c4aa8eba560730cdb32b1d3c111bd72402b96cf60f627836242cc53f47": {
+      "engine": "InnoDB",
+      "collation": "utf8mb4_0900_ai_ci",
+      "kind": "BASE TABLE",
+      "columns": {
+        "actor_account_id": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "YES",
+          "collation": null,
+          "generation": ""
+        },
+        "actor_name": {
+          "type": "varchar(100)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "application_id": {
+          "type": "varchar(64)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "ascii_bin",
+          "generation": ""
+        },
+        "comment": {
+          "type": "varchar(500)",
+          "extra": "",
+          "default": "",
+          "nullable": "NO",
+          "collation": "utf8mb4_0900_ai_ci",
+          "generation": ""
+        },
+        "event_key": {
+          "type": "varchar(32)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "ascii_bin",
+          "generation": ""
+        },
+        "event_type": {
+          "type": "varchar(32)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "ascii_bin",
+          "generation": ""
+        },
+        "id": {
+          "type": "bigint",
+          "extra": "auto_increment",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "occurred_at": {
+          "type": "bigint",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": null,
+          "generation": ""
+        },
+        "result_code": {
+          "type": "varchar(48)",
+          "extra": "",
+          "default": null,
+          "nullable": "NO",
+          "collation": "ascii_bin",
+          "generation": ""
+        }
+      },
+      "indexes": {
+        "idx_classroom_event_application": {
+          "prefix": null,
+          "unique": 0,
+          "columns": "application_id,occurred_at,id"
+        },
+        "PRIMARY": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "id"
+        },
+        "uk_classroom_event": {
+          "prefix": null,
+          "unique": 1,
+          "columns": "application_id,event_key"
+        }
+      },
+      "checks": {
+        "ck_classroom_event_type": {
+          "clause": "(`event_type` in (_utf8mb4\\'SUBMITTED\\',_utf8mb4\\'INITIAL_REVIEW\\',_utf8mb4\\'FINAL_REVIEW\\',_utf8mb4\\'M1_CONFIRMED\\',_utf8mb4\\'EXPIRED\\',_utf8mb4\\'REJECTED\\',_utf8mb4\\'COMPLETED\\',_utf8mb4\\'WITHDRAWN\\'))",
           "enforced": "YES"
         }
       },

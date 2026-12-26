@@ -13,6 +13,10 @@ public class RoomView {
     private Integer closeHour;
     private String resourceStatus;
     private Boolean classroomBookingEnabled;
+    private Integer registeredSeatCount;
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public Integer getRegisteredSeatCount() { return registeredSeatCount; }
+    public void setRegisteredSeatCount(Integer value) { registeredSeatCount=value; }
     public boolean getClassroomBookingEnabled() { return Boolean.TRUE.equals(classroomBookingEnabled); }
     public void setClassroomBookingEnabled(Boolean value) { classroomBookingEnabled=value; }
     private boolean maintenanceBlocked;

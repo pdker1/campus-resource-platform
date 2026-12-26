@@ -129,6 +129,7 @@ public class M1Client {
     public ClassroomRemoteState writeClassroom(ClassroomApplication a,String target,boolean onlyIfNeverActivated) {
         Map<String,Object> body=new LinkedHashMap<>();body.put("state",target);
         if("ACTIVE".equals(target)) {
+            if(a.attendeeCount!=null)body.put("attendeeCount",a.attendeeCount);
             body.put("applicantAccountId",a.applicantAccountId);body.put("initialReviewerAccountId",a.initialReviewerAccountId);
             body.put("finalReviewerAccountId",a.finalReviewerAccountId);body.put("startAt",a.startAt.toString());body.put("endAt",a.endAt.toString());
             body.put("submittedAt",a.submittedAt.toString());body.put("deadlineAt",a.deadlineAt.toString());

@@ -68,7 +68,7 @@ class ClassroomStorageIntegrationTest {
         time=Instant.parse("2031-05-06T00:00:00Z");when(clock.instant()).thenAnswer(invocation->time);marker="m2-dbtest-"+UUID.randomUUID();liveActor.set(reviewer);
         when(m1.identity(anyString())).thenAnswer(invocation->{assertFalse(TransactionSynchronizationManager.isActualTransactionActive());return liveActor.get();});
         when(m1.readClassroom(any())).thenAnswer(invocation->{assertFalse(TransactionSynchronizationManager.isActualTransactionActive());return null;});
-        when(m1.classroomRoom(eq("1"),anyString())).thenReturn(json.readTree("{\"id\":\"1\",\"name\":\"M2 test\",\"openHour\":0,\"closeHour\":24}"));
+        when(m1.classroomRoom(eq("1"),anyString())).thenReturn(json.readTree("{\"id\":\"1\",\"name\":\"M2 test\",\"openHour\":0,\"closeHour\":24,\"registeredSeatCount\":2}"));
         when(m1.writeClassroom(any(),eq("ACTIVE"),eq(false))).thenAnswer(invocation->{assertFalse(TransactionSynchronizationManager.isActualTransactionActive());return new M1Client.ClassroomRemoteState("ACTIVE",time,null);});
         when(m1.writeClassroom(any(),eq("RELEASED"),anyBoolean())).thenAnswer(invocation->new M1Client.ClassroomRemoteState("RELEASED",null,time));
     }
@@ -83,6 +83,40 @@ class ClassroomStorageIntegrationTest {
         input.startAt="2031-05-07T02:00:00Z";input.endAt="2031-05-07T08:00:00Z";return input;
     }
     ClassroomApplication create(){return service.create(input(),UUID.randomUUID().toString(),applicant,"Bearer applicant");}
+    @Test void withdrawalPersistsOneEventAndRetainsInitialReviewWithoutWritingM1() {
+        CreateClassroomInput input=input();input.attendeeCount=2;
+        String key=UUID.randomUUID().toString();
+        ClassroomApplication a=service.create(input,key,applicant,"Bearer applicant");
+        assertEquals(2,a.attendeeCount);
+        service.initialApproval(a.id,"checked",reviewer,"Bearer initial");
+        time=a.deadlineAt.minusMillis(1);
+        assertEquals("WITHDRAWN",service.withdraw(a.id,applicant).status);
+        time=a.deadlineAt;
+        assertEquals("WITHDRAWN",service.withdraw(a.id,applicant).status);
+        ClassroomApplication result=service.detail(a.id,applicant);
+        assertEquals("checked",result.initialComment);
+        assertEquals(3,result.events.size());
+        assertEquals("WITHDRAWN",result.events.get(2).eventType);
+        assertEquals(applicant.accountId,result.events.get(2).actorAccountId);
+        assertEquals(0,service.list(terminal,"pending",1,20).total);
+        assertEquals("WITHDRAWN",service.create(input,key,applicant,"Bearer applicant").status);
+        input.attendeeCount=1;
+        assertEquals(409,assertThrows(WorkflowException.class,()->service.create(input,key,applicant,"Bearer applicant")).status);
+        verify(m1,never()).writeClassroom(any(),anyString(),anyBoolean());
+    }
+    @Test void preUpgradeDigestWithoutAttendanceStillReplaysWithoutInventingHistory() throws Exception {
+        String key=UUID.randomUUID().toString();
+        CreateClassroomInput input=input();
+        ClassroomApplication a=service.create(input,key,applicant,"Bearer applicant");
+        byte[] legacy=json.writeValueAsBytes(Arrays.asList(input.roomId,input.startAt,input.endAt,input.purpose));
+        String digest=String.format("%064x",new java.math.BigInteger(1,java.security.MessageDigest.getInstance("SHA-256").digest(legacy)));
+        jdbc.update("UPDATE workflow_classroom_application SET attendee_count=NULL,request_hash=? WHERE application_id=?",digest,a.id);
+        ClassroomApplication replay=service.create(input,key,applicant,"Bearer applicant");
+        assertEquals(a.id,replay.id);assertNull(replay.attendeeCount);
+        service.initialApproval(a.id,null,reviewer,"Bearer reviewer");liveActor.set(terminal);
+        assertEquals("APPROVED",service.finalApproval(a.id,null,terminal,"Bearer final").status);
+        assertNull(service.detail(a.id,applicant).attendeeCount);
+    }
     @Test void pendingReviewsFilterBothStagesBeforeCountingAndPaging()throws Exception {
         ClassroomApplication first=create();
         time=time.plusMillis(1);
@@ -92,7 +126,7 @@ class ClassroomStorageIntegrationTest {
         service.initialApproval(next.id,null,reviewer,"Bearer reviewer");
         ClassroomApplication rejected=create();
         service.reject(rejected.id,null,reviewer,"Bearer reviewer");
-        when(m1.classroomRoom(eq("2"),anyString())).thenReturn(json.readTree("{\"id\":\"2\",\"name\":\"Other\",\"openHour\":0,\"closeHour\":24}"));
+        when(m1.classroomRoom(eq("2"),anyString())).thenReturn(json.readTree("{\"id\":\"2\",\"name\":\"Other\",\"openHour\":0,\"closeHour\":24,\"registeredSeatCount\":2}"));
         CreateClassroomInput other=input();other.roomId="2";
         service.create(other,UUID.randomUUID().toString(),applicant,"Bearer applicant");
         M1Client.UserIdentity owner=new M1Client.UserIdentity(reviewer.accountId,"ADMIN","Owner",reviewer.permissions,true);
@@ -141,6 +175,7 @@ class ClassroomStorageIntegrationTest {
         ClassroomApplication a=create();service.initialApproval(a.id,null,reviewer,"Bearer reviewer");liveActor.set(terminal);
         when(m1.writeClassroom(any(),eq("ACTIVE"),eq(false))).thenThrow(new M1Client.RemoteFailure("lost response"));
         assertEquals("CONFIRMING",service.finalApproval(a.id,null,terminal,"Bearer final").status);
+        assertEquals(409,assertThrows(WorkflowException.class,()->service.withdraw(a.id,applicant)).status);
         assertEquals("ACTIVE",jdbc.queryForObject("SELECT pending_target FROM workflow_classroom_application WHERE application_id=?",String.class,a.id));
         time=a.deadlineAt.plusMillis(1);Instant effective=a.deadlineAt.minusMillis(1);
         when(m1.readClassroom(any())).thenReturn(new M1Client.ClassroomRemoteState("ACTIVE",effective,null));
@@ -189,7 +224,10 @@ class ClassroomStorageIntegrationTest {
         jdbc.update("INSERT INTO workflow_repair_order(work_order_id,room_id,title,description,created_by,created_by_name,idempotency_key,request_hash,status,sync_status,m1_state,maintenance_blocked,effective_resource_status,created_at,updated_at) VALUES(?,1,'Preserved M3','Existing complete record',901,'Legacy',?,?,'ACCEPTED','CONFIRMED','ACCEPTED',0,'ENABLED',?,?)",id,UUID.randomUUID().toString(),String.join("",Collections.nCopies(64,"a")),at,at);
         Map<String,Object> before=jdbc.queryForMap("SELECT * FROM workflow_repair_order WHERE work_order_id=?",id);
         try(Connection connection=source.getConnection()) {
-            for(int index=0;index<2;index++)ScriptUtils.executeSqlScript(connection,new ClassPathResource("db/migrations/20261123-classroom-applications.sql"));
+            for(int index=0;index<2;index++){
+                ScriptUtils.executeSqlScript(connection,new ClassPathResource("db/migrations/20261123-classroom-applications.sql"));
+                ScriptUtils.executeSqlScript(connection,new ClassPathResource("db/migrations/20261226-classroom-withdrawal.sql"));
+            }
         }
         assertEquals(before,jdbc.queryForMap("SELECT * FROM workflow_repair_order WHERE work_order_id=?",id));
         assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.table_constraints WHERE constraint_schema=DATABASE() AND constraint_type='FOREIGN KEY'",Integer.class));

@@ -20,6 +20,8 @@ M2时间采用北京时间未来整点、同日（结束允许24:00）、开放�
 
 学生沿用账号待改密门槛：mustChangePassword=true不得新申请，首次终审生效前再次核对，返回403/11003；本人历史及已合法生效原ID回放保留。个人违约停约不扩展至M2。
 
+整室候选列表与详情返回 `registeredSeatCount`，统计该房间所有未注销座位。内部 PUT ACTIVE 支持正整数 `attendeeCount`，缺省按 1 人。首次写入在教室排他锁内复核登记容量，超限返回 409/14007，workflow 展示 `M1_14007`。已生效的申请按原内容回放，不因后续容量变化失效。1 人保留原摘要，其他人数计入请求摘要。RELEASED 无需人数。
+
 内部`GET/PUT /internal/v1/rooms/{roomId}/classroom-applications/{applicationId}`仅接受`X-Service-Token`，沿用M1_WORKFLOW_SERVICE_TOKEN；普通Bearer不能替代。applicationId为1—64位ASCII字母、数字、下划线或连字符。PUT ACTIVE必填`applicantAccountId/initialReviewerAccountId/finalReviewerAccountId/startAt/endAt/submittedAt/deadlineAt`；D=min(submittedAt+24h,startAt)，三人不同。M1重查申请人当前资格、终审人当前系统权限和空间事实；已完成初审不再重查初审人当前权限。
 
 响应固定200：`{applicationId,roomId,sourceModule:"M2",state,applicantAccountId,initialReviewerAccountId,finalReviewerAccountId,startAt,endAt,submittedAt,deadlineAt,effectiveAt,releasedAt}`。首次激活的M1实际有效写入时刻必须小于D；同ID同规范内容回放原事实，不因回执迟到、随后撤资格或关开关重判。未知GET404，换房/换内容409。RELEASED仅需`{state:"RELEASED"}`，保留终态墓碑，迟到ACTIVE不能重开；`onlyIfNeverActivated:true`在同一房间锁下遇到已有ACTIVE原样回传，供超时/失败核对安全收口。首次释放墓碑的业务及生效字段为null。

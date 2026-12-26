@@ -1952,6 +1952,7 @@ export class AssistantEngine {
     const roomLocation = roomLocationLabel(room)
     const preview = [
       '业务：整间教室申请',
+      '使用人数：默认 1 人。多人借用请改用整教室申请表单。',
       `教室：${roomLabel(room)}（编号 ${room.id}）`,
       ...(roomLocation ? [`位置：${roomLocation}`] : []),
       `日期：${date}`,

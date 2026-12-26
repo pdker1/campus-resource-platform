@@ -5,7 +5,7 @@ import type { ApplicationAction, ApplicationInput, ApplicationScope, ClassroomAp
 
 const applications = '/workflow/classroom-applications'
 export const classroomCalendar = () => request<{ serverTime: string; availableDates: string[] }>({ url: '/classroom-booking/calendar' })
-export const eligibleClassrooms = () => request<Room[]>({ url: '/classroom-booking/rooms' })
+export const eligibleClassrooms = () => request<(Room & { registeredSeatCount: number })[]>({ url: '/classroom-booking/rooms' })
 export type ClassroomAvailabilityReason = 'PERSONAL_RESERVATION' | 'M2_OCCUPANCY' | 'RESOURCE_UNAVAILABLE'
 export const classroomAvailability = (roomId: string, usageDate: string, startAt: string, endAt: string) =>
   request<{ room: Room; available: boolean; reason: ClassroomAvailabilityReason | null }>({
@@ -41,5 +41,5 @@ export const classroomApplication = (id: string) => request<ClassroomApplication
 })
 export const actOnApplication = (id: string, action: ApplicationAction, comment = '') => request<ClassroomApplication>({
   url: `${applications}/${encodeURIComponent(id)}/${action}`, method: 'POST',
-  data: action === 'sync' ? undefined : { comment },
+  data: action === 'sync' || action === 'withdrawal' ? undefined : { comment },
 })

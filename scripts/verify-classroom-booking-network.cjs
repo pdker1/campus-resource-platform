@@ -96,13 +96,21 @@ async function main() {
   const source = (a, status = 200) => request(sourcePath(a), { internal: true, status, headers: { 'X-Service-Token': state.serviceToken } })
   const sourceCount = a => Number(query(`SELECT COUNT(*) FROM classroom_booking_source WHERE application_id=${quote(a.id)} AND state='ACTIVE';`))
   const detail = (a, token = tokens.applicant) => request(`${applications}/${a.id}`, { token })
+  // 全校终审人可能已有其他批次的待办，按本轮申请编号核实，不能假定总数或页码。
+  const listed = async (a, token, scope = 'pending') => {
+    for (let pageNo = 1; ; pageNo++) {
+      const { data } = await request(`${applications}?scope=${scope}&pageNo=${pageNo}&pageSize=100`, { token })
+      if (data.items.some(item => item.id === a.id)) return true
+      if (pageNo * 100 >= data.total) return false
+    }
+  }
   const action = async (a, name, token, status = 200) => {
     const expected = Array.isArray(status) ? status : [status]
     // NOWAIT decisions may briefly lose the local row to the reconciliation task.
     // Only these same-ID, same-comment idempotent actions are retried, with a finite budget.
     for (let attempt = 0; attempt < 3; attempt++) {
       const value = await request(`${applications}/${a.id}/${name}`, { token, method: 'POST',
-        status: [...new Set([...expected, 503])], body: name === 'sync' ? undefined : { comment: '' } })
+        status: [...new Set([...expected, 503])], body: ['sync', 'withdrawal'].includes(name) ? undefined : { comment: '' } })
       if (value.httpStatus !== 503) return value
       if (attempt < 2) await delay(100)
     }
@@ -156,8 +164,8 @@ async function main() {
   assert.equal(personalCalendar.maxSingleHours, 4, 'The shared isolated environment must start with the restored four-hour policy')
   const date = personalCalendar.availableDates[1]
   assert.ok(date)
-  const create = async (room, day, start, end, token = tokens.applicant, key = crypto.randomUUID()) => {
-    const body = { roomId: room, startAt: hour(day, start), endAt: hour(day, end), purpose: '隔离网络验收' }
+  const create = async (room, day, start, end, token = tokens.applicant, key = crypto.randomUUID(), attendeeCount) => {
+    const body = { roomId: room, startAt: hour(day, start), endAt: hour(day, end), purpose: '隔离网络验收', attendeeCount }
     const value = (await request(applications, { token, method: 'POST', status: 201, headers: { 'Idempotency-Key': key }, body })).data
     assert.equal(Object.hasOwn(value, 'idempotencyKey'), false)
     assert.equal(Object.hasOwn(value, 'requestHash'), false)
@@ -166,6 +174,63 @@ async function main() {
   const personal = (seat, start, end, key = crypto.randomUUID(), status = 201) => request('/api/v1/student/reservations', {
     token: tokens.peer, method: 'POST', status, headers: { 'Idempotency-Key': key }, body: { seatId: seat, ...interval(date, start, end) },
   })
+  phase = 'withdrawal and attendance'
+  const capacity = async () => (await request('/api/v1/classroom-booking/rooms', { token: tokens.applicant }))
+    .data.find(room => room.id === f.roomA).registeredSeatCount
+  assert.equal(await capacity(), 2)
+  const legacy = await create(f.roomA, date, 8, 9)
+  assert.equal(legacy.attendeeCount, 1)
+  const withCount = (attendeeCount, status, key = crypto.randomUUID()) => request(applications, {
+    token: tokens.applicant, method: 'POST', status, headers: { 'Idempotency-Key': key }, body: { ...legacy.input, attendeeCount },
+  })
+  for (const count of [0, -1, 1.5, '2', null, true, 2147483648, 3]) await withCount(count, 400)
+  assert.equal((await withCount(1, 201, legacy.key)).data.id, legacy.id)
+  await withCount(2, 409, legacy.key)
+  await action(legacy, 'withdrawal', tokens.peer, 404)
+  await action(legacy, 'withdrawal', tokens.reviewer, 404)
+  assert.equal((await action(legacy, 'withdrawal', tokens.applicant)).data.status, 'WITHDRAWN')
+  await action(legacy, 'initial-approval', tokens.reviewer, 409)
+  assert.equal(await listed(legacy, tokens.reviewer), false)
+  await source(legacy, 404)
+  const full = (await withCount(2, 201)).data
+  assert.equal(full.attendeeCount, 2)
+  await action(full, 'initial-approval', tokens.reviewer)
+  for (let n = 0; n < 2; n++) assert.equal((await action(full, 'withdrawal', tokens.applicant)).data.status, 'WITHDRAWN')
+  await action(full, 'final-approval', tokens.final, 409)
+  const history = (await detail(full)).data
+  assert.equal(history.attendeeCount, 2)
+  assert.deepEqual(history.events.map(e => e.eventType), ['SUBMITTED', 'INITIAL_REVIEW', 'WITHDRAWN'])
+  assert.equal(history.events[2].actorAccountId, full.applicantAccountId)
+  assert.equal(await listed(full, tokens.final), false)
+  await source(full, 404)
+  passed('Both waiting stages allow only owner withdrawal; retries preserve one event and no M1 source. Omitted attendance equals one and invalid or excessive counts fail')
+
+  const extra = (await request(`/api/v1/admin/rooms/${f.roomA}/seats`, { token: tokens.system, method: 'POST',
+    status: 201, body: { rowNo: 1, columnNo: 3, hasPower: false } })).data
+  assert.equal(await capacity(), 3)
+  const shrinking = await create(f.roomA, date, 8, 9, tokens.applicant, crypto.randomUUID(), 3)
+  await action(shrinking, 'initial-approval', tokens.reviewer)
+  await request(`/api/v1/admin/seats/${extra.id}/status`, { token: tokens.system, method: 'PATCH', body: { resourceStatus: 'ARCHIVED' } })
+  assert.equal(await capacity(), 2)
+  const refused = (await action(shrinking, 'final-approval', tokens.final, 409)).data
+  assert.equal(refused.resultCode, 'M1_14007')
+  assert.equal(refused.status, 'REJECTED')
+  assert.equal(sourceCount(shrinking), 0)
+  passed('Final activation checks the current registered capacity after a seat is archived and leaves no active claim')
+  const withdrawalRace = await create(f.roomA, calendar.availableDates[5], 8, 9)
+  await action(withdrawalRace, 'initial-approval', tokens.reviewer)
+  const outcomes = await Promise.all([
+    action(withdrawalRace, 'withdrawal', tokens.applicant, [200, 409]),
+    action(withdrawalRace, 'final-approval', tokens.final, [200, 409]),
+  ])
+  assert.deepEqual(outcomes.map(result => result.httpStatus).sort(), [200, 409])
+  const decided = (await detail(withdrawalRace)).data
+  const withdrawn = outcomes[0].httpStatus === 200
+  assert.equal(decided.status, withdrawn ? 'WITHDRAWN' : 'APPROVED')
+  assert.equal(sourceCount(withdrawalRace), withdrawn ? 0 : 1)
+  assert.equal(decided.events.filter(e => ['FINAL_REVIEW', 'WITHDRAWN'].includes(e.eventType)).length, 1)
+  passed('Concurrent withdrawal and final approval produce one decision with a matching M1 state')
+  phase = 'approval and occupancy'
   const far = await create(f.roomA, calendar.availableDates[6], 8, 13)
   assert.equal(far.status, 'PENDING_INITIAL')
   assert.equal(Date.parse(far.deadlineAt), Math.min(Date.parse(far.submittedAt) + 86400000, Date.parse(far.startAt)))
@@ -200,10 +265,20 @@ async function main() {
   await action(scopedB, 'initial-approval', tokens.reviewer, 403)
   await action(active, 'initial-approval', tokens.applicant, 403)
   await action(active, 'initial-approval', tokens.system, 403)
+  await request(`${applications}?scope=pending`, { token: tokens.applicant, status: 403 })
+  assert.equal(await listed(active, tokens.reviewer), true)
+  assert.equal(await listed(scopedB, tokens.reviewer), false)
+  assert.equal(await listed(active, tokens.final), false)
   await action(active, 'initial-approval', tokens.reviewer)
+  assert.equal(await listed(active, tokens.reviewer), false)
+  assert.equal(await listed(active, tokens.final), true)
   assert.equal(sourceCount(active), 0)
   const approved = (await action(active, 'final-approval', tokens.final)).data
   assert.equal(approved.status, 'APPROVED')
+  await action(active, 'withdrawal', tokens.applicant, 409)
+  assert.equal(await listed(active, tokens.final), false)
+  assert.equal(await listed(active, tokens.reviewer, 'review'), true)
+  passed('The same application moves from its assigned initial reviewer to the final reviewer and then leaves both queues while remaining in history')
   assert.ok(Date.parse(approved.effectiveAt) < Date.parse(approved.deadlineAt))
   assert.equal((await source(active)).data.sourceModule, 'M2')
   const eventCount = (await detail(active)).data.events.length
@@ -311,6 +386,11 @@ async function main() {
   assert.equal(rejectionDetail.status, 'REJECTED'); assert.ok(rejectionDetail.resultCode)
   await action(rejected, 'initial-approval', tokens.reviewer, [200, 409])
   assert.equal((await detail(rejected)).data.status, 'REJECTED'); assert.equal(sourceCount(rejected), 0)
+  assert.equal(await listed(rejected, tokens.reviewer), false)
+  const afterRejection = await personal(f.seatA, 8, 9)
+  assert.equal(afterRejection.data.status, 'RESERVED')
+  assert.equal(sourceCount(active), 1)
+  passed('The rejected interval accepts a real personal reservation while another approved M2 source stays active')
   passed('The two approval stages require different reviewers; rejected applications remain terminal under late approval requests')
 
   phase = 'competing HTTP submissions'

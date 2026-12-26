@@ -6,6 +6,7 @@ import java.util.List;
 
 public class ClassroomApplication {
     public String id,roomId,roomName,purpose,applicantAccountId,applicantName;
+    public Integer attendeeCount;
     public Instant startAt,endAt,submittedAt,deadlineAt,createdAt,updatedAt;
     public String status,syncStatus,pendingTarget,lastSyncError,resultCode;
     public String initialReviewerAccountId,initialComment,finalReviewerAccountId,finalComment;

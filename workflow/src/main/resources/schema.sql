@@ -91,13 +91,15 @@ CREATE TABLE IF NOT EXISTS workflow_classroom_application (
   result_code VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NULL,
   created_at BIGINT NOT NULL,
   updated_at BIGINT NOT NULL,
+  attendee_count INT NULL,
   PRIMARY KEY (id),
   UNIQUE KEY uk_classroom_application (application_id),
   UNIQUE KEY uk_classroom_application_request (applicant_account_id,idempotency_key),
   KEY idx_classroom_application_owner (applicant_account_id,created_at,application_id),
   KEY idx_classroom_application_room (room_id,created_at,application_id),
   KEY idx_classroom_application_work (status,deadline_at,end_at,updated_at),
-  CONSTRAINT ck_classroom_application_status CHECK (status IN ('PENDING_INITIAL','PENDING_FINAL','CONFIRMING','APPROVED','REJECTED','EXPIRED','COMPLETED')),
+  CONSTRAINT ck_classroom_attendees CHECK (attendee_count IS NULL OR attendee_count > 0),
+  CONSTRAINT ck_classroom_application_status CHECK (status IN ('PENDING_INITIAL','PENDING_FINAL','CONFIRMING','APPROVED','REJECTED','EXPIRED','COMPLETED','WITHDRAWN')),
   CONSTRAINT ck_classroom_application_sync CHECK ((pending_target IS NULL AND sync_status='CONFIRMED') OR (pending_target IS NOT NULL AND pending_target IN ('ACTIVE','RELEASED') AND sync_status='PENDING')),
   CONSTRAINT ck_classroom_application_initial CHECK (initial_reviewer_account_id IS NULL OR initial_reviewer_account_id<>applicant_account_id),
   CONSTRAINT ck_classroom_application_final CHECK (final_reviewer_account_id IS NULL OR (initial_reviewer_account_id IS NOT NULL AND final_reviewer_account_id<>initial_reviewer_account_id AND final_reviewer_account_id<>applicant_account_id)),
@@ -118,5 +120,5 @@ CREATE TABLE IF NOT EXISTS workflow_classroom_event (
   PRIMARY KEY (id),
   UNIQUE KEY uk_classroom_event (application_id,event_key),
   KEY idx_classroom_event_application (application_id,occurred_at,id),
-  CONSTRAINT ck_classroom_event_type CHECK (event_type IN ('SUBMITTED','INITIAL_REVIEW','FINAL_REVIEW','M1_CONFIRMED','EXPIRED','REJECTED','COMPLETED'))
+  CONSTRAINT ck_classroom_event_type CHECK (event_type IN ('SUBMITTED','INITIAL_REVIEW','FINAL_REVIEW','M1_CONFIRMED','EXPIRED','REJECTED','COMPLETED','WITHDRAWN'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='M2申请处理审计，逻辑关联，无物理外键';

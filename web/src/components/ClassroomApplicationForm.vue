@@ -5,17 +5,19 @@ import { characterLength, feedback } from '@/utils/auth-feedback'
 import { ApiError } from '@/api/errors'
 import { hourInstant } from '@/utils/reservation'
 import { hourLabel } from '@/utils/resource'
+import { attendanceError } from '@/utils/classroom'
 import type { ApplicationInput, ClassroomApplication, EligibleClassroom } from '@/types/classroom'
 
 const emit = defineEmits<{ created: [application: ClassroomApplication] }>()
 const props = defineProps<{ active: boolean }>()
-const form = reactive({ roomId: '', date: '', startHour: '', endHour: '', purpose: '' })
+const form = reactive({ roomId: '', date: '', startHour: '', endHour: '', purpose: '', attendeeCount: 1 })
 const rooms = ref<EligibleClassroom[]>([])
 const dates = ref<string[]>([])
 const clockOffset = ref(0)
 const loading = ref(false), saving = ref(false), error = ref('')
 const pending = ref<{ key: string; input: ApplicationInput } | null>(null)
 const room = computed(() => rooms.value.find(item => item.id === form.roomId))
+const countError = computed(() => room.value ? attendanceError(form.attendeeCount, room.value.registeredSeatCount) : '')
 const startHours = computed(() => {
   if (!room.value) return []
   const { openHour, closeHour } = room.value
@@ -71,6 +73,7 @@ async function submit() {
   if (saving.value) return
   error.value = ''
   if (!pending.value) {
+    if (countError.value) return
     if (characterLength(form.purpose) > 2000) { error.value = '用途说明最多 2000 个字符'; return }
     if (!form.roomId || !form.date || !startHours.value.includes(Number(form.startHour)) ||
         form.startHour === '' || !endHours.value.includes(Number(form.endHour))) {
@@ -81,7 +84,7 @@ async function submit() {
     const endAt = hourInstant(form.date, Number(form.endHour))
     if (Date.parse(startAt) <= Date.now() + clockOffset.value) { error.value = '请选择尚未开始的整点。'; return }
     pending.value = { key: crypto.randomUUID(), input: {
-      roomId: form.roomId, startAt, endAt, purpose: form.purpose.trim(),
+      roomId: form.roomId, startAt, endAt, purpose: form.purpose.trim(), attendeeCount: form.attendeeCount,
     } }
   }
   saving.value = true
@@ -105,11 +108,18 @@ watch(() => props.active, active => { if (active && !pending.value) void loadRoo
     <template v-else-if="rooms.length">
       <label>可借教室<select v-model="form.roomId" :disabled="locked" required>
         <option value="" disabled>请选择教室</option>
-        <option v-for="item in rooms" :key="item.id" :value="item.id">{{ item.name }} · {{ hourLabel(item.openHour) }}—{{ hourLabel(item.closeHour) }}</option>
+        <option v-for="item in rooms" :key="item.id" :value="item.id">{{ item.name }} · {{ item.registeredSeatCount }} 人 · {{ hourLabel(item.openHour) }}—{{ hourLabel(item.closeHour) }}</option>
       </select></label>
-      <label>使用日期（北京时间）<select v-model="form.date" required :disabled="locked">
-        <option value="" disabled>请选择日期</option><option v-for="date in dates" :key="date" :value="date">{{ date }}</option>
-      </select></label>
+      <div class="form-grid">
+        <label><span>使用人数<template v-if="room">（上限 {{ room.registeredSeatCount }} 人）</template></span>
+          <input v-model.number="form.attendeeCount" type="number" min="1" step="1" :max="room?.registeredSeatCount"
+            required :disabled="locked" :aria-invalid="!!countError" />
+        </label>
+        <label>使用日期（北京时间）<select v-model="form.date" required :disabled="locked">
+          <option value="" disabled>请选择日期</option><option v-for="date in dates" :key="date" :value="date">{{ date }}</option>
+        </select></label>
+      </div>
+      <p v-if="countError" class="form-error" role="alert">{{ countError }}</p>
       <div class="form-grid">
         <label>开始时间<select v-model="form.startHour" required :disabled="locked || !room">
           <option value="" disabled>请选择</option><option v-for="hour in startHours" :key="hour" :value="String(hour)">{{ hourLabel(hour) }}</option>
@@ -121,7 +131,7 @@ watch(() => props.active, active => { if (active && !pending.value) void loadRoo
       <div><button type="button" class="btn ghost" :disabled="locked || !form.endHour || checking" @click="checkAvailability">查看时段可用性</button>
         <p v-if="availability" role="status">{{ availability }}</p></div>
       <label>用途说明（选填）<textarea v-model="form.purpose" rows="3" :disabled="locked" /></label>
-      <p class="form-help">提交后进入审批。终审时如有个人预约占用，本申请将被拒绝。</p>
+      <p class="form-help">待审期间可在截止前撤回。终审时会再次检查人数上限和个人预约冲突。</p>
     </template>
     <p v-else-if="!error">当前没有可借教室。</p>
     <p v-if="error" role="alert" class="form-error">{{ error }}</p>
@@ -129,3 +139,11 @@ watch(() => props.active, active => { if (active && !pending.value) void loadRoo
     <button v-else-if="!loading" type="button" class="btn ghost" @click="loadRooms">重新读取可借教室</button>
   </form>
 </template>
+
+<style scoped>
+.classroom-form.auth-form { margin-top: 0; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.classroom-form label, .classroom-form select { min-width: 0; }
+@media (max-width: 520px) {
+  .classroom-form .form-grid:first-of-type { grid-template-columns: 1fr; }
+}
+</style>

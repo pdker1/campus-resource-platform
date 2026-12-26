@@ -27,7 +27,9 @@ public interface RoomMapper extends BaseMapper<StudyRoom> {
                         @Param("department") Long department,@Param("status") String status,@Param("limit") int limit,@Param("offset") long offset,@Param("scope") List<Long> scope);
     @Select("<script>SELECT COUNT(*) "+JOINS+FILTER+"</script>")
     long count(@Param("keyword") String keyword,@Param("type") String type,@Param("campus") Long campus,@Param("building") Long building,@Param("floor") Long floor,@Param("department") Long department,@Param("status") String status,@Param("scope") List<Long> scope);
-    @Select("SELECT "+COLUMNS+JOINS+"WHERE r.classroom_booking_enabled=1 AND r.resource_status='ENABLED' AND NOT "+MAINTENANCE_BLOCKED+" ORDER BY r.id") List<RoomView> classroomCandidates();
+    String CLASSROOM_COLUMNS=COLUMNS+",(SELECT COUNT(*) FROM seat s WHERE s.study_room_id=r.id AND s.resource_status!='ARCHIVED') registered_seat_count";
+    @Select("SELECT "+CLASSROOM_COLUMNS+JOINS+"WHERE r.classroom_booking_enabled=1 AND r.resource_status='ENABLED' AND NOT "+MAINTENANCE_BLOCKED+" ORDER BY r.id") List<RoomView> classroomCandidates();
+    @Select("SELECT "+CLASSROOM_COLUMNS+JOINS+"WHERE r.id=#{id}") RoomView classroomCandidate(long id);
     @Select("SELECT "+COLUMNS+JOINS+"WHERE r.id=#{id}") RoomView view(long id);
     @Select("SELECT * FROM study_room WHERE id=#{id} FOR SHARE") StudyRoom share(long id);
     @Select("SELECT * FROM study_room WHERE id=#{id} FOR UPDATE") StudyRoom lock(long id);
