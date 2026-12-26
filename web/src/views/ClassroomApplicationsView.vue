@@ -15,7 +15,14 @@ import { actionLabel, applicationActions, applicationResult, applicationStatus, 
 import type { ApplicationAction, ApplicationScope, ClassroomApplication } from '@/types/classroom'
 
 const route = useRoute(), session = useSessionStore()
-const scope = computed<ApplicationScope>(() => route.name === 'classroom-reviews' ? 'review' : 'mine')
+const reviewing = computed(() => route.name === 'classroom-reviews')
+const pendingOnly = ref(false)
+const scope = computed<ApplicationScope>(() => reviewing.value ? (pendingOnly.value ? 'pending' : 'review') : 'mine')
+const emptyText = computed(() => ({
+  mine: '暂无申请记录。',
+  review: '当前审批范围内没有申请。',
+  pending: '当前没有需要你审批的申请。',
+})[scope.value])
 const items = ref<ClassroomApplication[]>([]), page = ref(1), total = ref(0)
 const loading = ref(false), busy = ref(false), showForm = ref(false)
 const formGeneration = ref(0)
@@ -26,7 +33,7 @@ let generation = 0, detailGeneration = 0
 const actions = computed(() => detail.value ? applicationActions(detail.value, session.identity, now.value) : [])
 const needsPassword = computed(() => session.identity?.accountType === 'STUDENT' && session.identity.mustChangePassword)
 
-async function load() {
+async function load(): Promise<void> {
   if (busy.value) return
   const current = ++generation
   loading.value = true
@@ -35,6 +42,12 @@ async function load() {
   try {
     const result = await classroomApplications(scope.value, page.value)
     if (current !== generation) return
+    // 审批或到期可能移走末页最后一条申请。
+    const lastPage = Math.max(1, Math.ceil(result.total / result.pageSize))
+    if (page.value > lastPage) {
+      page.value = lastPage
+      if (result.total) return await load()
+    }
     items.value = result.items
     total.value = result.total
     if (detail.value && !pendingAction.value) await readDetail(detail.value.id)
@@ -75,45 +88,68 @@ async function execute() {
   if (!detail.value || !pendingAction.value || busy.value) return
   if (characterLength(comment.value) > 500) { actionError.value = '审批意见最多 500 个字符'; return }
   const id = detail.value.id, action = pendingAction.value
-  generation++
+  const current = ++generation
   detailGeneration++
   busy.value = true
   actionError.value = ''
   notice.value = ''
   try {
-    detail.value = await actOnApplication(id, action, comment.value.trim())
+    const result = await actOnApplication(id, action, comment.value.trim())
+    if (current !== generation) return
+    detail.value = result
     notice.value = `申请 ${id}：${applicationStatus[detail.value.status]}。`
   } catch (failure) {
+    if (current !== generation) return
     await readDetail(id)
+    if (current !== generation) return
     actionError.value = feedback(failure)
     if (failure instanceof ApiError && (failure.status === null || failure.status >= 500)) {
       actionError.value += '。请刷新详情核对最新状态。'
     }
   } finally {
-    pendingAction.value = null
-    comment.value = ''
-    busy.value = false
-    await load()
+    if (current === generation) {
+      pendingAction.value = null
+      comment.value = ''
+      busy.value = false
+      await load()
+    }
   }
 }
-watch(scope, () => { closeDetail(); showForm.value = false; notice.value = ''; page.value = 1; void load() })
+watch(reviewing, () => { pendingOnly.value = false })
+watch(scope, () => {
+  closeDetail()
+  // 浏览器后退也会切换范围，新列表立即加载，旧审批回执不能重开详情。
+  busy.value = false
+  showForm.value = false
+  notice.value = ''
+  page.value = 1
+  items.value = []
+  total.value = 0
+  void load()
+})
 useVisiblePolling(load)
 </script>
 
 <template>
   <main class="page-container auth-page resource-page">
-    <div class="account-heading"><h1>{{ scope === 'review' ? '整教室审批' : '我的整教室申请' }}</h1>
+    <div class="account-heading"><h1>{{ reviewing ? '整教室审批' : '我的整教室申请' }}</h1>
       <div class="button-row">
         <button v-if="scope === 'mine' && canCreateApplication(session.identity)" class="btn primary" @click="showForm = true">申请整教室</button>
         <button class="btn ghost" :disabled="loading || busy" @click="load">刷新</button>
       </div>
+    </div>
+    <div v-if="reviewing" class="button-row" role="group" aria-label="审批范围">
+      <button type="button" :class="['btn', pendingOnly ? 'ghost' : 'primary']"
+        :aria-pressed="!pendingOnly" :disabled="busy" @click="pendingOnly = false">全部申请</button>
+      <button type="button" :class="['btn', pendingOnly ? 'primary' : 'ghost']"
+        :aria-pressed="pendingOnly" :disabled="busy" @click="pendingOnly = true">待我审批</button>
     </div>
     <p v-if="error" role="alert" class="form-error">{{ error }}</p>
     <p v-if="notice" role="status" class="form-success">{{ notice }}</p>
     <p v-if="scope === 'mine' && !session.identity?.classroomApplicationEligible" class="notice">当前账号尚无整教室申请资格，可查看自己的历史申请。</p>
     <p v-else-if="scope === 'mine' && needsPassword" class="notice">申请前请先<RouterLink to="/account/password">修改密码</RouterLink>。自己的历史申请仍可查看。</p>
     <p v-if="loading && !items.length" role="status">正在读取申请…</p>
-    <p v-else-if="!items.length && !error" class="empty-state">{{ scope === 'review' ? '当前审批范围内没有申请。' : '暂无申请记录。' }}</p>
+    <p v-else-if="!items.length && !error" class="empty-state" role="status">{{ emptyText }}</p>
     <article v-for="row in items" :key="row.id" class="admin-panel application-card">
       <div class="account-heading"><h2>{{ row.roomName || ('教室 ' + row.roomId) }}</h2><strong>{{ applicationStatus[row.status] }}</strong></div>
       <p>{{ beijingTime(row.startAt) }} — {{ beijingTime(row.endAt) }}</p>

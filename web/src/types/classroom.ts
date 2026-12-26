@@ -1,6 +1,6 @@
 export type ApplicationStatus = 'PENDING_INITIAL' | 'PENDING_FINAL' | 'CONFIRMING' | 'APPROVED' | 'COMPLETED' | 'REJECTED' | 'EXPIRED'
 export type ApplicationAction = 'initial-approval' | 'final-approval' | 'rejection' | 'sync'
-export type ApplicationScope = 'mine' | 'review'
+export type ApplicationScope = 'mine' | 'review' | 'pending'
 
 export interface EligibleClassroom {
   id: string

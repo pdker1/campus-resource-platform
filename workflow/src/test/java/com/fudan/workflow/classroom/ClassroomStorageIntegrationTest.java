@@ -83,6 +83,60 @@ class ClassroomStorageIntegrationTest {
         input.startAt="2031-05-07T02:00:00Z";input.endAt="2031-05-07T08:00:00Z";return input;
     }
     ClassroomApplication create(){return service.create(input(),UUID.randomUUID().toString(),applicant,"Bearer applicant");}
+    @Test void pendingReviewsFilterBothStagesBeforeCountingAndPaging()throws Exception {
+        ClassroomApplication first=create();
+        time=time.plusMillis(1);
+        ClassroomApplication second=create();
+        time=time.plusMillis(1);
+        ClassroomApplication next=create();
+        service.initialApproval(next.id,null,reviewer,"Bearer reviewer");
+        ClassroomApplication rejected=create();
+        service.reject(rejected.id,null,reviewer,"Bearer reviewer");
+        when(m1.classroomRoom(eq("2"),anyString())).thenReturn(json.readTree("{\"id\":\"2\",\"name\":\"Other\",\"openHour\":0,\"closeHour\":24}"));
+        CreateClassroomInput other=input();other.roomId="2";
+        service.create(other,UUID.randomUUID().toString(),applicant,"Bearer applicant");
+        M1Client.UserIdentity owner=new M1Client.UserIdentity(reviewer.accountId,"ADMIN","Owner",reviewer.permissions,true);
+        ClassroomApplication own=service.create(input(),UUID.randomUUID().toString(),owner,"Bearer owner");
+
+        ClassroomPage page=service.list(reviewer,"pending",1,1);
+        assertEquals(2,page.total);assertEquals(1,page.items.size());assertEquals(second.id,page.items.get(0).id);
+        assertEquals(first.id,service.list(reviewer,"pending",2,1).items.get(0).id);
+        assertTrue(service.list(reviewer,"pending",3,1).items.isEmpty());
+        assertEquals(5,service.list(reviewer,"review",1,20).total);
+        assertEquals(1,service.list(reviewer,"mine",1,20).total);
+        ClassroomPage finals=service.list(terminal,"pending",1,20);
+        assertEquals(1,finals.total);assertEquals(next.id,finals.items.get(0).id);
+
+        Map<String,M1Client.RoomScope> both=new HashMap<>(reviewer.permissions);
+        both.putAll(terminal.permissions);
+        M1Client.UserIdentity dual=new M1Client.UserIdentity("401","ADMIN","Dual",both);
+        ClassroomPage combined=service.list(dual,"pending",1,20);
+        Set<String> ids=new HashSet<>();
+        for(ClassroomApplication row:combined.items)ids.add(row.id);
+        assertEquals(new HashSet<>(Arrays.asList(first.id,second.id,next.id,own.id)),ids);
+        assertEquals(4,combined.total);
+        assertEquals(2,service.list(new M1Client.UserIdentity(reviewer.accountId,"ADMIN","Dual",both),"pending",1,20).total);
+        M1Client.UserIdentity unassigned=new M1Client.UserIdentity("402","ADMIN","No rooms",
+                Collections.singletonMap("classroom.review",new M1Client.RoomScope(true,Collections.emptySet())));
+        assertEquals(0,service.list(unassigned,"pending",1,20).total);
+
+        liveActor.set(dual);
+        service.initialApproval(own.id,null,dual,"Bearer dual");
+        assertEquals(2,service.list(new M1Client.UserIdentity(owner.accountId,"ADMIN","Owner",both),"pending",1,20).total);
+        liveActor.set(terminal);
+        when(m1.writeClassroom(any(),eq("ACTIVE"),eq(false))).thenThrow(new M1Client.RemoteFailure("lost"));
+        assertEquals("CONFIRMING",service.finalApproval(next.id,null,terminal,"Bearer terminal").status);
+        ClassroomPage remaining=service.list(terminal,"pending",1,20);
+        assertEquals(1,remaining.total);assertEquals(own.id,remaining.items.get(0).id);
+        time=first.deadlineAt;
+        assertEquals(1,service.list(reviewer,"pending",1,20).total);
+        assertEquals("PENDING_INITIAL",repository.find(first.id,false).status);
+        time=second.deadlineAt;
+        assertEquals(0,service.list(reviewer,"pending",1,20).total);
+        time=own.deadlineAt;
+        assertEquals(0,service.list(terminal,"pending",1,20).total);
+        assertEquals("PENDING_FINAL",repository.find(own.id,false).status);
+    }
     @Test void realStorageKeepsIntentAcrossARecreatedServiceAndRecoversTheBeforeDeadlineFact() {
         ClassroomApplication a=create();service.initialApproval(a.id,null,reviewer,"Bearer reviewer");liveActor.set(terminal);
         when(m1.writeClassroom(any(),eq("ACTIVE"),eq(false))).thenThrow(new M1Client.RemoteFailure("lost response"));

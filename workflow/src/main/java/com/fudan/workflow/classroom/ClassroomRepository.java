@@ -4,6 +4,8 @@ import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -56,6 +58,28 @@ public class ClassroomRepository {
         String where=" WHERE 1=1";List<Object> args=new ArrayList<>();
         if(owner!=null){where+=" AND applicant_account_id=?";args.add(owner);}
         if(rooms!=null){if(rooms.isEmpty())where+=" AND 1=0";else{where+=" AND room_id IN ("+String.join(",",Collections.nCopies(rooms.size(),"?"))+")";args.addAll(rooms);}}
+        return page(where,args,page,size);
+    }
+    // 用同一个时刻和读快照计算待办总数与当前页，避免审批并发时两次查询看到不同的队列。
+    @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
+    public ClassroomPage pendingReviews(String actor,List<String> rooms,boolean finalReviewer,Instant now,int page,int size) {
+        List<String> stages=new ArrayList<>();
+        List<Object> args=new ArrayList<>();
+        String where=" WHERE applicant_account_id<>? AND deadline_at>? AND sync_status='CONFIRMED'";
+        args.add(actor);
+        args.add(now.toEpochMilli());
+        if(!rooms.isEmpty()) {
+            stages.add("(status='PENDING_INITIAL' AND room_id IN ("+String.join(",",Collections.nCopies(rooms.size(),"?"))+"))");
+            args.addAll(rooms);
+        }
+        if(finalReviewer) {
+            stages.add("(status='PENDING_FINAL' AND initial_reviewer_account_id<>?)");
+            args.add(actor);
+        }
+        if(stages.isEmpty())return new ClassroomPage(Collections.emptyList(),0,page,size);
+        return page(where+" AND ("+String.join(" OR ",stages)+")",args,page,size);
+    }
+    private ClassroomPage page(String where,List<Object> args,int page,int size) {
         long count=jdbc.queryForObject("SELECT COUNT(*) FROM workflow_classroom_application"+where,Long.class,args.toArray());
         args.add(size);args.add(((long)page-1)*size);
         return new ClassroomPage(jdbc.query("SELECT * FROM workflow_classroom_application"+where+" ORDER BY created_at DESC,application_id DESC LIMIT ? OFFSET ?",mapper,args.toArray()),count,page,size);

@@ -131,4 +131,15 @@ class ClassroomServiceTest {
         service.list(initial,"review",1,20);verify(repository).list(isNull(),eq(Collections.singletonList("1")),eq(1),eq(20));
         assertThrows(WorkflowException.class,()->service.detail(app.id,user("40",true,Collections.emptyMap(),false)));
     }
+    @Test void pendingReviewsRequireAnActualReviewerAndValidQuery() {
+        assertEquals(403,assertThrows(WorkflowException.class,()->service.list(applicant,"pending",1,20)).status);
+        M1Client.UserIdentity unrelated=user("40",true,Collections.singletonMap("resource.read",scope(true)),false);
+        assertEquals(403,assertThrows(WorkflowException.class,()->service.list(unrelated,"pending",1,20)).status);
+        M1Client.UserIdentity limited=user("41",true,Collections.singletonMap("classroom.final-review",scope(false,"1")),false);
+        assertEquals(403,assertThrows(WorkflowException.class,()->service.list(limited,"pending",1,20)).status);
+        assertEquals(400,assertThrows(WorkflowException.class,()->service.list(initial,"other",1,20)).status);
+        assertEquals(400,assertThrows(WorkflowException.class,()->service.list(initial,"pending",0,20)).status);
+        assertEquals(400,assertThrows(WorkflowException.class,()->service.list(initial,"pending",1,101)).status);
+        verifyNoInteractions(repository);
+    }
 }

@@ -7,7 +7,7 @@
 | 方法及路径 | 输入与行为 |
 |---|---|
 | POST 前缀 | UUID格式`Idempotency-Key`；`{roomId,startAt,endAt,purpose?}`，用途可选、最多2000字符，不要求标题。201返回申请；同账号同键同内容回放原记录，异内容409；新建要求独立资格，待改密学生403/11003 |
-| GET 前缀 | `scope=mine / review`，默认mine；pageNo默认1，pageSize默认20，最大100。mine仅本人且包含既有历史，review为当前显式初审房间或系统终审的全校范围；筛选先于总数与分页 |
+| GET 前缀 | `scope=mine / review / pending`，默认 mine。pageNo 从 1 开始，pageSize 默认 20、最大 100。mine 仅本人，review 为显式初审房间或系统终审的全校范围，二者保留历史。pending 仅限本人当前可审批的申请 |
 | GET `/{id}` | 本人或当前有范围的审批者可读，附处理事件；资格撤销不删除本人历史，无权读取404 |
 | POST `/{id}/initial-approval` | 目标教室显式初审权限，申请者回避；无请求体或`{comment?}`，意见可选、最多500字符 |
 | POST `/{id}/final-approval` | 当前系统终审权限，与申请人、初审人不同；同样支持可选意见。先保存意图，再经M1当前资格及资源复核 |
@@ -15,6 +15,17 @@
 | POST `/{id}/sync` | 当前可读该申请的人可发起核对。恢复已保存的同步意图。即使进入时没有待同步意图，也会将已过截止的待审申请置为 EXPIRED，或在已批准时段结束后登记 RELEASED 意图并向 M1 核对、释放占用。其余情况返回现状。只需读当前记录时使用详情 GET |
 
 列表返回`{items,total,pageNo,pageSize}`。申请返回教室及申请人、用途、起止／提交／截止、初审与终审人和时间、可选意见、状态、同步意图、受控错误码、M1有效写入及释放时刻；请求散列与幂等键不输出。完成动作200，跨模块未确认202且code=0；明确REJECTED / EXPIRED返回409及原申请data，读取历史仍为200。GET不触发审批或写回。
+
+### 待我审批
+
+管理端携带当前登录的 Bearer 凭据调用 `GET /api/v1/workflow/classroom-applications?scope=pending&pageNo=1&pageSize=20`。workflow 从 M1 读取当前身份。无审批权限返回 403/10003，无显式分配的初审员没有初审待办。未知 scope 或越界分页返回 400/10001。成功返回 200，空队列的 data 为 `{"items":[],"total":0,"pageNo":1,"pageSize":20}`。
+
+申请人须与当前账号不同，`deadlineAt` 严格晚于查询时刻，`syncStatus=CONFIRMED`。两种节点按并集查询。
+
+- `PENDING_INITIAL` 要求有 `classroom.review` 且 roomId 在显式分配集合中。全校权限不能替代分配。
+- `PENDING_FINAL` 要求有全校 `classroom.final-review` 且初审人已记录并与当前账号不同。
+
+总数和数据页在同一个只读快照中使用相同筛选条件，按创建时间、申请编号倒序。GET 无需幂等键，可重查，无需补偿。审批请求仍以操作时的复核为准。
 
 入口：[控制器](../../../workflow/src/main/java/com/fudan/workflow/classroom/ClassroomController.java)、[状态与事务](../../../workflow/src/main/java/com/fudan/workflow/classroom/ClassroomService.java)、[M1客户端](../../../workflow/src/main/java/com/fudan/workflow/M1Client.java)、[每5秒自动到期与核对](../../../workflow/src/main/java/com/fudan/workflow/classroom/ClassroomTask.java)。到期任务可用`WORKFLOW_CLASSROOM_SCHEDULING_ENABLED=false`在测试上下文关闭，正式隔离实例默认开启；不提供业务调时HTTP接口。
 

@@ -66,10 +66,14 @@ public class ClassroomService {
     public ClassroomPage list(M1Client.UserIdentity user,String scope,int page,int size) {
         if(page<1 || size<1 || size>100)throw ClassroomRules.invalid("分页参数不正确");
         if("mine".equals(scope))return applications.list(user.accountId,null,page,size);
-        if(!"review".equals(scope))throw ClassroomRules.invalid("scope仅支持mine或review");
-        if(hasFinal(user))return applications.list(null,null,page,size);
-        user.require("classroom.review");
-        return applications.list(null,new ArrayList<>(user.permissions.get("classroom.review").roomIds),page,size);
+        if(!"review".equals(scope) && !"pending".equals(scope))throw ClassroomRules.invalid("scope仅支持mine、review或pending");
+        boolean finalReviewer=hasFinal(user);
+        if(!finalReviewer)user.require("classroom.review");
+        // 终审覆盖全校，初审始终只认显式分配的教室，兼任时仍须分开判断。
+        M1Client.RoomScope initial=user.permissions.get("classroom.review");
+        List<String> rooms=initial==null?Collections.emptyList():new ArrayList<>(initial.roomIds);
+        if("pending".equals(scope))return applications.pendingReviews(user.accountId,rooms,finalReviewer,now(),page,size);
+        return applications.list(null,finalReviewer?null:rooms,page,size);
     }
     public ClassroomApplication detail(String id,M1Client.UserIdentity user) {
         ClassroomApplication a=require(id,false);canRead(a,user);a.events=applications.events(id);return a;
