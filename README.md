@@ -46,8 +46,9 @@ node scripts/demo.cjs stop
 | `workflow/` | 独立 Spring Boot 服务。M2 管整室申请审批，M3 管维修工单，用自己的库记录流程，跨服务调用 M1 核实授权、写回占用或维修来源；另提供 Web 助手的自然语言解释接口（只解析意图，不写业务）。 | [服务说明](workflow/README.md) · [工作流数据库结构](workflow/src/main/resources/schema.sql) |
 | `plugins/` | 会话业务代理通过公开 API 操作 M1、M2、M3。修改中文对话或 DSH 接入时从插件说明进入。 | [campus-agent 运行与测试](plugins/campus-agent/README.md) |
 | `prototype/` | 早期交互原型及演示资料。对照原始页面时读这里，现行页面实现见 `web/`。 | [原型说明](prototype/README.md) |
-| `deploy/` | 查服务怎么接在一起。`nginx/` 放反向代理配置，`redis/` 放持久化配置示例，`local-integration/` 描述隔离联调，`ci/` 放平台工具版本、Maven 配置及候选文件选择规则。 | [本机部署](deploy/README.md) · [隔离联调](deploy/local-integration/README.md) · [CI 工具版本](deploy/ci/platform-tools.lock.json) |
+| `deploy/` | 查服务怎么接在一起。`nginx/` 放反向代理配置，`redis/` 放持久化配置示例，`local-integration/` 描述隔离联调，`ci/` 放平台工具版本、Maven 配置及候选文件选择规则。 | [本机部署](deploy/README.md) · [华为云部署](deploy/huawei/README.md) · [隔离联调](deploy/local-integration/README.md) · [CI 工具版本](deploy/ci/platform-tools.lock.json) |
 | `scripts/` | 启动、迁移和验证的执行入口。`sql/` 放 M1 建表、种子和迁移 SQL，`ci/` 执行自动构建和门禁，`delivery/` 管理两库准备、版本发布与回退。 | [M1 库结构](scripts/sql/schema.sql) · [CI 构建](scripts/ci/build.cjs) · [发布与回退](docs/development/工程交付/02.独立环境发布与回退.md) |
+| `.github/` | GitHub 推送和 PR 自动测试、构建与隔离部署。华为云主机拉取经验证的应用制品。 | [Actions 工作流](.github/workflows/campus-delivery.yml) · [CI/CD 接入与验收](deploy/huawei/CICD.md) |
 | `.gitea/` | 查哪些 Git 事件触发 CI、哪些作业依赖构建和测试结果。 | [Gitea 流水线定义](.gitea/workflows/delivery-ci.yaml) |
 | `.delivery/` | 记录候选输入模式。当前候选从选定的 Git 提交生成逐项输入清单，历史组装保留原基线记录。 | [当前提交的构建与核验](docs/development/工程交付/14.本机Git平台与交付流水线.md#按提交构建当前候选) · [输入模式](.delivery/candidate-inputs.json) · [历史基线](.delivery/business-baseline.json) |
 
