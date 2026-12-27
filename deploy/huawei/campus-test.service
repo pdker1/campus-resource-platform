@@ -1,0 +1,11 @@
+[Unit]
+Description=Deploy the verified Campus push to the test environment
+ConditionPathExists=%h/.local/state/campus/test/service.env
+
+[Service]
+Type=oneshot
+UMask=0077
+Environment=GH_PROMPT_DISABLED=1
+EnvironmentFile=%h/.local/state/campus/test/follow.env
+ExecStart=/usr/bin/python3 -B %h/campus-control/deploy/huawei/promote.py test --branch ${CAMPUS_BRANCH} $CAMPUS_PIN_ARGS
+TimeoutStartSec=30min
