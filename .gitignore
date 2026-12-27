@@ -11,7 +11,11 @@ server/target/
 deploy/runtime/
 .tools/
 .run/
+**/application-local.yaml
+**/service.env
 **/application-local.yml
 **/application-local.properties
 .idea/
 *.iml
+
+/deploy/huawei/__pycache__/

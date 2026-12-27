@@ -1,0 +1,162 @@
+# Start through release.py to select an isolated target and a verified version.
+x-build: &build
+  context: ../..
+  dockerfile: deploy/huawei/Dockerfile
+x-app: &app
+  restart: unless-stopped
+  pull_policy: never
+  security_opt: [no-new-privileges:true]
+  read_only: true
+  tmpfs: ["/tmp:rw,nosuid,nodev"]
+  networks: [services]
+
+services:
+  mysql:
+    image: mysql:8.4@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea
+    restart: unless-stopped
+    command: [--mysqlx=OFF, --max-connections=60, --innodb-buffer-pool-size=128M]
+    environment:
+      MYSQL_ROOT_HOST: localhost
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?missing root secret}
+      CAMPUS_ENV: ${CAMPUS_ENV:?missing environment}
+      M1_PASSWORD: ${M1_PASSWORD:?missing M1 password}
+      WORKFLOW_PASSWORD: ${WORKFLOW_PASSWORD:?missing workflow password}
+    volumes:
+      - database:/var/lib/mysql
+      - ./mysql-init.sh:/docker-entrypoint-initdb.d/01-apps.sh:ro
+    networks: [storage]
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$M1_PASSWORD\" mysql -ucampus_m1 --protocol=TCP -h127.0.0.1 -Nse 'SELECT 1' >/dev/null"]
+      interval: 4s
+      timeout: 4s
+      retries: 20
+      start_period: 45s
+
+  redis:
+    image: redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${CACHE_PASSWORD:?missing Redis password}
+    command:
+      - sh
+      - -ec
+      - |
+        umask 077
+        printf 'requirepass %s\nappendonly yes\nappendfsync everysec\n' "$$REDIS_PASSWORD" >/tmp/redis.conf
+        chown redis:redis /tmp/redis.conf
+        exec /usr/local/bin/docker-entrypoint.sh redis-server /tmp/redis.conf
+    volumes: [cache:/data]
+    networks: [storage]
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -qx PONG"]
+      interval: 4s
+      timeout: 3s
+      retries: 12
+
+  migrate:
+    profiles: [tools]
+    image: ${COMPOSE_PROJECT_NAME}-migrate:${REVISION:?missing commit}
+    pull_policy: never
+    build:
+      <<: *build
+      target: migrator
+      args: {REVISION: "${REVISION}"}
+    environment:
+      CAMPUS_ENV: ${CAMPUS_ENV}
+      M1_PASSWORD: ${M1_PASSWORD}
+      WORKFLOW_PASSWORD: ${WORKFLOW_PASSWORD}
+      DELIVERY_BOOTSTRAP_LOGIN: ${ADMIN_LOGIN:?missing admin login}
+      DELIVERY_BOOTSTRAP_PASSWORD: ${ADMIN_PASSWORD:?missing admin password}
+    volumes: [bootstrap:/intent]
+    networks: [storage]
+    read_only: true
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      mysql: {condition: service_healthy}
+
+  verify:
+    profiles: [tools]
+    image: node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
+    entrypoint: [node, /checks/deploy/huawei/verify.cjs]
+    environment:
+      CAMPUS_ENV: ${CAMPUS_ENV}
+      REVISION: ${REVISION}
+      ADMIN_LOGIN: ${ADMIN_LOGIN}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      SERVICE_TOKEN: ${SERVICE_TOKEN}
+    volumes:
+      - ./verify.cjs:/checks/deploy/huawei/verify.cjs:ro
+      - ../../scripts/delivery/module-http-checks.cjs:/checks/scripts/delivery/module-http-checks.cjs:ro
+    user: "1000:1000"
+    read_only: true
+    networks: [services]
+
+  m1:
+    <<: *app
+    image: ${COMPOSE_PROJECT_NAME}-m1:${REVISION}
+    build:
+      <<: *build
+      target: backend
+      args: {REVISION: "${REVISION}", MODULE: server, BUILD_MODE: "${BUILD_MODE:-local}"}
+    environment:
+      HEALTH_PORT: "8080"
+      SERVER_ADDRESS: 0.0.0.0
+      SPRING_PROFILES_ACTIVE: local
+      LOG_PATH: /tmp
+      RESERVATION_SCHEDULING_ENABLED: "true"
+      DB_HOST: mysql
+      DB_NAME: delivery_m1_${CAMPUS_ENV}
+      DB_USERNAME: campus_m1
+      DB_PASSWORD: ${M1_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PASSWORD: ${CACHE_PASSWORD}
+      M1_WORKFLOW_SERVICE_TOKEN: ${SERVICE_TOKEN:?missing service credential}
+    networks: [storage, services]
+    depends_on:
+      mysql: {condition: service_healthy}
+      redis: {condition: service_healthy}
+
+  workflow:
+    <<: *app
+    image: ${COMPOSE_PROJECT_NAME}-workflow:${REVISION}
+    build:
+      <<: *build
+      target: backend
+      args: {REVISION: "${REVISION}", MODULE: workflow, BUILD_MODE: "${BUILD_MODE:-local}"}
+    environment:
+      HEALTH_PORT: "8082"
+      WORKFLOW_SERVER_ADDRESS: 0.0.0.0
+      WORKFLOW_DB_HOST: mysql
+      WORKFLOW_DB_NAME: fudan_workflow_delivery_${CAMPUS_ENV}
+      WORKFLOW_DB_USERNAME: campus_workflow
+      WORKFLOW_DB_PASSWORD: ${WORKFLOW_PASSWORD}
+      WORKFLOW_REPAIR_SCHEDULING_ENABLED: "true"
+      WORKFLOW_CLASSROOM_SCHEDULING_ENABLED: "true"
+      M1_BASE_URL: http://m1:8080
+      M1_WORKFLOW_SERVICE_TOKEN: ${SERVICE_TOKEN}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+    networks: [storage, services]
+    depends_on:
+      m1: {condition: service_healthy}
+
+  web:
+    <<: *app
+    image: ${COMPOSE_PROJECT_NAME}-web:${REVISION}
+    build:
+      <<: *build
+      target: frontend
+      args: {REVISION: "${REVISION}", BUILD_MODE: "${BUILD_MODE:-local}"}
+    ports:
+      - "127.0.0.1:${WEB_PORT:?missing port}:8081"
+    depends_on:
+      m1: {condition: service_healthy}
+      workflow: {condition: service_healthy}
+
+volumes:
+  database:
+  bootstrap:
+  cache:
+networks:
+  services:
+  storage:
+    internal: true
